@@ -70,7 +70,7 @@ Slower computers may take longer to alert. If the AI is too slow, use
 | `classguard/server.py`, `dashboard/` | Local web dashboard |
 | `tests/check_ai.py` | Try the real AI on example phrases |
 
-See [TODO-LIST.md](TODO-LIST.md) for the work still to do.
+New to the project? Start with [HANDOFF.md](HANDOFF.md). See [TODO-LIST.md](TODO-LIST.md) for the work still to do.
 
 ## Known limits
 
