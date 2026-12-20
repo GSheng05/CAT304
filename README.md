@@ -32,6 +32,22 @@ Open http://127.0.0.1:8000. Press Ctrl+C in the terminal to stop listening.
 Turn off microphone enhancements (Windows sound settings, Nahimic or similar).
 Noise reduction can hide shouting.
 
+## AI models needed
+
+| Model | Job | Size | How you get it |
+| --- | --- | --- | --- |
+| YAMNet (`models/yamnet.tflite`) | Labels sounds | 4 MB | Already in this repo |
+| Silero VAD (`models/silero_vad.onnx`) | Detects speech | 2 MB | Already in this repo |
+| Whisper `small` (`Systran/faster-whisper-small`) | Speech to text | about 480 MB | Downloaded by `setup.ps1` from Hugging Face |
+| Qwen3 4B (`qwen3:4b`) | Writes the notes | 2.5 GB | Downloaded by `setup.ps1` through Ollama |
+
+Ollama must be installed and running. After setup, no internet is needed. No API
+key or paid account is needed either.
+
+Tested on a laptop with an Intel i5-10500H, 24 GB of memory and a 4 GB RTX 3050.
+Slower computers may take longer to alert. If the AI is too slow, use
+`--whisper base` (run it once with `--download`) or `--llm none`.
+
 ## What is kept
 
 - All speech is transcribed in memory. Ordinary moments are discarded, never saved.
@@ -53,6 +69,8 @@ Noise reduction can hide shouting.
 | `classguard/store.py` | Encrypted SQLite storage and expiry |
 | `classguard/server.py`, `dashboard/` | Local web dashboard |
 | `tests/check_ai.py` | Try the real AI on example phrases |
+
+See [TODO-LIST.md](TODO-LIST.md) for the work still to do.
 
 ## Known limits
 
