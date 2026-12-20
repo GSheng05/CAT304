@@ -1,0 +1,8 @@
+numpy>=1.26,<3
+onnxruntime>=1.18
+ai-edge-litert>=1.2
+sounddevice>=0.4.7
+faster-whisper>=1.1,<2
+fastapi>=0.115
+uvicorn[standard]>=0.30
+cryptography>=43
