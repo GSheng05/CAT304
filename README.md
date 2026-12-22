@@ -18,7 +18,7 @@ export CLASSGUARD_WHISPER="$HOME/classguard-models/whisper-small"
 sh deploy/quickstart.sh --semantic-model "$CLASSGUARD_WHISPER" --semantic-threads 4
 ```
 
-The demo checks a generated ordinary lesson and a generated spoken threat, opens a local staff dashboard, and lets you review the alert. For the automated acceptance test use `--check --browser` after installing Chromium for Playwright. This is not human threat ground truth. Server inference and edge ASR are separate CPU processes. Physical Pi testing, sustained speech and the under-ten-second objective remain acceptance gates.
+The demo checks a generated ordinary lesson and a generated spoken threat, opens a local staff dashboard, and lets you review the alert. For the automated acceptance test use `--check --browser` after installing Chromium for Playwright. This is not human threat ground truth. Server inference and edge ASR are separate CPU processes. Phase 3 isolates both ASR workers with deadlines, adds approved contextual evidence, cross-path deduplication and stage timestamps. Physical Pi testing, sustained real speech and consistent under-ten-second delivery remain acceptance gates. See TESTING.md for actual measurements.
 
 ### Dependency-light fallback demonstration
 
@@ -29,6 +29,8 @@ sh deploy/quickstart.sh
 ```
 
 The terminal displays a local URL and temporary sign-ins. Press Enter after signing in to replay a generated noise burst. Review it as harmless. Use q to stop. The demo explicitly uses acoustic rules. It demonstrates data flow and deliberately creates a false alarm. The fallback explicitly uses the historical `legacy` edge profile and `rules` verifier. The standalone server now defaults to `local` (pre-provisioned ASR required), or use `--verifier acoustic` for an explicitly acoustic-only deployment; no semantic detection in that mode.
+
+Deployment environment profiles are in [HARDWARE-HANDOFF.md](HARDWARE-HANDOFF.md) and `deploy/.env.example`. The default server profile is local Whisper Small, the default edge is acoustic-only. Neither a missing model nor a failed inference is a safe verdict.
 
 [Progress](PROGRESS.md) · [Architecture](ARCHITECTURE.md) · [Test evidence](TESTING.md) · [Setup and Pi checklist](HARDWARE-HANDOFF.md) · [Chapter 3–6 figures](docs/REPORT.md) · [Security](docs/SECURITY.md) · [Decisions](DECISIONS.md)
 

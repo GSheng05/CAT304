@@ -7,6 +7,7 @@ import threading
 import time
 import wave
 from collections import deque
+from functools import partial
 from pathlib import Path
 from uuid import uuid4
 
@@ -14,18 +15,26 @@ import numpy as np
 
 from .listener import CONCERN, HOP, RATE, Silero, Yamnet, dbfs, microphone
 from .wire import TTL, Link
-from .detection import acoustic_trigger, Utterances, speech_candidate
+from .detection import acoustic_trigger, Utterances, semantic_snapshot, speech_factory
+from .inference import IsolatedInference
 
 
 def blocks(path, fast=False, on_frame=None):
     with wave.open(str(path), "rb") as wav:
         if wav.getparams()[:3] != (1, 2, RATE):
             raise ValueError("expected mono 16 kHz PCM16")
+        # Capture continues on its own clock on the real microphone. Replay
+        # must not add a fresh half-second sleep *after* every processing cost.
+        due = time.monotonic()
+        epoch = time.time()
+        index = 0
         while raw := wav.readframes(HOP):
             if on_frame:
-                on_frame(time.time())
+                on_frame(epoch + index * .5 if not fast else time.time())
+            index += 1
             if not fast:
-                time.sleep(0.5)
+                due += .5
+                time.sleep(max(0., due - time.monotonic()))
             yield raw.ljust(2 * HOP, b"\0")
 
 
@@ -54,6 +63,7 @@ class Screen:
         self.previous = np.zeros(HOP, dtype=np.float32)
         self.cooldown = 0
         self.trigger_in = None
+        self.trigger_at = None
         self.last_speech = 0.0
 
     def feed(self, raw):
@@ -83,6 +93,7 @@ class Screen:
             if self.trigger_in is None:
                 if not hit:
                     return
+                self.trigger_at = time.time() - .5
                 self.trigger_in = 2  # one second of post-trigger audio
                 return
             self.trigger_in -= 1
@@ -100,9 +111,12 @@ class Screen:
     def _emit(self, start):
         peaks = np.max([x[0] for x in self.window], axis=0)
         self.cooldown = 10
-        self.trigger_in = None
+        onset = self.trigger_at if self.trigger_at is not None else time.time() - .5
+        self.trigger_in = self.trigger_at = None
         features = dict(
             context_blocks=len(self.ring),
+            # Earliest detected block, not guaranteed physical event onset.
+            onset_at=onset,
             sounds={s: float(p) for s, p in zip(CONCERN, peaks) if p >= min(0.02, self.threshold)},
             speech=max(x[1] for x in self.window),
             db=max(x[2] for x in self.window),
@@ -127,7 +141,10 @@ class Outbox:
                 self.dropped += 1
                 return
             self.offered += 1
-            self.pending[uuid4().hex] = [time.time() if at is None else at, features, context, 0, False]
+            now = time.time()
+            at = now if at is None else at
+            features = dict(features, candidate_created_at=now)
+            self.pending[uuid4().hex] = [at, features, context, 0, False]
 
     def receive(self, h, pcm):
         with self.lock:
@@ -149,7 +166,12 @@ class Outbox:
                 elif now - last >= 2:
                     # Retry candidate too, in case server restarted after requesting evidence.
                     if not asked or last:
-                        link.send("candidate", event, at, ctx[-20 * RATE :], **features)
+                        if "candidate_offset" in features:
+                            start = features["candidate_offset"] * 2 * HOP
+                            candidate = ctx[start:start + features["candidate_blocks"] * 2 * HOP]
+                        else:
+                            candidate = ctx[-20 * RATE:]
+                        link.send("candidate", event, at, candidate, **features)
                     if asked:
                         link.send("evidence", event, at, ctx)
                     self.pending[event][3] = now
@@ -166,7 +188,7 @@ def main():
     p.add_argument("--context", type=int, default=30)
     p.add_argument("--profile", choices=("legacy", "balanced"), default="balanced")
     p.add_argument("--semantic-model", default=os.getenv("CG_EDGE_ASR") or None, help="Opt-in local model DIRECTORY; requires consent and edge ASR dependencies")
-    p.add_argument("--semantic-threads", type=int, default=2, choices=(1,2,3,4), help="CPU threads for opt-in local speech screening")
+    p.add_argument("--semantic-threads", type=int, default=int(os.getenv("CG_EDGE_ASR_THREADS", "2")), choices=(1,2,3,4), help="CPU threads for opt-in local speech screening")
     p.add_argument("--time-frame", action="store_true", help="print WAV trigger block start time")
     p.add_argument("--source-start", action="store_true", help="print first WAV block start epoch")
     args = p.parse_args()
@@ -179,16 +201,16 @@ def main():
     speech_started = None
     semantic = None
     if args.semantic_model:
-        from .transcriber import Transcriber
         if not Path(args.semantic_model).is_dir():
             p.error("--semantic-model requires pre-provisioned local files")
-        semantic = Transcriber(args.semantic_model, threads=args.semantic_threads)
+        semantic = IsolatedInference(partial(speech_factory, args.semantic_model, args.semantic_threads))
+        semantic.warm()  # fail visibly before capture
 
     def speech_worker():
         nonlocal speech_started
         while not stop.is_set() or not speech_jobs.empty():
             try:
-                at, clip = speech_jobs.get(timeout=.1)
+                at, clip, context, offset, count = speech_jobs.get(timeout=.1)
             except queue.Empty:
                 continue
             try:
@@ -196,12 +218,17 @@ def main():
                     health["speech_skipped"] += 1
                     continue
                 start = speech_started = time.perf_counter()
-                item = speech_candidate(clip, semantic)
+                item = semantic(clip)
                 health["speech_checked"] += 1
                 if item:
                     item[0]["screen_ms"] = min(60000., (time.perf_counter() - start)*1000)
                     if time.time() - at < TTL:
-                        out.offer(*item, at=at)
+                        features, _ = item
+                        features.update(context_blocks=len(context)//(2*HOP),
+                                        edge_queue_ms=max(0., min(60000., (time.time()-at)*1000-features["screen_ms"])),
+                                        candidate_offset=offset, candidate_blocks=count,
+                                        onset_at=at-count*.5)
+                        out.offer(features, context, at=at)
                     else:
                         health["speech_skipped"] += 1
             except Exception:
@@ -209,13 +236,14 @@ def main():
             finally:
                 speech_started = None
                 speech_jobs.task_done()
-                del clip
+                del clip, context
 
     def submit(clip):
         if clip is not None:
             try:
-                speech_jobs.put_nowait((time.time(), clip))
-            except queue.Full:
+                context, offset, count = semantic_snapshot(screen.ring, clip)
+                speech_jobs.put_nowait((time.time(), clip, context, offset, count))
+            except (queue.Full, ValueError):
                 health["speech_skipped"] += 1
 
     speech_thread = threading.Thread(target=speech_worker, daemon=True) if semantic else None
@@ -281,7 +309,9 @@ def main():
         stop.set()
         worker.join()
         if speech_thread:
-            speech_thread.join(timeout=5)
+            speech_thread.join(timeout=12)
+            if not speech_thread.is_alive():
+                semantic.close()
         link.close()
 
 

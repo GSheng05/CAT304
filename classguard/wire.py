@@ -60,7 +60,7 @@ def parse(topic, data, now):
         expected.update(("context_blocks", "sounds", "speech", "db", "screen_ms"))
         scores = h.get("sounds")
         count = h.get("context_blocks")
-        if type(count) is not int or not 1 <= count <= 120 or len(pcm) != min(count, 20) * 2 * HOP:
+        if type(count) is not int or not 1 <= count <= 120:
             raise ValueError("incomplete window")
         if (
             not isinstance(scores, dict)
@@ -71,9 +71,28 @@ def parse(topic, data, now):
             or not number(h.get("screen_ms"), 0, 60000)
         ):
             raise ValueError("bad features")
+        if "candidate_offset" in h or "candidate_blocks" in h:
+            expected.update(("candidate_offset", "candidate_blocks"))
+            offset, blocks = h.get("candidate_offset"), h.get("candidate_blocks")
+            if (h.get("path") != "speech" or type(offset) is not int or type(blocks) is not int
+                    or not 0 <= offset <= 16 or not 1 <= blocks <= 12
+                    or offset + blocks != count or len(pcm) != blocks * 2 * HOP):
+                raise ValueError("invalid candidate slice")
+        elif len(pcm) != min(count, 20) * 2 * HOP:
+            raise ValueError("incomplete window")
+        if "edge_queue_ms" in h:
+            expected.add("edge_queue_ms")
+            if not number(h["edge_queue_ms"], 0, 60000):
+                raise ValueError("invalid edge queue timing")
+        for key, lo, hi in (("onset_at", h["at"]-10, h["at"]),
+                            ("candidate_created_at", h["at"], now+3)):
+            if key in h:
+                expected.add(key)
+                if not number(h[key], lo, hi):
+                    raise ValueError("invalid candidate timing")
     if k == "candidate" and "path" in h:
         expected.add("path")
-        if h["path"] != "speech" or h["speech"] < .5 or count > 12:
+        if h["path"] != "speech" or h["speech"] < .5 or ("candidate_offset" not in h and count > 12):
             raise ValueError("invalid speech candidate")
     if k == "heartbeat" and "profile" in h:
         counters = ("dropped", "gaps", "speech_skipped", "speech_errors", "speech_checked")

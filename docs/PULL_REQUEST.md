@@ -1,3 +1,11 @@
+# Phase 3 draft (selina, do not merge yet)
+
+Targeted hardening on the verified Phase 2 source tree. Keep Whisper Small and the existing two-tier architecture. Changes: frozen semantic utterance/context offset protocol, pre-context only after confirmation, same-category cross-path deduplication, explicit timestamps, restartable isolated inference with bounded deadlines, database deadlines, accurate degraded state, deployment profiles and repeatable synthetic diagnostics. 83 automated tests passed; dashboard lint/build succeeded. Concurrent real browser replay passed end-to-end but exceeded 10 seconds. Wider synthetic challenge reveals limitations including indirect threats, quotation and overlapping speech. See TESTING.md for measured results.
+
+Required review: coordinated edge/server upgrade; inspect privacy implications of additional confirmed-event context; repeat hardware acceptance on real Pi/laptop; no human capture without approval. Do not merge main until team reviews. No shared report edits.
+
+---
+
 # Draft PR · Separate ClassGuard acoustic screening from local verification
 
 Target branch `main`. Proposed branch `selina`. Based on `a641faad70a07ef51fd701535ed0a8c671f81ac7`.

@@ -41,9 +41,11 @@ flowchart TD
   D --> E{Verifier and policy accept?}
   E -->|No| F[Release pending audio]
   E -->|Yes| G[Request original context]
-  G --> H{Complete and fresh?}
+  G --> H{Exact candidate slice and fresh?}
   H -->|No or timeout| F
-  H -->|Yes| I[Encrypt and commit]
+  H -->|Yes| U{Cross-path duplicate?}
+  U -->|Yes| F
+  U -->|No| I[Encrypt and commit]
   I --> J[Notify signed-in staff]
   J --> K([Staff review])
   F --> B
@@ -114,10 +116,10 @@ flowchart TD
  G -->|No| N[Continue capture]
  E -->|No| N
  D --> S{Opt-in semantic mode?}
- S -->|Yes| W[Bounded voiced utterance to local ASR]
+ S -->|Yes| W[Bounded queue to isolated local ASR]
  W --> M{Phrase rule matched?}
  M -->|No| X[Discard text and window]
- M -->|Yes| P[Freeze utterance only and discard text]
+ M -->|Yes| P[Send utterance only; keep frozen pre-context in RAM]
  H --> Q[Bounded MQTT outbox]
  P --> Q
  Q --> V[Local server verification and staff review]
@@ -138,7 +140,7 @@ flowchart TB
   B <-->|Paired MQTT topics over mutual TLS| M[Private broker]
   subgraph Host[Local verification host]
   M <--> V[Verification worker]
-  V --> L[Local Whisper small and acoustic/semantic rules]
+  V --> L[Isolated local Whisper small and rules; deadline]
   L --> V
   V --> P[(PostgreSQL)]
   V --> F[FastAPI and WebSocket feed]
@@ -158,7 +160,7 @@ flowchart LR
   T <--> V[verification_server.py]
   V --> B[verify.py]
   B --> N[notes and transcriber]
-  B --> M[Local Mizar runtime]
+  B --> M[Historical Mizar comparator]
   V --> S[secure.py]
   S --> P[schema.sql]
   S <--> D[React dashboard]

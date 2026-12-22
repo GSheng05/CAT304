@@ -106,6 +106,7 @@ function Workspace({ user, logout }) {
     online && status?.edge?.semantic && ["rules", "acoustic", "mizar"].includes(status?.verifier) && "Speech screening is enabled but server semantic verification is unavailable.",
     online && status?.broker === false && "The MQTT broker is disconnected. New events may be missed.",
     legacy && online && status?.ai === false && "The AI model is not answering. Only fixed rules are active.",
+    online && status?.failed > 0 && `${status.failed} verification failures since service start.`,
     online && status?.missed > 0 && `${status.missed} moments were skipped.`,
     loadError && "Saved notes could not be loaded. Retrying…",
   ].filter(Boolean);

@@ -6,12 +6,14 @@ import os
 import queue
 import threading
 import time
+from functools import partial
 from urllib.parse import urlsplit
 
 import numpy as np
 from psycopg.conninfo import conninfo_to_dict
 
 from .engine import to_wav
+from .inference import IsolatedInference
 from .listener import HOP, RATE, Moment
 from .secure import Store, create_app
 from .server import Feed
@@ -20,10 +22,11 @@ from .wire import TTL, Link
 
 
 def moment_from(h, pcm):
+    end = h["at"]  # both legacy suffix and v3 semantic slice end at snapshot time
     return Moment(
         "room1",
-        h["at"] - len(pcm) / (RATE * 2),
-        h["at"],
+        end - len(pcm) / (RATE * 2),
+        end,
         np.frombuffer(pcm, "<i2").astype(np.float32) / 32768,
         b"",
         h["sounds"],
@@ -36,6 +39,7 @@ class Processor:
     def __init__(self, store, feed, verify, mode):
         self.store, self.feed, self.verify = store, feed, verify
         self.pending, self.finished = {}, {}
+        self.recent_incidents = []
         self.inbox = queue.Queue(maxsize=12)
         self.last_seen = 0
         self.inflight = set()
@@ -44,12 +48,12 @@ class Processor:
         self.stopped = threading.Event()
         self.status = dict(
             listening=False, broker=False, verifier=mode, checked=0, missed=0, ai=None, error=None,
-            failed=0, filtered=0, queue_depth=0, degraded=False, edge=None
+            failed=0, filtered=0, duplicate_paths=0, queue_depth=0, degraded=False, edge=None
         )
 
     def receive(self, h, pcm):
-        self.last_seen = time.monotonic()
         if h["kind"] == "heartbeat":
+            self.last_seen = time.monotonic()
             if "profile" in h:
                 self.status["edge"] = {k: v for k, v in h.items() if k not in ("kind", "event", "at")}
             return
@@ -64,6 +68,7 @@ class Processor:
                 self.status["missed"] += 1
 
     def expire(self, now):
+        self.recent_incidents[:] = [r for r in self.recent_incidents if now-r[0] < TTL]
         for records in (self.pending, self.finished):
             for event, item in list(records.items()):
                 if now - item[0] >= TTL:
@@ -71,9 +76,19 @@ class Processor:
                     if records is self.pending:
                         self.status["missed"] += 1
 
+    def duplicate_path(self, note, path, at):
+        onset = note["timestamps"]["detected_block_at"]
+        return onset is not None and note.get("category") and any(
+            old_path != path and category == note["category"]
+            and old_onset <= at and onset <= old_end
+            and (level == "high" or level == note["level"])
+            for old_end, old_onset, old_path, category, level in self.recent_incidents
+        )
+
     def handle(self, link, h, pcm, received):
         k, event, at = h["kind"], h["event"], h["at"]
         if time.time() - at >= TTL:
+            self.status["missed"] += 1
             return
         if event in self.finished:
             link.send("done", event, at)
@@ -90,6 +105,7 @@ class Processor:
                 end = time.time()
                 self.status.update(
                     checked=self.status["checked"] + 1,
+                    failed=self.status["failed"] + int(bool(note and note.get("degraded"))),
                     error="Candidate ASR failed; acoustic evidence only" if note and note.get("degraded") else None,
                     last_verify_ms=round((end - start) * 1000, 3),
                 )
@@ -101,11 +117,24 @@ class Processor:
                 ):
                     note["timing_ms"] = dict(
                         screen_frame=h["screen_ms"],
+                        edge_queue=h.get("edge_queue_ms", 0.),
                         candidate=(received - at) * 1000,
+                        transport_and_retry=(received - h.get("candidate_created_at", at)) * 1000,
                         queue=(start - received) * 1000,
                         verify=(end - start) * 1000,
                     )
-                    self.pending[event] = (at, pcm, note, end, h["context_blocks"])
+                    note["timestamps"] = dict(
+                        detected_block_at=h.get("onset_at"), capture_end_at=at,
+                        candidate_created_at=h.get("candidate_created_at"),
+                        received_at=received, verify_started_at=start, verified_at=end,
+                    )
+                    offset = h.get("candidate_offset", h["context_blocks"] - min(h["context_blocks"], 20))
+                    path = h.get("path", "acoustic")
+                    if self.duplicate_path(note, path, at):
+                        self.status["duplicate_paths"] += 1
+                        self.finish(link, event, at)
+                        return
+                    self.pending[event] = (at, pcm, note, end, h["context_blocks"], offset, path)
                 else:
                     if note:
                         self.status["filtered"] += 1
@@ -114,16 +143,30 @@ class Processor:
             if self.pending[event][:2] == (at, pcm):
                 link.send("request", event, at)
         elif k == "evidence" and event in self.pending:
-            original, candidate, note, requested, count = self.pending[event]
-            if original != at or len(pcm) != count * 2 * HOP or not pcm.endswith(candidate):
+            original, candidate, note, requested, count, offset, path = self.pending[event]
+            byte_offset = offset * 2 * HOP
+            if original != at or len(pcm) != count * 2 * HOP or pcm[byte_offset:byte_offset+len(candidate)] != candidate:
+                return
+            # Only coalesce distinct paths, same verified category, overlapping
+            # detected intervals, and never suppress a severity escalation.
+            onset = note["timestamps"]["detected_block_at"]
+            if self.duplicate_path(note, path, at):
+                self.status["duplicate_paths"] += 1
+                self.finish(link, event, at)
                 return
             note["delay"] = round(time.time() - at, 3)
             note["timing_ms"]["context"] = (time.time() - requested) * 1000
+            note["timestamps"]["evidence_received_at"] = time.time()
             begin = time.perf_counter()
             saved = self.store.add(event, note, at, "room1", to_wav(pcm))
             if saved:
+                if onset is not None:
+                    self.recent_incidents.append((at, onset, path, note.get("category"), note["level"]))
+                    self.recent_incidents[:] = self.recent_incidents[-32:]
                 self.status["last_store_ms"] = (time.perf_counter() - begin) * 1000
+                self.status["last_stored_at"] = time.time()
                 self.feed.publish({"type": "refresh"})
+                self.status["last_refresh_published_at"] = time.time()
             self.finish(link, event, at)
 
     def finish(self, link, event, at):
@@ -138,7 +181,7 @@ class Processor:
         self.status.update(
             broker=ready, listening=ready and time.monotonic() - self.last_seen < 10 and edge.get("capture_ok", True),
             queue_depth=self.inbox.qsize(), busy_overdue=overdue,
-            degraded=bool(overdue or edge.get("speech_overdue") or self.status["error"] or self.status["missed"] or
+            degraded=bool(not ready or overdue or edge.get("capture_ok") is False or edge.get("speech_overdue") or self.status["error"] or self.status["missed"] or self.status["failed"] or
                           any(edge.get(k, 0) for k in ("gaps", "dropped", "speech_skipped", "speech_errors")) or
                           (edge.get("semantic") and self.status["verifier"] not in ("local", "whisper-rules", "ai", "hybrid"))),
         )
@@ -209,7 +252,7 @@ def main():
     p.add_argument("--create-user")
     p.add_argument("--role", choices=("teacher", "admin"), default="teacher")
     p.add_argument(
-        "--verifier", choices=("local", "acoustic", "mizar", "rules", "whisper-rules", "ai", "hybrid"), default="local"
+        "--verifier", choices=("local", "acoustic", "mizar", "rules", "whisper-rules", "ai", "hybrid"), default=os.getenv("CG_VERIFIER", "local")
     )
     args = p.parse_args()
     store = Store(local_dsn(os.environ["CG_DSN"]), os.environ["CG_KEY"])
@@ -226,7 +269,9 @@ def main():
         elif host != "127.0.0.1":
             p.error("Network dashboards require HTTPS")
         feed = Feed()
-        worker = Processor(store, feed, make_verifier(args.verifier), args.verifier)
+        verifier = IsolatedInference(partial(make_verifier, args.verifier))
+        verifier.warm()  # fail startup explicitly instead of advertising healthy
+        worker = Processor(store, feed, verifier, args.verifier)
         app = create_app(store, feed, worker.status, origin)
         link = Link("server", worker.receive)
         thread = threading.Thread(target=worker.run, args=(link,), daemon=True)
@@ -244,6 +289,8 @@ def main():
             worker.stopped.set()
             link.close()
             thread.join(timeout=35)
+            if not thread.is_alive():
+                verifier.close()
     finally:
         store.close()
 

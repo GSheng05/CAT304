@@ -82,3 +82,27 @@ def speech_candidate(pcm, transcriber):
         return dict(context_blocks=len(pcm) // (2 * HOP), sounds={}, speech=1.,
                     db=float(dbfs(audio)), screen_ms=0., path="speech"), pcm
     return None
+
+
+def semantic_snapshot(ring, clip):
+    """Freeze up to eight seconds of pre-roll + the exact matched utterance.
+
+    Utterances already includes up to one second of trailing quiet. A continuous
+    six-second utterance has no guaranteed quiet tail. Never cross a capture gap.
+    Only the utterance is transmitted initially; surrounding audio is requested
+    after verification.
+    """
+    block = 2 * HOP
+    if not clip or len(clip) % block or len(clip) > 12 * block:
+        raise ValueError("Invalid utterance")
+    count = len(clip) // block
+    context = b"".join(list(ring)[-(count + 16):])
+    if not context.endswith(clip):
+        raise ValueError("Utterance no longer in capture ring")
+    return context, len(context) // block - count, count
+
+
+def speech_factory(model, threads):
+    from functools import partial
+    from .transcriber import Transcriber
+    return partial(speech_candidate, transcriber=Transcriber(model, threads=threads))

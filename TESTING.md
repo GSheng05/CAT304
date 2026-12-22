@@ -1,3 +1,25 @@
+# Phase 3 · system hardening (22 December 2026)
+
+Preserved all Revision 2 evidence below. Current test suite in isolated Python 3.12 x86-64: **83 passed** (70 prior + 13 new or extended checks), one Starlette deprecation warning. Actual local PostgreSQL integration, exact candidate-slice and context-request validation, cross-path duplicate rejection and severity escalation, native-process stall/crash/restart and startup failure, fixed-cadence WAV, query timeout and next transaction. Dashboard lint and production build passed. Machine-readable summary follows in evaluation/phase3-tests.json.
+
+The [development challenge](evaluation/phase3-development.json) uses 16 new generated clips (eight positive/eight negative) including indirect threat, quotation and ordinary lesson phrases, with clean and combined overlapping speech/added white noise/1.15x speed across two synthetic voices. Acoustic gate 0/8 positive recall; direct verifier, combined gate and stage-composed end-to-end all TN=7, FP=1, FN=3, TP=5, precision 83.3%, recall 62.5%, F1 71.4%. No model exceptions. A story containing the literal phrase caused a false alarm; indirect threats and some noisy speech were missed. Negative exposure only 42.48 s: no classroom false-alarm inference. No final-set tuning.
+
+The [concurrent actual browser replay](evaluation/phase3-operational-concurrent.json) exercised real local Small ASR, MQTT/TLS, PostgreSQL, browser login, review, deletion and broker restart. One candidate from generated threat, zero from ordinary lesson, no dropped candidates; 14.160 s onset-to-browser, 14.149 s to WebSocket, 3.646 s edge ASR and 6.942 s verification, 5.45 ms candidate transfer/retry, 26.29 ms context exchange, 12.83 ms database store. The clip was 4.5 seconds (source only had one second of leading silence); the exact-slice unit test exercises eight seconds of additional context. Capture ended during verification, correctly marked degraded on finite input, not a healthy live stream. Parallel challenge work was active. Browser system binary was missing; a previously cached local Chromium package was used. The absolute playback clock corrects prior additive per-frame waiting, so old timings are historical reference rather than paired improvement.
+
+Reproduce:
+```sh
+python -m evaluation.phase3 --model /outside/repo/whisper-small --split development --output /tmp/phase3-development.json
+python -m evaluation.phase3 --model /outside/repo/whisper-small --split final --output /tmp/phase3-final.json
+python -m evaluation.phase3_benchmark --model /outside/repo/whisper-small --edge-threads 4 2 --repeat 2 --browser --output /tmp/phase3-benchmark.json
+python -m pytest -q
+npm --prefix dashboard run lint
+npm --prefix dashboard run build
+```
+
+The challenge executes stage-composed evaluation without networking or queue timing; browser replay is a separate true split-system acceptance test. This is synthetic, not field accuracy. Actual Pi, microphone, RTX 3050, phone and classroom validation remain pending.
+
+---
+
 # Revision 2 · verified results (22 December 2026)
 
 All **70 tests passed** on Linux x86-64 (65 baseline + 5 new), using real temporary PostgreSQL, actual Silero/YAMNet, isolated test credentials and role tests. Dashboard ESLint and Vite production build succeeded. Tests cover post-trigger tail, candidate length, speech window bounds/no ordinary forwarding, degraded ASR fallback, health reporting and retry coalescing, and a real terminated PostgreSQL connection followed by successful reconnect and duplicate-safe write. Prior results below are retained as history.

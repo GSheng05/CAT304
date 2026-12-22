@@ -175,7 +175,10 @@ def make_verifier(mode, *, transcriber=None, model=None):
     if mode in ("acoustic", "local"):
         if mode == "local" and transcriber is None:
             from .transcriber import Transcriber
-            transcriber = Transcriber(os.getenv("CLASSGUARD_WHISPER", "small"))
+            threads = int(os.getenv("CG_SERVER_ASR_THREADS", "4"))
+            if not 1 <= threads <= 4:
+                raise ValueError("CG_SERVER_ASR_THREADS must be 1..4")
+            transcriber = Transcriber(os.getenv("CLASSGUARD_WHISPER", "small"), threads=threads)
 
         def local(moment):
             note = acoustic_note(moment)

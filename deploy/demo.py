@@ -1,6 +1,8 @@
 """Run the full split demo from the repository root on Linux. Synthetic audio only."""
 
 import argparse
+import io
+import wave
 import json
 import os
 import secrets
@@ -161,7 +163,7 @@ def main():
             wait_for(lambda: state()["status"]["broker"])
             result["broker_restart_recovered"] = True
         ws_time = []
-        if args.realtime and args.check:
+        if (args.realtime or args.semantic_model) and args.check:
             import threading
 
             from websockets.sync.client import connect
@@ -242,10 +244,14 @@ def main():
                 result["impulse_onset_to_browser_ms"] = round(
                     page.evaluate("window.alertAt") - float(lines[0].split("=")[1]) * 1000, 3
                 )
-            if args.semantic_model and kind == "threat" and page:
-                page.get_by_text("Open note").wait_for()
+            if args.semantic_model and kind == "threat":
                 onset = float(next(line.split("=",1)[1] for line in lines if line.startswith("source_start="))) + 1
-                result["speech_onset_to_browser_ms"] = round(page.evaluate("window.alertAt") - onset*1000, 3)
+                if args.check:
+                    wait_for(lambda: ws_time)
+                    result["speech_onset_to_websocket_ms"] = round((ws_time[0]-onset)*1000, 3)
+                if page:
+                    page.get_by_text("Open note").wait_for()
+                    result["speech_onset_to_browser_ms"] = round(page.evaluate("window.alertAt") - onset*1000, 3)
             result["runs"].append(
                 {
                     "fixture": kind,
@@ -265,8 +271,15 @@ def main():
             assert len(data["notes"]) == 1
             note = data["notes"][0]
             assert "threat" in note["category"].lower()
+            evidence = client.get("/api/notes/" + str(note["id"]) + "/audio").raise_for_status().content
+            with wave.open(io.BytesIO(evidence), "rb") as recording:
+                evidence_seconds = recording.getnframes()/recording.getframerate()
             result["speech_note"] = {"category": note["category"], "level": note["level"], "timing_ms": note["timing_ms"],
-                                     "candidate_end_to_store_seconds": note["delay"]}
+                                     "candidate_end_to_store_seconds": note["delay"], "evidence_seconds": evidence_seconds,
+                                     "timestamps": note["timestamps"], "store_ms": data["status"]["last_store_ms"],
+                                     "stored_at": data["status"]["last_stored_at"],
+                                     "refresh_published_at": data["status"]["last_refresh_published_at"]}
+            result["health"] = {k:data["status"].get(k) for k in ("missed","failed","queue_depth","duplicate_paths","degraded")}
             if page:
                 page.get_by_text("Open note").wait_for()
                 page.get_by_text("Open note").click()

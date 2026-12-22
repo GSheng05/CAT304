@@ -91,7 +91,16 @@ class Store:
             raise
 
     def _connect(self):
-        return psycopg.connect(self.dsn, autocommit=True, row_factory=dict_row, connect_timeout=5)
+        # A stalled transaction must not hold the shared database lock forever.
+        # PostgreSQL cancels a statement rather than blindly replaying it.
+        db = psycopg.connect(self.dsn, autocommit=True, row_factory=dict_row, connect_timeout=5)
+        try:
+            db.execute("SET statement_timeout = 5000")
+            db.execute("SET lock_timeout = 3000")
+        except Exception:
+            db.close()
+            raise
+        return db
 
     @contextmanager
     def _tx(self):

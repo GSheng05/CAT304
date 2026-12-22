@@ -25,7 +25,7 @@
 
 ## Delivery
 
-The previous implementation is verified on remote `selina` at 6196e50. Revision 2 is developed on the same branch; do not merge into main without approval. See [draft PR text](docs/PULL_REQUEST.md). Keep the shared report and main branch unchanged until review. Next steps are ordered in [TODO-LIST.md](TODO-LIST.md).
+Phase 2 was verified on remote `selina` at 5639b4203480e545aa3454d5e9aaccb41758bde6 (same source tree as local f713a52). Phase 3 continues from that tree; do not merge into main without approval. See [draft PR text](docs/PULL_REQUEST.md). Keep the shared report and main branch unchanged until review. Next steps are ordered in [TODO-LIST.md](TODO-LIST.md).
 
 ## Revision 2 verification milestones
 
@@ -33,3 +33,8 @@ The previous implementation is verified on remote `selina` at 6196e50. Revision 
 - ESC-50 comparison and independent generated speech model comparison completed. Small selected; see measured matrices and caveats in TESTING.md.
 - Real local ASR → mutual TLS MQTT → local verification → encrypted PostgreSQL → authenticated Chromium browser speech alert, teacher review and deletion exercised. First run 15.87 s under concurrent CPU work; separate four-edge-thread replay 8.82 s, not a <10 s guarantee. Fallback exact-WAV and broker restart checks passed.
 - No real classroom, physical Pi/mic/phone, RTX GPU or WSL deployment evidence. All pending. No live audio collected.
+
+
+## Phase 3 implementation
+
+Targeted hardening, not model replacement: exact semantic evidence slices, bounded contextual snapshots, cross-path deduplication, distinguish candidate/verification/storage times, isolated restartable model calls, PostgreSQL query deadlines, explicit deployment modes and fixed-cadence WAV replay. See phase-specific evaluation artifacts and acceptance checklist. Physical hardware unavailable; no real classroom recordings used.

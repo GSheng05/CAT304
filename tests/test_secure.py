@@ -290,3 +290,15 @@ def test_reconnect_after_backend_termination(secured, isolated):
     assert secured.recent() == []
     assert incident(secured)["id"]
     assert incident(secured) is None
+
+
+def test_database_query_deadlines_and_next_transaction(secured):
+    from psycopg.errors import QueryCanceled
+    with secured._tx() as db:
+        assert db.execute("SHOW statement_timeout").fetchone()["statement_timeout"] == "5s"
+        assert db.execute("SHOW lock_timeout").fetchone()["lock_timeout"] == "3s"
+    with pytest.raises(QueryCanceled):
+        with secured._tx() as db:
+            db.execute("SET LOCAL statement_timeout = 100")
+            db.execute("SELECT pg_sleep(1)")
+    assert "retention_days" in secured.settings()

@@ -24,6 +24,12 @@ python -m evaluation.revision2 acoustic.json --esc /outside/repo/ESC-50
 
 Keep final synthetic phrases and voice fixed after selecting model with the development set. Fold 4 ESC-50 was already inspected in the earlier implementation: this is retrospective comparison, not a fresh holdout. The synthetic split is independently generated but not a statistical classroom holdout. See TESTING.md for results and latency.
 
+## Phase 3 controlled validation
+
+Keep the pinned Whisper Small model; no new operational model introduced. A process-isolated inference deadline prevents a stuck native model from indefinitely blocking the queue. A restart must warm a local model before accepting work. Acoustic-only remains a lower-resource deployment, not a semantic-equivalent alternative. Whisper Tiny is an experimental Pi option pending physical testing; Phase 2 dev data did not justify replacing Small.
+
+The phase3 evaluation freezes new development/final phrases, distinct synthetic voices, clean/overlap-noise-tempo conditions and negative exposure. See TESTING.md and evaluation/phase3*.json; phrase/context rules are inherently limited and cannot understand indirect intimidation or quotation reliably.
+
 ## Historical Mizar investigation (retained for reproducibility)
 
 [Li, Han, Tian and Ji (2026)](https://arxiv.org/abs/2609.28344) introduce the model. The [official card](https://huggingface.co/KaiyangLi/Mizar-159M) specifies one recording, English question and optional choices. The [released code](https://github.com/KaiyangLi1992/Mizar_159M/blob/d6341ca2243b2bb702a5ea619054c50834b384db/pipeline/prepare_inference.py) constructs a prefix from 32 kHz mono audio, trimmed or zero-padded to 20 seconds. The decoder generates free text. No calibrated classroom incident probability or JSON schema is supplied. Published benchmark scores do not describe this application.

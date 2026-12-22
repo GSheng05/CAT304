@@ -11,7 +11,10 @@
 - [x] Previous implementation is on remote `selina`; keep `main` untouched.
 - [x] Revision 2 specialist acoustic gate, post-roll, opt-in semantic candidate gate and local small-ASR verifier.
 - [x] Added explicit failure indicators, coalesced pending retries and PostgreSQL reconnection test.
-- [ ] Verify each revision 2 remote milestone and have team review.
+- [x] Phase 2 remote milestone verified at 5639b42 before Phase 3.
+- [x] Phase 3 bounded semantic context, inference deadlines and cross-path deduplication.
+- [x] Align deployment environment and document acoustic/semantic/historical modes.
+- [ ] Team review Phase 3 commit and results.
 - [ ] Rehearse the rules demonstration on the presentation laptop. Keep a backup video.
 - [ ] Communicate documented model deviation and limitations to supervisor; obtain institutional consent before any human recording.
 - [ ] Review and incorporate chapter material manually. Keep project names and student details out of public commits.
