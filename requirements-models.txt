@@ -1,0 +1,14 @@
+# Optional CPU verifier dependencies for Python 3.12 (Linux x86_64).
+# Install the CPU PyTorch wheels first, as in docs/MODELS.md.
+numpy==1.26.4
+scipy==1.17.1
+torch==2.5.1
+torchaudio==2.5.1
+torchlibrosa==0.1.0
+librosa==0.11.0
+soundfile==0.14.0
+transformers==4.46.3
+tokenizers==0.20.3
+huggingface-hub==0.36.2
+faster-whisper==1.2.1
+ctranslate2==4.9.4

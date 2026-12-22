@@ -1,0 +1,22 @@
+{
+  "scope": "Generated 30 s WAVs, real Silero/YAMNet, mizar",
+  "hardware": "software loopback",
+  "realtime_impulse": false,
+  "runs": [
+    {
+      "fixture": "reject",
+      "edge": "candidates=1 dropped=0",
+      "process_ms": 11261.17,
+      "verify_ms": 10523.522,
+      "stored": false
+    },
+    {
+      "fixture": "impulse",
+      "edge": "candidates=1 dropped=0",
+      "process_ms": 13557.06,
+      "verify_ms": 12805.464,
+      "stored": false
+    }
+  ],
+  "broker_restart_recovered": true
+}

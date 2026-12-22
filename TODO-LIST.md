@@ -1,57 +1,23 @@
-# To-do list
+# ClassGuard · split prototype checklist
 
-What is left to finish ClassGuard. Tick items with `[x]` and add your name when you take one.
+## Before the report deadline
 
-## 1. Now, on the laptop
+- [x] Audit the proposal, handoff and baseline. Preserve laptop operation.
+- [x] Split edge and verifier. Validate assigned topics, time, lengths, retry and duplicate handling.
+- [x] Add PostgreSQL, externally managed key, evidence expiry, sign-in, roles and attributed audit.
+- [x] Add responsive staff UI and test live updates, review, deletion and policy changes.
+- [x] Run actual Mizar and local alternatives, threshold sweeps and environmental proxies.
+- [x] Prepare setup, hardware checklist, chapter evidence, decision log and PR draft.
+- [ ] Provide repository integration access or apply the reviewed patch with a collaborator account.
+- [ ] Rehearse the rules demonstration on the presentation laptop. Keep a backup video.
+- [ ] Agree with the supervisor on any model change and how to report abstentions, missed speech and limitations.
+- [ ] Review and incorporate chapter material manually. Keep project names and student details out of public commits.
 
-- [ ] Run setup on each teammate's laptop and note any problems
-- [ ] Try it with our own voices through the laptop mic (only recorded test clips have been used so far)
-- [ ] Ask our supervisor to approve the design changes: all speech is transcribed in memory, and Whisper plus a local AI model replaces Mizar
-- [ ] Ask our supervisor whether recordings need ethics approval
+## Before any pilot
 
-## 2. Test evidence for the report
-
-- [ ] Record staged clips with consent: screams, shouting, calm threats, cheering, laughter and normal lessons
-- [ ] Vary the speakers, distance from the mic and background noise
-- [ ] Label every clip, then split them into a tuning set and a final test set
-- [ ] Tune the `URGENT` sound limits in `classguard/listener.py` using the tuning set only
-- [ ] Write a scoring script: precision, recall, F1, false alarms per hour and alert delay
-- [ ] Compare fixed rules only, AI only, and both together
-- [ ] Run for a few hours on ordinary sound to measure false alarms and stability
-- [ ] Find out why a few AI answers took 25 to 85 seconds in one test, if it happens again
-
-## 3. Features promised in the proposal
-
-- [ ] Login with teacher and admin roles
-- [ ] Secure access from a teacher's own phone or laptop, with notifications (the dashboard opens only on the ClassGuard computer)
-- [ ] Dashboard page for the access log (already recorded in the database)
-- [ ] Dashboard page for settings and alert limits
-- [ ] Move to PostgreSQL, or explain in the report why SQLite was used
-- [ ] Test Malay and Mandarin, or list them as future work
-
-## 4. When the Raspberry Pi 4 arrives
-
-- [ ] Get a USB microphone (the Pi 4 has no built-in mic)
-- [ ] Write the encrypted connection that sends audio from the Pi to the laptop (not started)
-- [ ] Run `classguard/listener.py` on the Pi and check its speed and temperature
-- [ ] Turn off disk swap on the Pi so audio in memory is never written to the SD card
-- [ ] Check that it recovers after a Wi-Fi drop or restart
-- [ ] Repeat the final tests on the Pi
-
-## 5. Finish
-
-- [ ] Update the proposal text and diagrams to match the new design
-- [ ] Check and fix the author names in the Mizar citation
-- [ ] Write the privacy plan: consent, who can listen, how long recordings are kept
-- [ ] Write the final report and slides
-- [ ] Rehearse the demo and record a backup video
-
-## Done
-
-- [x] Live microphone listening with a 60-second memory buffer
-- [x] Sound labels, speech detection and live English transcription
-- [x] Fixed rules and local AI notes
-- [x] Encrypted storage, automatic deletion and access logging
-- [x] Live dashboard with playback, review and delete
-- [x] Installer, guide and automated tests
-- [x] Simulated test: 4 of 4 calm threats caught, 0 false alarms on 5 ordinary clips, about 6 s after speech ended
+- [ ] Resolve ethics, consent, retention, withdrawal, key custody, audit disposal and emergency response responsibilities.
+- [ ] Test hum suppression and post-trigger context without routinely forwarding speech. Tune thresholds only on authorised development clips.
+- [ ] Run the [Pi acceptance checklist](HARDWARE-HANDOFF.md). Include USB input, resource load, thermal and power measurements, network loss, restart and real phone trust.
+- [ ] Measure held-out English speech with speaker separation, real high-energy events, mixed voices, classroom noise, continuous negative hours and timing percentiles.
+- [ ] Validate model reliability, failures under sustained load and privacy controls. Revisit Malay and Mandarin only with separate data and approval.
+- [ ] Validate service monitoring, database reconnection, audit governance, key rotation, backup expiry and network egress controls.

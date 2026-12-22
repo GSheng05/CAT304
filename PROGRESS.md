@@ -1,0 +1,28 @@
+# ClassGuard handoff · 22 December 2026
+
+**Ready for a controlled software demonstration. Unsuitable for classroom reliance.** From the repository root run **sh deploy/quickstart.sh** on Linux or WSL2. Present the synthetic noise burst as an intentionally triggered rule. Show staff review and deletion. Do not describe that path as Mizar detection.
+
+| Work | State | What the team can use |
+|---|---|---|
+| A · Architecture | Implemented and tested locally | Two processes, separate broker, PostgreSQL and React. Original laptop fallback retained. |
+| B · Edge | Implemented, performance pending | Real bundled Silero and YAMNet, RAM ring, WAV and microphone paths. No physical microphone tested. Quiet threats missed. |
+| C · Models | Implemented and experimentally inconclusive | Mizar, Whisper and rules, Qwen3 and hybrid. Mizar abstained on four direct probes. Approval needed before substitution. |
+| D · MQTT | Passed on loopback | Mutual TLS, retry, deduplication, broker restart and two-stage audio exchange. School Wi-Fi and Mosquitto untested. |
+| E–F · Evidence and access | Passed on local PostgreSQL | Encrypted evidence, staff sessions, permissions, retention and attributed audit. Disaster recovery and independent audit integrity remain open. |
+| G · Dashboard | Passed in Chromium | Login, alert, playback, review, admin settings, audit, expiry, deletion and fallback. Second physical device pending. |
+| H · Evaluation | Partial | 65 automated tests passed. Four verifier probes per mode, 12 speech variants and 96 environmental clips. No classroom study or AI latency acceptance. |
+| I · Deployment | Prepared | Linux setup, services, ACL and Pi preflight. No physical deployment. |
+| J · Report | Prepared separately | Editable diagrams, SVGs, raw JSON, limitations and PR draft. Shared Google Doc unchanged. |
+
+## Milestones
+
+1. Recovered and checked the upstream snapshot a641faad against the public archive. Read the proposal, report outline and laptop documentation. Ran all 31 original tests.
+2. Added separate capture, verification, transport, access and storage components. Confirmed rejected triggers do not create incidents and accepted context round-trips exactly.
+3. Tested browser behaviour against PostgreSQL and the original SQLite API. Repeated the demo from a fresh export and virtual environment. All 65 tests passed on both setups.
+4. Initial prolonged tests were stopped by automatic approval review over attempted external Microsoft telemetry. Disabled telemetry before runtime import. Subsequent real-time generated-audio runs completed. No recording transfer to a cloud service was observed. Independent egress monitoring on deployment is still required.
+5. Recorded direct model probes, two split Mizar runs and real-time rules measurements. The final rules run reached the browser in 675 ms. The other real-time run took 766 ms. These two observations do not establish classroom or AI performance.
+6. Checked AArch64 wheel availability and measured the gate and rule failures on two disjoint ESC-50 folds. Produced ten diagrams and the [test register](TESTING.md).
+
+## Delivery
+
+The development branch is local. The GitHub connection returned 403 when creating a reference on GSheng05/CAT304, although the connected collaborator could read the source. No remote branch or PR exists from this work. The package includes a patch against the upstream tree and [draft PR text](docs/PULL_REQUEST.md). Keep the shared report and main branch unchanged until review. Next steps are ordered in [TODO-LIST.md](TODO-LIST.md).

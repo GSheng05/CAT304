@@ -1,4 +1,22 @@
-# ClassGuard Live
+# ClassGuard · two-tier development branch
+
+**Demonstration only.** The new path runs a separate acoustic edge, private MQTT broker, local verifier, PostgreSQL and authenticated React dashboard. No Pi is required for the generated-audio demonstration. Hardware, field accuracy and deployment approval are pending.
+
+## Run the demonstration
+
+Use a non-root Linux x86-64 terminal or Ubuntu on WSL2 with Python 3.12, venv, Node 24, npm and OpenSSL. Start in this directory.
+
+```sh
+sh deploy/quickstart.sh
+```
+
+The terminal displays a local URL and temporary sign-ins. Press Enter after signing in to replay a generated noise burst. Review it as harmless. Use q to stop. The demo explicitly uses acoustic rules. It demonstrates data flow and deliberately creates a false alarm. The standalone verification server defaults to experimental Mizar and requires separate model installation.
+
+[Progress](PROGRESS.md) · [Architecture](ARCHITECTURE.md) · [Test evidence](TESTING.md) · [Setup and Pi checklist](HARDWARE-HANDOFF.md) · [Chapter 3–6 figures](docs/REPORT.md) · [Security](docs/SECURITY.md) · [Decisions](DECISIONS.md)
+
+## Original single-process laptop fallback
+
+The following instructions describe the original comparison build only. Keep it on loopback, with synthetic material. It transcribes ordinary speech, has no user authentication and uses SQLite. Its performance statements come from the prior handoff.
 
 Listens through a microphone, labels sounds, transcribes speech, and uses a
 local AI model to note moments a teacher may need to look at. Everything runs on

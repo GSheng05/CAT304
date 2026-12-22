@@ -4,3 +4,13 @@ __pycache__/
 .pytest_cache/
 node_modules/
 dist/
+.env
+.env.*
+!.env.example
+*.pem
+*.crt
+*.key
+*.wav
+*.mp3
+*.flac
+private/

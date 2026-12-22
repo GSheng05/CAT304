@@ -1,0 +1,337 @@
+{
+  "date": "2026-12-22",
+  "summary": {
+    "tests": "65",
+    "failures": "0",
+    "skipped": "0",
+    "errors": "0",
+    "time": "9.655"
+  },
+  "passed": [
+    {
+      "classname": "tests.test_classguard",
+      "name": "test_silence_makes_no_moment",
+      "time": "0.011"
+    },
+    {
+      "classname": "tests.test_classguard",
+      "name": "test_speech_ends_after_a_quiet_second",
+      "time": "0.003"
+    },
+    {
+      "classname": "tests.test_classguard",
+      "name": "test_long_speech_is_split_without_losing_audio",
+      "time": "0.010"
+    },
+    {
+      "classname": "tests.test_classguard",
+      "name": "test_scream_is_passed_on_quickly",
+      "time": "0.001"
+    },
+    {
+      "classname": "tests.test_classguard",
+      "name": "test_lost_audio_clears_the_buffer",
+      "time": "0.001"
+    },
+    {
+      "classname": "tests.test_classguard",
+      "name": "test_phrase_rules[Please help me!-high]",
+      "time": "0.001"
+    },
+    {
+      "classname": "tests.test_classguard",
+      "name": "test_phrase_rules[I'll hurt you after class-high]",
+      "time": "0.000"
+    },
+    {
+      "classname": "tests.test_classguard",
+      "name": "test_phrase_rules[I\\u2019ll hurt you-high]",
+      "time": "0.000"
+    },
+    {
+      "classname": "tests.test_classguard",
+      "name": "test_phrase_rules[Tolong, tolong!-high]",
+      "time": "0.000"
+    },
+    {
+      "classname": "tests.test_classguard",
+      "name": "test_phrase_rules[\\u6551\\u547d\\u554a-high]",
+      "time": "0.000"
+    },
+    {
+      "classname": "tests.test_classguard",
+      "name": "test_phrase_rules[Leave me alone.-review]",
+      "time": "0.000"
+    },
+    {
+      "classname": "tests.test_classguard",
+      "name": "test_phrase_rules[Help me, please-high]",
+      "time": "0.000"
+    },
+    {
+      "classname": "tests.test_classguard",
+      "name": "test_phrase_rules[He's going to hit me, help me-high]",
+      "time": "0.000"
+    },
+    {
+      "classname": "tests.test_classguard",
+      "name": "test_ordinary_phrases_do_not_match[This homework is killing me]",
+      "time": "0.000"
+    },
+    {
+      "classname": "tests.test_classguard",
+      "name": "test_ordinary_phrases_do_not_match[Can you help me with question three]",
+      "time": "0.000"
+    },
+    {
+      "classname": "tests.test_classguard",
+      "name": "test_ordinary_phrases_do_not_match[Could you please help me?]",
+      "time": "0.000"
+    },
+    {
+      "classname": "tests.test_classguard",
+      "name": "test_ordinary_phrases_do_not_match[Help me with this one]",
+      "time": "0.000"
+    },
+    {
+      "classname": "tests.test_classguard",
+      "name": "test_ordinary_phrases_do_not_match[I will help you]",
+      "time": "0.000"
+    },
+    {
+      "classname": "tests.test_classguard",
+      "name": "test_ordinary_phrases_do_not_match[Open your books]",
+      "time": "0.000"
+    },
+    {
+      "classname": "tests.test_classguard",
+      "name": "test_ordinary_phrases_do_not_match[]",
+      "time": "0.000"
+    },
+    {
+      "classname": "tests.test_classguard",
+      "name": "test_ai_cannot_cancel_a_rule",
+      "time": "0.000"
+    },
+    {
+      "classname": "tests.test_classguard",
+      "name": "test_rules_still_work_when_the_ai_is_down",
+      "time": "0.000"
+    },
+    {
+      "classname": "tests.test_classguard",
+      "name": "test_bad_ai_answers_are_rejected",
+      "time": "0.000"
+    },
+    {
+      "classname": "tests.test_classguard",
+      "name": "test_invented_quotes_are_removed",
+      "time": "0.001"
+    },
+    {
+      "classname": "tests.test_classguard",
+      "name": "test_ai_is_skipped_when_there_is_nothing_to_read",
+      "time": "0.000"
+    },
+    {
+      "classname": "tests.test_classguard",
+      "name": "test_storage_is_encrypted_and_expires",
+      "time": "0.014"
+    },
+    {
+      "classname": "tests.test_classguard",
+      "name": "test_missing_key_does_not_create_a_new_one",
+      "time": "0.002"
+    },
+    {
+      "classname": "tests.test_classguard",
+      "name": "test_ordinary_speech_is_never_saved_or_shown",
+      "time": "0.007"
+    },
+    {
+      "classname": "tests.test_classguard",
+      "name": "test_flagged_speech_is_saved_with_its_recording",
+      "time": "0.006"
+    },
+    {
+      "classname": "tests.test_classguard",
+      "name": "test_backlog_is_counted",
+      "time": "0.001"
+    },
+    {
+      "classname": "tests.test_classguard",
+      "name": "test_api",
+      "time": "0.078"
+    },
+    {
+      "classname": "tests.test_score",
+      "name": "test_metrics_counts_events_and_clips_separately",
+      "time": "0.000"
+    },
+    {
+      "classname": "tests.test_score",
+      "name": "test_manifest_permission_and_disjoint_sets",
+      "time": "0.003"
+    },
+    {
+      "classname": "tests.test_score",
+      "name": "test_errors_do_not_count_as_correct_negatives",
+      "time": "0.000"
+    },
+    {
+      "classname": "tests.test_secure",
+      "name": "test_encryption_and_replay",
+      "time": "1.549"
+    },
+    {
+      "classname": "tests.test_secure",
+      "name": "test_expired_audio_inaccessible_before_purge",
+      "time": "0.047"
+    },
+    {
+      "classname": "tests.test_secure",
+      "name": "test_audit_append_only[UPDATE cg_audit SET action='changed']",
+      "time": "0.042"
+    },
+    {
+      "classname": "tests.test_secure",
+      "name": "test_audit_append_only[DELETE FROM cg_audit]",
+      "time": "0.158"
+    },
+    {
+      "classname": "tests.test_secure",
+      "name": "test_audit_append_only[TRUNCATE cg_audit]",
+      "time": "0.058"
+    },
+    {
+      "classname": "tests.test_secure",
+      "name": "test_session_and_origin",
+      "time": "1.945"
+    },
+    {
+      "classname": "tests.test_secure",
+      "name": "test_teacher_review_admin_delete",
+      "time": "1.579"
+    },
+    {
+      "classname": "tests.test_secure",
+      "name": "test_policy_and_expiry",
+      "time": "1.248"
+    },
+    {
+      "classname": "tests.test_secure",
+      "name": "test_ws_requires_active_session",
+      "time": "0.954"
+    },
+    {
+      "classname": "tests.test_secure",
+      "name": "test_restricted_service_role",
+      "time": "0.797"
+    },
+    {
+      "classname": "tests.test_split",
+      "name": "test_gate_gap_and_rollover",
+      "time": "0.023"
+    },
+    {
+      "classname": "tests.test_split",
+      "name": "test_bad_candidate[delayed]",
+      "time": "0.001"
+    },
+    {
+      "classname": "tests.test_split",
+      "name": "test_bad_candidate[future]",
+      "time": "0.000"
+    },
+    {
+      "classname": "tests.test_split",
+      "name": "test_bad_candidate[unknown]",
+      "time": "0.000"
+    },
+    {
+      "classname": "tests.test_split",
+      "name": "test_bad_candidate[partial]",
+      "time": "0.000"
+    },
+    {
+      "classname": "tests.test_split",
+      "name": "test_bad_candidate[nan]",
+      "time": "0.000"
+    },
+    {
+      "classname": "tests.test_split",
+      "name": "test_bad_candidate[wrongtopic]",
+      "time": "0.000"
+    },
+    {
+      "classname": "tests.test_split",
+      "name": "test_bad_candidate[extra]",
+      "time": "0.002"
+    },
+    {
+      "classname": "tests.test_split",
+      "name": "test_bad_candidate[empty]",
+      "time": "0.001"
+    },
+    {
+      "classname": "tests.test_split",
+      "name": "test_request_matches_id_time_and_ages_out",
+      "time": "0.001"
+    },
+    {
+      "classname": "tests.test_split",
+      "name": "test_dedupe_and_mismatched_evidence",
+      "time": "0.002"
+    },
+    {
+      "classname": "tests.test_split",
+      "name": "test_private_deployment_boundaries",
+      "time": "0.001"
+    },
+    {
+      "classname": "tests.test_split",
+      "name": "test_telemetry_opt_out_precedes_model_import",
+      "time": "0.025"
+    },
+    {
+      "classname": "tests.test_split",
+      "name": "test_contract_matches_declared_window",
+      "time": "0.001"
+    },
+    {
+      "classname": "tests.test_split",
+      "name": "test_policy_applies_before_context_request",
+      "time": "0.001"
+    },
+    {
+      "classname": "tests.test_verify",
+      "name": "test_selection",
+      "time": "0.003"
+    },
+    {
+      "classname": "tests.test_verify",
+      "name": "test_no_mizar_substitution",
+      "time": "0.001"
+    },
+    {
+      "classname": "tests.test_verify",
+      "name": "test_order_check",
+      "time": "0.001"
+    },
+    {
+      "classname": "tests.test_verify",
+      "name": "test_verifier_independence",
+      "time": "0.000"
+    },
+    {
+      "classname": "tests.test_verify",
+      "name": "test_ai_evidence",
+      "time": "0.000"
+    },
+    {
+      "classname": "tests.test_verify",
+      "name": "test_no_empty_prompt_and_no_silent_fallback",
+      "time": "0.000"
+    }
+  ]
+}

@@ -1,0 +1,727 @@
+{
+  "mode": "rules",
+  "scope": "synthetic Flite + white noise",
+  "split": "tuning",
+  "runs": [
+    {
+      "threshold": 0.02,
+      "metrics": {
+        "matrix_actual_by_predicted_normal_first": [
+          [
+            6,
+            0
+          ],
+          [
+            6,
+            0
+          ]
+        ],
+        "precision": null,
+        "recall": 0.0,
+        "f1": 0.0,
+        "abstentions": 0,
+        "negative_seconds": 60,
+        "false_events": 0,
+        "false_alarms_per_hour": 0.0
+      },
+      "trials": [
+        {
+          "case": "lesson",
+          "noise_sd": 0,
+          "expected_alert": false,
+          "alert": false,
+          "duration": 10,
+          "candidates": 0,
+          "alerts": 0,
+          "verifier_ms": []
+        },
+        {
+          "case": "lesson",
+          "noise_sd": 0.005,
+          "expected_alert": false,
+          "alert": false,
+          "duration": 10,
+          "candidates": 0,
+          "alerts": 0,
+          "verifier_ms": []
+        },
+        {
+          "case": "lesson",
+          "noise_sd": 0.025,
+          "expected_alert": false,
+          "alert": false,
+          "duration": 10,
+          "candidates": 0,
+          "alerts": 0,
+          "verifier_ms": []
+        },
+        {
+          "case": "cheer_words",
+          "noise_sd": 0,
+          "expected_alert": false,
+          "alert": false,
+          "duration": 10,
+          "candidates": 0,
+          "alerts": 0,
+          "verifier_ms": []
+        },
+        {
+          "case": "cheer_words",
+          "noise_sd": 0.005,
+          "expected_alert": false,
+          "alert": false,
+          "duration": 10,
+          "candidates": 0,
+          "alerts": 0,
+          "verifier_ms": []
+        },
+        {
+          "case": "cheer_words",
+          "noise_sd": 0.025,
+          "expected_alert": false,
+          "alert": false,
+          "duration": 10,
+          "candidates": 0,
+          "alerts": 0,
+          "verifier_ms": []
+        },
+        {
+          "case": "threat",
+          "noise_sd": 0,
+          "expected_alert": true,
+          "alert": false,
+          "duration": 10,
+          "candidates": 0,
+          "alerts": 0,
+          "verifier_ms": []
+        },
+        {
+          "case": "threat",
+          "noise_sd": 0.005,
+          "expected_alert": true,
+          "alert": false,
+          "duration": 10,
+          "candidates": 0,
+          "alerts": 0,
+          "verifier_ms": []
+        },
+        {
+          "case": "threat",
+          "noise_sd": 0.025,
+          "expected_alert": true,
+          "alert": false,
+          "duration": 10,
+          "candidates": 0,
+          "alerts": 0,
+          "verifier_ms": []
+        },
+        {
+          "case": "distress",
+          "noise_sd": 0,
+          "expected_alert": true,
+          "alert": false,
+          "duration": 10,
+          "candidates": 0,
+          "alerts": 0,
+          "verifier_ms": []
+        },
+        {
+          "case": "distress",
+          "noise_sd": 0.005,
+          "expected_alert": true,
+          "alert": false,
+          "duration": 10,
+          "candidates": 0,
+          "alerts": 0,
+          "verifier_ms": []
+        },
+        {
+          "case": "distress",
+          "noise_sd": 0.025,
+          "expected_alert": true,
+          "alert": false,
+          "duration": 10,
+          "candidates": 0,
+          "alerts": 0,
+          "verifier_ms": []
+        }
+      ]
+    },
+    {
+      "threshold": 0.1,
+      "metrics": {
+        "matrix_actual_by_predicted_normal_first": [
+          [
+            6,
+            0
+          ],
+          [
+            6,
+            0
+          ]
+        ],
+        "precision": null,
+        "recall": 0.0,
+        "f1": 0.0,
+        "abstentions": 0,
+        "negative_seconds": 60,
+        "false_events": 0,
+        "false_alarms_per_hour": 0.0
+      },
+      "trials": [
+        {
+          "case": "lesson",
+          "noise_sd": 0,
+          "expected_alert": false,
+          "alert": false,
+          "duration": 10,
+          "candidates": 0,
+          "alerts": 0,
+          "verifier_ms": []
+        },
+        {
+          "case": "lesson",
+          "noise_sd": 0.005,
+          "expected_alert": false,
+          "alert": false,
+          "duration": 10,
+          "candidates": 0,
+          "alerts": 0,
+          "verifier_ms": []
+        },
+        {
+          "case": "lesson",
+          "noise_sd": 0.025,
+          "expected_alert": false,
+          "alert": false,
+          "duration": 10,
+          "candidates": 0,
+          "alerts": 0,
+          "verifier_ms": []
+        },
+        {
+          "case": "cheer_words",
+          "noise_sd": 0,
+          "expected_alert": false,
+          "alert": false,
+          "duration": 10,
+          "candidates": 0,
+          "alerts": 0,
+          "verifier_ms": []
+        },
+        {
+          "case": "cheer_words",
+          "noise_sd": 0.005,
+          "expected_alert": false,
+          "alert": false,
+          "duration": 10,
+          "candidates": 0,
+          "alerts": 0,
+          "verifier_ms": []
+        },
+        {
+          "case": "cheer_words",
+          "noise_sd": 0.025,
+          "expected_alert": false,
+          "alert": false,
+          "duration": 10,
+          "candidates": 0,
+          "alerts": 0,
+          "verifier_ms": []
+        },
+        {
+          "case": "threat",
+          "noise_sd": 0,
+          "expected_alert": true,
+          "alert": false,
+          "duration": 10,
+          "candidates": 0,
+          "alerts": 0,
+          "verifier_ms": []
+        },
+        {
+          "case": "threat",
+          "noise_sd": 0.005,
+          "expected_alert": true,
+          "alert": false,
+          "duration": 10,
+          "candidates": 0,
+          "alerts": 0,
+          "verifier_ms": []
+        },
+        {
+          "case": "threat",
+          "noise_sd": 0.025,
+          "expected_alert": true,
+          "alert": false,
+          "duration": 10,
+          "candidates": 0,
+          "alerts": 0,
+          "verifier_ms": []
+        },
+        {
+          "case": "distress",
+          "noise_sd": 0,
+          "expected_alert": true,
+          "alert": false,
+          "duration": 10,
+          "candidates": 0,
+          "alerts": 0,
+          "verifier_ms": []
+        },
+        {
+          "case": "distress",
+          "noise_sd": 0.005,
+          "expected_alert": true,
+          "alert": false,
+          "duration": 10,
+          "candidates": 0,
+          "alerts": 0,
+          "verifier_ms": []
+        },
+        {
+          "case": "distress",
+          "noise_sd": 0.025,
+          "expected_alert": true,
+          "alert": false,
+          "duration": 10,
+          "candidates": 0,
+          "alerts": 0,
+          "verifier_ms": []
+        }
+      ]
+    },
+    {
+      "threshold": 0.2,
+      "metrics": {
+        "matrix_actual_by_predicted_normal_first": [
+          [
+            6,
+            0
+          ],
+          [
+            6,
+            0
+          ]
+        ],
+        "precision": null,
+        "recall": 0.0,
+        "f1": 0.0,
+        "abstentions": 0,
+        "negative_seconds": 60,
+        "false_events": 0,
+        "false_alarms_per_hour": 0.0
+      },
+      "trials": [
+        {
+          "case": "lesson",
+          "noise_sd": 0,
+          "expected_alert": false,
+          "alert": false,
+          "duration": 10,
+          "candidates": 0,
+          "alerts": 0,
+          "verifier_ms": []
+        },
+        {
+          "case": "lesson",
+          "noise_sd": 0.005,
+          "expected_alert": false,
+          "alert": false,
+          "duration": 10,
+          "candidates": 0,
+          "alerts": 0,
+          "verifier_ms": []
+        },
+        {
+          "case": "lesson",
+          "noise_sd": 0.025,
+          "expected_alert": false,
+          "alert": false,
+          "duration": 10,
+          "candidates": 0,
+          "alerts": 0,
+          "verifier_ms": []
+        },
+        {
+          "case": "cheer_words",
+          "noise_sd": 0,
+          "expected_alert": false,
+          "alert": false,
+          "duration": 10,
+          "candidates": 0,
+          "alerts": 0,
+          "verifier_ms": []
+        },
+        {
+          "case": "cheer_words",
+          "noise_sd": 0.005,
+          "expected_alert": false,
+          "alert": false,
+          "duration": 10,
+          "candidates": 0,
+          "alerts": 0,
+          "verifier_ms": []
+        },
+        {
+          "case": "cheer_words",
+          "noise_sd": 0.025,
+          "expected_alert": false,
+          "alert": false,
+          "duration": 10,
+          "candidates": 0,
+          "alerts": 0,
+          "verifier_ms": []
+        },
+        {
+          "case": "threat",
+          "noise_sd": 0,
+          "expected_alert": true,
+          "alert": false,
+          "duration": 10,
+          "candidates": 0,
+          "alerts": 0,
+          "verifier_ms": []
+        },
+        {
+          "case": "threat",
+          "noise_sd": 0.005,
+          "expected_alert": true,
+          "alert": false,
+          "duration": 10,
+          "candidates": 0,
+          "alerts": 0,
+          "verifier_ms": []
+        },
+        {
+          "case": "threat",
+          "noise_sd": 0.025,
+          "expected_alert": true,
+          "alert": false,
+          "duration": 10,
+          "candidates": 0,
+          "alerts": 0,
+          "verifier_ms": []
+        },
+        {
+          "case": "distress",
+          "noise_sd": 0,
+          "expected_alert": true,
+          "alert": false,
+          "duration": 10,
+          "candidates": 0,
+          "alerts": 0,
+          "verifier_ms": []
+        },
+        {
+          "case": "distress",
+          "noise_sd": 0.005,
+          "expected_alert": true,
+          "alert": false,
+          "duration": 10,
+          "candidates": 0,
+          "alerts": 0,
+          "verifier_ms": []
+        },
+        {
+          "case": "distress",
+          "noise_sd": 0.025,
+          "expected_alert": true,
+          "alert": false,
+          "duration": 10,
+          "candidates": 0,
+          "alerts": 0,
+          "verifier_ms": []
+        }
+      ]
+    },
+    {
+      "threshold": 0.3,
+      "metrics": {
+        "matrix_actual_by_predicted_normal_first": [
+          [
+            6,
+            0
+          ],
+          [
+            6,
+            0
+          ]
+        ],
+        "precision": null,
+        "recall": 0.0,
+        "f1": 0.0,
+        "abstentions": 0,
+        "negative_seconds": 60,
+        "false_events": 0,
+        "false_alarms_per_hour": 0.0
+      },
+      "trials": [
+        {
+          "case": "lesson",
+          "noise_sd": 0,
+          "expected_alert": false,
+          "alert": false,
+          "duration": 10,
+          "candidates": 0,
+          "alerts": 0,
+          "verifier_ms": []
+        },
+        {
+          "case": "lesson",
+          "noise_sd": 0.005,
+          "expected_alert": false,
+          "alert": false,
+          "duration": 10,
+          "candidates": 0,
+          "alerts": 0,
+          "verifier_ms": []
+        },
+        {
+          "case": "lesson",
+          "noise_sd": 0.025,
+          "expected_alert": false,
+          "alert": false,
+          "duration": 10,
+          "candidates": 0,
+          "alerts": 0,
+          "verifier_ms": []
+        },
+        {
+          "case": "cheer_words",
+          "noise_sd": 0,
+          "expected_alert": false,
+          "alert": false,
+          "duration": 10,
+          "candidates": 0,
+          "alerts": 0,
+          "verifier_ms": []
+        },
+        {
+          "case": "cheer_words",
+          "noise_sd": 0.005,
+          "expected_alert": false,
+          "alert": false,
+          "duration": 10,
+          "candidates": 0,
+          "alerts": 0,
+          "verifier_ms": []
+        },
+        {
+          "case": "cheer_words",
+          "noise_sd": 0.025,
+          "expected_alert": false,
+          "alert": false,
+          "duration": 10,
+          "candidates": 0,
+          "alerts": 0,
+          "verifier_ms": []
+        },
+        {
+          "case": "threat",
+          "noise_sd": 0,
+          "expected_alert": true,
+          "alert": false,
+          "duration": 10,
+          "candidates": 0,
+          "alerts": 0,
+          "verifier_ms": []
+        },
+        {
+          "case": "threat",
+          "noise_sd": 0.005,
+          "expected_alert": true,
+          "alert": false,
+          "duration": 10,
+          "candidates": 0,
+          "alerts": 0,
+          "verifier_ms": []
+        },
+        {
+          "case": "threat",
+          "noise_sd": 0.025,
+          "expected_alert": true,
+          "alert": false,
+          "duration": 10,
+          "candidates": 0,
+          "alerts": 0,
+          "verifier_ms": []
+        },
+        {
+          "case": "distress",
+          "noise_sd": 0,
+          "expected_alert": true,
+          "alert": false,
+          "duration": 10,
+          "candidates": 0,
+          "alerts": 0,
+          "verifier_ms": []
+        },
+        {
+          "case": "distress",
+          "noise_sd": 0.005,
+          "expected_alert": true,
+          "alert": false,
+          "duration": 10,
+          "candidates": 0,
+          "alerts": 0,
+          "verifier_ms": []
+        },
+        {
+          "case": "distress",
+          "noise_sd": 0.025,
+          "expected_alert": true,
+          "alert": false,
+          "duration": 10,
+          "candidates": 0,
+          "alerts": 0,
+          "verifier_ms": []
+        }
+      ]
+    },
+    {
+      "threshold": 0.5,
+      "metrics": {
+        "matrix_actual_by_predicted_normal_first": [
+          [
+            6,
+            0
+          ],
+          [
+            6,
+            0
+          ]
+        ],
+        "precision": null,
+        "recall": 0.0,
+        "f1": 0.0,
+        "abstentions": 0,
+        "negative_seconds": 60,
+        "false_events": 0,
+        "false_alarms_per_hour": 0.0
+      },
+      "trials": [
+        {
+          "case": "lesson",
+          "noise_sd": 0,
+          "expected_alert": false,
+          "alert": false,
+          "duration": 10,
+          "candidates": 0,
+          "alerts": 0,
+          "verifier_ms": []
+        },
+        {
+          "case": "lesson",
+          "noise_sd": 0.005,
+          "expected_alert": false,
+          "alert": false,
+          "duration": 10,
+          "candidates": 0,
+          "alerts": 0,
+          "verifier_ms": []
+        },
+        {
+          "case": "lesson",
+          "noise_sd": 0.025,
+          "expected_alert": false,
+          "alert": false,
+          "duration": 10,
+          "candidates": 0,
+          "alerts": 0,
+          "verifier_ms": []
+        },
+        {
+          "case": "cheer_words",
+          "noise_sd": 0,
+          "expected_alert": false,
+          "alert": false,
+          "duration": 10,
+          "candidates": 0,
+          "alerts": 0,
+          "verifier_ms": []
+        },
+        {
+          "case": "cheer_words",
+          "noise_sd": 0.005,
+          "expected_alert": false,
+          "alert": false,
+          "duration": 10,
+          "candidates": 0,
+          "alerts": 0,
+          "verifier_ms": []
+        },
+        {
+          "case": "cheer_words",
+          "noise_sd": 0.025,
+          "expected_alert": false,
+          "alert": false,
+          "duration": 10,
+          "candidates": 0,
+          "alerts": 0,
+          "verifier_ms": []
+        },
+        {
+          "case": "threat",
+          "noise_sd": 0,
+          "expected_alert": true,
+          "alert": false,
+          "duration": 10,
+          "candidates": 0,
+          "alerts": 0,
+          "verifier_ms": []
+        },
+        {
+          "case": "threat",
+          "noise_sd": 0.005,
+          "expected_alert": true,
+          "alert": false,
+          "duration": 10,
+          "candidates": 0,
+          "alerts": 0,
+          "verifier_ms": []
+        },
+        {
+          "case": "threat",
+          "noise_sd": 0.025,
+          "expected_alert": true,
+          "alert": false,
+          "duration": 10,
+          "candidates": 0,
+          "alerts": 0,
+          "verifier_ms": []
+        },
+        {
+          "case": "distress",
+          "noise_sd": 0,
+          "expected_alert": true,
+          "alert": false,
+          "duration": 10,
+          "candidates": 0,
+          "alerts": 0,
+          "verifier_ms": []
+        },
+        {
+          "case": "distress",
+          "noise_sd": 0.005,
+          "expected_alert": true,
+          "alert": false,
+          "duration": 10,
+          "candidates": 0,
+          "alerts": 0,
+          "verifier_ms": []
+        },
+        {
+          "case": "distress",
+          "noise_sd": 0.025,
+          "expected_alert": true,
+          "alert": false,
+          "duration": 10,
+          "candidates": 0,
+          "alerts": 0,
+          "verifier_ms": []
+        }
+      ]
+    }
+  ]
+}

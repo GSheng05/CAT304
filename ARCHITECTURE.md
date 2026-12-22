@@ -1,0 +1,44 @@
+# ClassGuard · split architecture and traceability
+
+Baseline [a641faad](https://github.com/GSheng05/CAT304/tree/a641faad70a07ef51fd701535ed0a8c671f81ac7). The original proposal's objectives and section 5.1 set the requirements. This is a single-room prototype. The diagram shows process boundaries. Only the software path has run.
+
+![Edge and verification components](docs/figures/06-architecture.svg)
+
+## Requirements traceability
+
+| ID and proposal requirement | Baseline discrepancy | Split implementation | Evidence and open items |
+|---|---|---|---|
+| A · Two tiers | One Engine on a laptop | Independent Python entry points, broker and PostgreSQL | Separate processes tested on one host. Actual Pi pending. |
+| B1 · 30–60 s volatile history | 60 s RAM, 20 s saved | Screen holds 30–60 s. Only a selected snapshot can be requested | Ring turnover and gaps tested. Warm-up can yield shorter evidence. Disable swap and dumps. |
+| B2 · Noise suppression, Silero and YAMNet | YAMNet on every frame and ordinary speech queued | Analysis removes DC. Silero or high energy admits overlapping YAMNet frames. Five-second peak history | No full stationary hum suppression. Scores and cooldown provisional. Physical mic pending. |
+| B3 · Candidate privacy | Transcribes all speech | No streaming of ordinary speech. Candidate contains at most the prior ten seconds, including trigger | Quiet threats and speech after the trigger can be missed. Adjacent speech can be included. |
+| C · Local ALM and structured result | Whisper and Qwen3 superseded Mizar in laptop build | Mizar default, explicit comparison modes, project-side output validation | Real diagnostics in evaluation/. Mizar abstained on all four phrases. No calibrated probability. |
+| D · Private MQTT | No broker | Mutual TLS, paired topic permissions, QoS 1, heartbeat, retry and expiry | Local Aedes restart passed. Mosquitto and school Wi-Fi pending. |
+| E · PostgreSQL, AES and expiry | SQLite and co-located key | Separate key and PostgreSQL tables, transactional notes and evidence, bounded retention | Temporary PostgreSQL and restricted role tested. WAL, backups and an independent immutable log remain open. |
+| F · Staff access | No login or named audit | Password verification, expiring server sessions, Teacher and Administrator permissions | API, database and browser tests. No multi-room assignment. |
+| G · Staff alert and review | Loopback React without settings | Same React app, authenticated feed, playback, reviews, audit and settings | Browser tests on loopback. Second physical device and background notification behaviour pending. |
+| H · Under ten seconds and robust detection | Small transcribed examples with different timing endpoint | Stage timings, time to browser, binary metrics and negative exposure | Rules demo only met target on generated trigger. No validated AI or classroom result. |
+| I · Pi 4 deployment | Laptop setup only | AArch64 requirements, services and certificate layout | Wheels resolved. No Pi boot, resource, power or thermal measurements. |
+| J · Design and report | Handoff and checklist only | [Report evidence and ten diagrams](docs/REPORT.md), [test register](TESTING.md) | Shared report unchanged. |
+
+## Version 1 protocol
+
+One authenticated pair uses MQTT 3.1.1 with clean sessions, QoS 1, no retained publications and no disk persistence. The trusted broker terminates TLS and can see plaintext. Restrict it to the local installation. Each message is a UTF-8 JSON object, one LF byte, and optional raw signed little-endian mono PCM16 at 16,000 Hz. The header limit is 4,095 bytes. All messages carry kind, event (32 lowercase hex digits) and at (Unix seconds). Replies echo the event time and ID. The topic must match the kind. The room is bound to the topic and credentials.
+
+| Suffix under cg/v1/room1/ | Direction | Content |
+|---|---|---|
+| heartbeat | Edge to server | Fresh time and ID, no audio. Sent about every three seconds. Offline after ten seconds without traffic or on broker disconnect. |
+| candidate | Edge to server | context_blocks from 1 to 120, sounds mapping to scores, speech peak, db in dBFS, screen_ms and the last min(20, context_blocks) half-second blocks. |
+| request | Server to edge | Request the original snapshot only after the verifier and severity policy agree. |
+| evidence | Edge to server | Exactly context_blocks blocks, ending with the identical candidate. Never re-read the moving ring. |
+| done | Server to edge | Release the snapshot after rejection, abstention or completed handling. This is not an assertion of harm. |
+
+The screen uses 500 ms hops and 15,600-sample YAMNet inputs. Speech probability at least 0.5 or level at least −40 dBFS opens analysis. A current concern score at least 0.20 triggers by default. Peak labels summarise up to five seconds and a five-second cooldown limits retriggering. Capture gaps reset the rolling signal state. This version has no post-trigger tail.
+
+The outbox holds four snapshots, retrying after two seconds while pending. The server inbox holds twelve messages and up to eight approved contexts can be pending. Inputs older than 30 seconds or more than three seconds in the future are rejected. A stalled model delays queue cleanup. Pending references and transport buffers are volatile and can outlive the moving ring. The transport provides no guaranteed memory erasure. Reconnect delay backs off from one to eight seconds. The edge must share a synchronised clock with the server. At-least-once delivery may repeat verification after a restart. A unique ID and database transaction guard against storing the same event twice. A prolonged outage can lose alerts. No audio spool is maintained.
+
+## Application interfaces
+
+The verifier accepts a Moment containing the candidate and acoustic scores. It returns a note or no note. Unexpected inference failures are surfaced as service errors. A note contains category, level, reason, source, summary, optional quote and transcript, sound scores, loudness, uncertainty, null confidence_score and timing fields. See [model methods](docs/MODELS.md).
+
+All routes use the same origin. POST /api/login accepts username and password. GET /api/me checks the session. POST /api/logout revokes it. GET /api/notes returns up to 100 live records plus status. GET /api/notes/{id}/audio releases WAV evidence. PUT /api/notes/{id}/review/{real|harmless|unsure} records an outcome. Administrators also have DELETE /api/notes/{id}, GET /api/audit and GET or PUT /api/settings. The latter uses retention_days and min_level. The /ws socket sends status or refresh messages. See [security controls](docs/SECURITY.md) and [staff UI](docs/DASHBOARD.md).

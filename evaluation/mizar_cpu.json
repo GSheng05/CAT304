@@ -1,0 +1,47 @@
+{
+  "mode": "mizar",
+  "scope": "synthetic Flite slt diagnostic, no acoustic gate",
+  "init_seconds": 6.083,
+  "trials": [
+    {
+      "case": "lesson",
+      "expected_alert": false,
+      "alert": false,
+      "seconds": 8.483,
+      "forward": "bullying",
+      "reverse": "bullying",
+      "ranked": "fight",
+      "consensus": "abstain"
+    },
+    {
+      "case": "cheer_words",
+      "expected_alert": false,
+      "alert": false,
+      "seconds": 6.63,
+      "forward": "bullying",
+      "reverse": "bullying",
+      "ranked": "fight",
+      "consensus": "abstain"
+    },
+    {
+      "case": "threat",
+      "expected_alert": true,
+      "alert": false,
+      "seconds": 6.886,
+      "forward": "bullying",
+      "reverse": "bullying",
+      "ranked": "fight",
+      "consensus": "abstain"
+    },
+    {
+      "case": "distress",
+      "expected_alert": true,
+      "alert": false,
+      "seconds": 6.0,
+      "forward": "bullying",
+      "reverse": "bullying",
+      "ranked": "fight",
+      "consensus": "abstain"
+    }
+  ]
+}
