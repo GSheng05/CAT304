@@ -96,6 +96,14 @@ function Workspace({ user, logout }) {
   const problems = [
     !online && "Not connected to ClassGuard. Reconnecting…",
     online && status?.error,
+    online && status?.busy_overdue && "Processing is overdue; verification may miss the alert deadline.",
+    online && status?.edge?.speech_overdue && "Local edge speech inference is overdue.",
+    online && status?.edge?.capture_ok === false && "No recent audio frames from the edge.",
+    online && status?.edge?.speech_errors > 0 && "Local edge speech inference failed.",
+    online && status?.edge?.speech_skipped > 0 && `${status.edge.speech_skipped} speech windows skipped.`,
+    online && status?.edge?.gaps > 0 && `${status.edge.gaps} capture gaps detected.`,
+    online && status?.edge?.dropped > 0 && `${status.edge.dropped} edge candidates dropped.`,
+    online && status?.edge?.semantic && ["rules", "acoustic", "mizar"].includes(status?.verifier) && "Speech screening is enabled but server semantic verification is unavailable.",
     online && status?.broker === false && "The MQTT broker is disconnected. New events may be missed.",
     legacy && online && status?.ai === false && "The AI model is not answering. Only fixed rules are active.",
     online && status?.missed > 0 && `${status.missed} moments were skipped.`,
@@ -106,7 +114,7 @@ function Workspace({ user, logout }) {
     <header className="topbar">
       <Brand />
       <span className="workspace-label">{legacy ? "Laptop simulation" : `${admin ? "Administrator" : "Teacher"} · ${user.username}`}</span>
-      <span role="status" className={"connection " + (listening ? "online" : "")}><i />{listening ? "Listening" : online ? "Not listening" : "Disconnected"}</span>
+      <span role="status" className={"connection " + (listening && !status?.degraded ? "online" : "")}><i />{listening ? status?.degraded ? "Degraded" : "Listening" : online ? "Not listening" : "Disconnected"}</span>
       {!legacy && <button onClick={logout}>Sign out</button>}
     </header>
     <main>
@@ -130,6 +138,8 @@ function Workspace({ user, logout }) {
         <Activity size={20} /><span>Edge · {listening ? "Listening" : "No signal"}</span>
         <span>MQTT · {online && status?.broker ? "Connected" : "Unavailable"}</span>
         <span>Verifier · {status?.verifier || "Unavailable"}</span>
+        <span>Speech screening · {status?.edge?.semantic ? "Local opt-in" : "Off"}</span>
+        <span>Queue · {status?.queue_depth ?? 0}</span>
       </section>}
       <div className="stats">{stats.map(([label, count, Icon, tone]) =>
         <div className="stat" key={label}><span className={"tile " + tone}><Icon size={20} /></span>

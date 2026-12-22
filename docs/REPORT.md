@@ -1,6 +1,6 @@
 # ClassGuard · evidence for chapters 3–6
 
-The diagrams describe the split prototype. The proposed Pi is represented by a second local process. The single-process laptop fallback remains outside this design. Figure sources below are editable Mermaid. The figures folder contains rendered copies.
+The diagrams describe the revision 2 split prototype (balanced acoustic screening; optional local semantic gate). The proposed Pi is represented by a second local process. The single-process laptop fallback remains outside this design. Figure sources below are editable Mermaid. The figures folder contains rendered copies.
 
 ## Chapter 3 · Requirements and analysis
 
@@ -28,14 +28,14 @@ flowchart LR
 | Review | A signed-in staff member selects a live incident and requests playback. | The server logs release and records the selected outcome. Expired records return 404. |
 | Delete | An administrator confirms deletion. | The transaction removes details and audio, logs the actor and refreshes the feed. Teacher requests return 403. |
 | Change policy | An administrator selects minimum severity and 1–365 days. | Older limits can shorten immediately. A longer setting applies only to new records. |
-| Submit | A provisioned edge crosses the YAMNet threshold. | The server requests matching context only after acceptance. A timeout can lose the event. |
+| Submit | A provisioned edge crosses the acoustic gate or explicitly enabled local speech rule. | The server requests matching context only after acceptance. A timeout can lose the event. |
 
 ### 3.2 · Activity diagram
 
 ```mermaid
 flowchart TD
   A([Start capture]) --> B[Hold samples in RAM]
-  B --> C{Screen triggered?}
+  B --> C{Acoustic or opt-in local speech trigger?}
   C -->|No| B
   C -->|Yes| D[Send up to 10 seconds]
   D --> E{Verifier and policy accept?}
@@ -58,7 +58,8 @@ sequenceDiagram
   participant V as Server
   participant P as PostgreSQL
   participant D as Dashboard
-  E->>M: Candidate and event ID
+  Note over E: Optional bounded local ASR, discard ordinary text
+  E->>M: Candidate audio and event ID
   M->>V: Short PCM and scores
   V->>V: Verify and apply priority
   alt Accepted
@@ -103,19 +104,25 @@ stateDiagram-v2
 
 ```mermaid
 flowchart TD
-  A[Read 500 ms of PCM] --> B{Capture gap?}
-  B -->|Yes| C[Clear ring and detector state]
-  B -->|No| D[Append original and centre analysis samples]
-  D --> E{VAD at least 0.5 or level at least -40 dBFS?}
-  E -->|No| N[Await next block]
-  E -->|Yes| F[Score overlapping YAMNet frame]
-  F --> G{Concern score reaches threshold and cooldown ended?}
-  G -->|No| N
-  G -->|Yes| H[Snapshot context and queue candidate]
-  H --> I[Start five-second cooldown]
-  I --> N
-  C --> N
+ A[Read 500 ms PCM] --> B{Capture gap?}
+ B -->|Yes| C[Reset ring and speech windows]
+ B -->|No| D[Append to volatile ring and analyse VAD]
+ D --> E{Speech or analysis level above -55 dBFS?}
+ E -->|Yes| F[Overlapping YAMNet]
+ F --> G{Broad concern or specialist breakage?}
+ G -->|Yes| H[One second post-roll and freeze candidate]
+ G -->|No| N[Continue capture]
+ E -->|No| N
+ D --> S{Opt-in semantic mode?}
+ S -->|Yes| W[Bounded voiced utterance to local ASR]
+ W --> M{Phrase rule matched?}
+ M -->|No| X[Discard text and window]
+ M -->|Yes| P[Freeze utterance only and discard text]
+ H --> Q[Bounded MQTT outbox]
+ P --> Q
+ Q --> V[Local server verification and staff review]
 ```
+
 
 ## Chapter 4 · System design
 
@@ -124,12 +131,14 @@ flowchart TD
 ```mermaid
 flowchart TB
   subgraph Edge[Edge process · laptop or future Pi 4]
-  A[USB microphone or WAV] --> B[Volatile ring and screening]
+  A[USB microphone or WAV] --> B[Volatile ring and acoustic screening]
+  B --> S[Optional bounded local ASR and phrase rule]
+  S -->|Matched utterance only| M
   end
   B <-->|Paired MQTT topics over mutual TLS| M[Private broker]
   subgraph Host[Local verification host]
   M <--> V[Verification worker]
-  V --> L[Local model or rules]
+  V --> L[Local Whisper small and acoustic/semantic rules]
   L --> V
   V --> P[(PostgreSQL)]
   V --> F[FastAPI and WebSocket feed]

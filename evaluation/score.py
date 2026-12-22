@@ -30,6 +30,8 @@ def metrics(trials):
     return {
         "matrix_actual_by_predicted_normal_first": [[tn, fp], [fn, tp]],
         "errors": errors,
+        "positive_errors": sum(t["alert"] is None and t["expected_alert"] for t in trials),
+        "recall_including_positive_errors": ratio(tp, tp + fn + sum(t["alert"] is None and t["expected_alert"] for t in trials)),
         "precision": ratio(tp, tp + fp),
         "recall": ratio(tp, tp + fn),
         "f1": ratio(2 * tp, 2 * tp + fp + fn),

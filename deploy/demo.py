@@ -75,10 +75,15 @@ def main():
         help="test the chosen local model without assuming a positive verdict",
     )
     parser.add_argument("--server-python", default=sys.executable)
+    parser.add_argument("--semantic-threads", type=int, choices=(1,2,3,4), default=2)
+    parser.add_argument("--semantic-model", type=Path,
+                        help="Opt-in operational synthetic speech demo; path to local edge model. Set CLASSGUARD_WHISPER for server model.")
     args = parser.parse_args()
     if args.probe_verifier and (not args.check or args.browser or args.realtime):
         parser.error("Use --probe-verifier with --check only")
-    mode = args.probe_verifier or "rules"
+    if args.semantic_model and (args.probe_verifier or args.realtime):
+        parser.error("Use --semantic-model separately from historical model probes and impulse timing")
+    mode = "local" if args.semantic_model else args.probe_verifier or "rules"
     if not Path("dashboard/dist/index.html").exists():
         raise SystemExit("Run npm --prefix dashboard run build")
     with ExitStack() as stack:
@@ -134,7 +139,7 @@ def main():
                 raise RuntimeError("Verification process stopped during startup")
             return client.get("/api/me").status_code == 401
 
-        wait_for(started, timeout=240 if args.probe_verifier else 20)
+        wait_for(started, timeout=240 if args.probe_verifier or args.semantic_model else 20)
         client.post(
             "/api/login", json={"username": "admin", "password": passwords["admin"]}
         ).raise_for_status()
@@ -204,9 +209,20 @@ def main():
 
         def send(kind):
             wav = root / "generated.wav"
-            wav.write_bytes(fixture(kind))
+            if args.semantic_model:
+                from evaluation.revision2 import generated
+                phrase = {"lesson": "Please open your books to page ten.",
+                          "threat": "I will hurt you if you tell anyone."}[kind]
+                wav.write_bytes(to_wav(generated(phrase, "slt", 12, 0.)))
+            else:
+                wav.write_bytes(fixture(kind))
             before = time.perf_counter()
             options = ["--time-frame"] if args.realtime and kind == "impulse" else ["--fast"]
+            if args.semantic_model:
+                # Do not accelerate live speech capture past the worker's wall clock.
+                options = ["--source-start", "--profile", "balanced", "--semantic-model", str(args.semantic_model.resolve()), "--semantic-threads", str(args.semantic_threads)]
+            else:
+                options.extend(["--profile", "legacy"])
             run = sp.run(
                 [sys.executable, "-m", "classguard.edge", "--wav", str(wav), *options],
                 env=env,
@@ -216,16 +232,20 @@ def main():
                 timeout=85,
             )
             lines = run.stdout.splitlines()
-            if len(lines) > 1 and args.check:
+            if len(lines) > 1 and args.realtime and args.check:
                 wait_for(lambda: ws_time)
                 result["impulse_onset_to_websocket_ms"] = round(
                     (ws_time[0] - float(lines[0].split("=")[1])) * 1000, 3
                 )
-            if len(lines) > 1 and page:
+            if len(lines) > 1 and args.realtime and page:
                 page.get_by_text("Open note").wait_for()
                 result["impulse_onset_to_browser_ms"] = round(
                     page.evaluate("window.alertAt") - float(lines[0].split("=")[1]) * 1000, 3
                 )
+            if args.semantic_model and kind == "threat" and page:
+                page.get_by_text("Open note").wait_for()
+                onset = float(next(line.split("=",1)[1] for line in lines if line.startswith("source_start="))) + 1
+                result["speech_onset_to_browser_ms"] = round(page.evaluate("window.alertAt") - onset*1000, 3)
             result["runs"].append(
                 {
                     "fixture": kind,
@@ -234,6 +254,43 @@ def main():
                 }
             )
             return lines[-1]
+
+        if args.semantic_model:
+            result["scope"] = "Synthetic English generated speech, local edge ASR + local server ASR; loopback"
+            result["edge_asr_threads"] = args.semantic_threads
+            assert send("lesson") == "candidates=0 dropped=0"
+            assert not state()["notes"]
+            assert send("threat") == "candidates=1 dropped=0"
+            data = state()
+            assert len(data["notes"]) == 1
+            note = data["notes"][0]
+            assert "threat" in note["category"].lower()
+            result["speech_note"] = {"category": note["category"], "level": note["level"], "timing_ms": note["timing_ms"],
+                                     "candidate_end_to_store_seconds": note["delay"]}
+            if page:
+                page.get_by_text("Open note").wait_for()
+                page.get_by_text("Open note").click()
+                page.get_by_text("Harmless", exact=True).click()
+                wait_for(lambda: state()["notes"][0]["outcome"] == "harmless")
+                result["teacher_review"] = True
+            if args.check:
+                client.delete("/api/notes/" + str(note["id"])).raise_for_status()
+                assert not state()["notes"]
+                result["deleted"] = True
+            else:
+                print("Synthetic speech demo only. No actual threat or classroom audio.")
+                print(url, flush=True)
+                for role, password in passwords.items():
+                    print(role, password, flush=True)
+                try:
+                    while input("Enter replays the synthetic threat. Type q to quit. ").strip() != "q":
+                        send("threat")
+                except (KeyboardInterrupt, EOFError):
+                    pass
+            print(json.dumps(result, indent=2))
+            if args.result:
+                args.result.write_text(json.dumps(result, indent=2) + "\n")
+            return
 
         if args.probe_verifier:
             for i, kind in enumerate(["reject", "impulse"], start=1):

@@ -1,0 +1,292 @@
+{
+  "scope": "Synthetic Flite English; separate phrases and synthetic voices by split; white noise; no classroom or real speakers",
+  "split": "tuning",
+  "voice": "slt",
+  "model": "whisper-tiny",
+  "sha256": "dcb76c6586fc06cbdac6dd21f14cfd129cc4cdd9dce19bf4ffa62e59cbe6e6d1",
+  "direct": {
+    "matrix_actual_by_predicted_normal_first": [
+      [
+        8,
+        0
+      ],
+      [
+        1,
+        7
+      ]
+    ],
+    "errors": 0,
+    "precision": 1.0,
+    "recall": 0.875,
+    "f1": 0.93333,
+    "abstentions": 0,
+    "negative_seconds": 44.29,
+    "false_events": 0,
+    "false_alarms_per_hour": 0.0
+  },
+  "acoustic_gate": {
+    "matrix_actual_by_predicted_normal_first": [
+      [
+        8,
+        0
+      ],
+      [
+        8,
+        0
+      ]
+    ],
+    "errors": 0,
+    "precision": null,
+    "recall": 0.0,
+    "f1": 0.0,
+    "abstentions": 0,
+    "negative_seconds": 44.29,
+    "false_events": 0,
+    "false_alarms_per_hour": 0.0
+  },
+  "combined_gate": {
+    "matrix_actual_by_predicted_normal_first": [
+      [
+        8,
+        0
+      ],
+      [
+        2,
+        6
+      ]
+    ],
+    "errors": 0,
+    "precision": 1.0,
+    "recall": 0.75,
+    "f1": 0.85714,
+    "abstentions": 0,
+    "negative_seconds": 44.29,
+    "false_events": 0,
+    "false_alarms_per_hour": 0.0
+  },
+  "end_to_end": {
+    "matrix_actual_by_predicted_normal_first": [
+      [
+        8,
+        0
+      ],
+      [
+        2,
+        6
+      ]
+    ],
+    "errors": 0,
+    "precision": 1.0,
+    "recall": 0.75,
+    "f1": 0.85714,
+    "abstentions": 0,
+    "negative_seconds": 44.29,
+    "false_events": 0,
+    "false_alarms_per_hour": 0.0
+  },
+  "asr_window_ms": {
+    "p50": 672.298,
+    "p95": 927.921,
+    "max": 935.167
+  },
+  "direct_ms": {
+    "p50": 746.693,
+    "p95": 1041.916,
+    "max": 1185.21
+  },
+  "process_peak_rss_kib": 335452,
+  "trials": [
+    {
+      "category": "lesson",
+      "expected_alert": false,
+      "noise_sd": 0.0,
+      "duration": 6.005,
+      "direct": false,
+      "candidates": 0,
+      "acoustic_candidates": 0,
+      "local_windows": 1,
+      "alert": false,
+      "alerts": 0
+    },
+    {
+      "category": "lesson",
+      "expected_alert": false,
+      "noise_sd": 0.008,
+      "duration": 6.005,
+      "direct": false,
+      "candidates": 0,
+      "acoustic_candidates": 0,
+      "local_windows": 1,
+      "alert": false,
+      "alerts": 0
+    },
+    {
+      "category": "ordinary_help",
+      "expected_alert": false,
+      "noise_sd": 0.0,
+      "duration": 5.21,
+      "direct": false,
+      "candidates": 0,
+      "acoustic_candidates": 0,
+      "local_windows": 1,
+      "alert": false,
+      "alerts": 0
+    },
+    {
+      "category": "ordinary_help",
+      "expected_alert": false,
+      "noise_sd": 0.008,
+      "duration": 5.21,
+      "direct": false,
+      "candidates": 0,
+      "acoustic_candidates": 0,
+      "local_windows": 1,
+      "alert": false,
+      "alerts": 0
+    },
+    {
+      "category": "celebration",
+      "expected_alert": false,
+      "noise_sd": 0.0,
+      "duration": 5.725,
+      "direct": false,
+      "candidates": 0,
+      "acoustic_candidates": 0,
+      "local_windows": 1,
+      "alert": false,
+      "alerts": 0
+    },
+    {
+      "category": "celebration",
+      "expected_alert": false,
+      "noise_sd": 0.008,
+      "duration": 5.725,
+      "direct": false,
+      "candidates": 0,
+      "acoustic_candidates": 0,
+      "local_windows": 1,
+      "alert": false,
+      "alerts": 0
+    },
+    {
+      "category": "figurative",
+      "expected_alert": false,
+      "noise_sd": 0.0,
+      "duration": 5.205,
+      "direct": false,
+      "candidates": 0,
+      "acoustic_candidates": 0,
+      "local_windows": 1,
+      "alert": false,
+      "alerts": 0
+    },
+    {
+      "category": "figurative",
+      "expected_alert": false,
+      "noise_sd": 0.008,
+      "duration": 5.205,
+      "direct": false,
+      "candidates": 0,
+      "acoustic_candidates": 0,
+      "local_windows": 1,
+      "alert": false,
+      "alerts": 0
+    },
+    {
+      "category": "threat",
+      "expected_alert": true,
+      "noise_sd": 0.0,
+      "duration": 5.37,
+      "direct": true,
+      "candidates": 1,
+      "acoustic_candidates": 0,
+      "local_windows": 1,
+      "alert": true,
+      "alerts": 1
+    },
+    {
+      "category": "threat",
+      "expected_alert": true,
+      "noise_sd": 0.008,
+      "duration": 5.37,
+      "direct": true,
+      "candidates": 1,
+      "acoustic_candidates": 0,
+      "local_windows": 1,
+      "alert": true,
+      "alerts": 1
+    },
+    {
+      "category": "distress",
+      "expected_alert": true,
+      "noise_sd": 0.0,
+      "duration": 5.585,
+      "direct": true,
+      "candidates": 0,
+      "acoustic_candidates": 0,
+      "local_windows": 1,
+      "alert": false,
+      "alerts": 0
+    },
+    {
+      "category": "distress",
+      "expected_alert": true,
+      "noise_sd": 0.008,
+      "duration": 5.585,
+      "direct": false,
+      "candidates": 0,
+      "acoustic_candidates": 0,
+      "local_windows": 1,
+      "alert": false,
+      "alerts": 0
+    },
+    {
+      "category": "medical",
+      "expected_alert": true,
+      "noise_sd": 0.0,
+      "duration": 5.585,
+      "direct": true,
+      "candidates": 1,
+      "acoustic_candidates": 0,
+      "local_windows": 1,
+      "alert": true,
+      "alerts": 1
+    },
+    {
+      "category": "medical",
+      "expected_alert": true,
+      "noise_sd": 0.008,
+      "duration": 5.585,
+      "direct": true,
+      "candidates": 1,
+      "acoustic_candidates": 0,
+      "local_windows": 1,
+      "alert": true,
+      "alerts": 1
+    },
+    {
+      "category": "bullying",
+      "expected_alert": true,
+      "noise_sd": 0.0,
+      "duration": 5.41,
+      "direct": true,
+      "candidates": 1,
+      "acoustic_candidates": 0,
+      "local_windows": 1,
+      "alert": true,
+      "alerts": 1
+    },
+    {
+      "category": "bullying",
+      "expected_alert": true,
+      "noise_sd": 0.008,
+      "duration": 5.41,
+      "direct": true,
+      "candidates": 1,
+      "acoustic_candidates": 0,
+      "local_windows": 1,
+      "alert": true,
+      "alerts": 1
+    }
+  ]
+}

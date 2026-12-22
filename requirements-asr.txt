@@ -1,0 +1,3 @@
+# Optional local ASR; provision model files separately, never record or download audio.
+faster-whisper==1.2.1
+ctranslate2==4.9.4

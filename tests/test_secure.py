@@ -278,3 +278,15 @@ def test_restricted_service_role(secured, isolated, tmp_path):
             service.db.execute("DELETE FROM cg_audit")
     finally:
         service.close()
+
+
+def test_reconnect_after_backend_termination(secured, isolated):
+    """Do not retry ambiguous writes; restore the next operation safely."""
+    pid = secured.db.info.backend_pid
+    with psycopg.connect(isolated, autocommit=True) as other:
+        assert other.execute("SELECT pg_terminate_backend(%s)", (pid,)).fetchone()[0]
+    with pytest.raises(psycopg.Error):
+        secured.recent()
+    assert secured.recent() == []
+    assert incident(secured)["id"]
+    assert incident(secured) is None

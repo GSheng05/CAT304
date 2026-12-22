@@ -14,3 +14,8 @@ dist/
 *.mp3
 *.flac
 private/
+
+# Optional ASR artifacts must not be committed.
+*.bin
+*.download
+*.safetensors

@@ -8,15 +8,18 @@
 - [x] Add responsive staff UI and test live updates, review, deletion and policy changes.
 - [x] Run actual Mizar and local alternatives, threshold sweeps and environmental proxies.
 - [x] Prepare setup, hardware checklist, chapter evidence, decision log and PR draft.
-- [ ] Provide repository integration access or apply the reviewed patch with a collaborator account.
+- [x] Previous implementation is on remote `selina`; keep `main` untouched.
+- [x] Revision 2 specialist acoustic gate, post-roll, opt-in semantic candidate gate and local small-ASR verifier.
+- [x] Added explicit failure indicators, coalesced pending retries and PostgreSQL reconnection test.
+- [ ] Verify each revision 2 remote milestone and have team review.
 - [ ] Rehearse the rules demonstration on the presentation laptop. Keep a backup video.
-- [ ] Agree with the supervisor on any model change and how to report abstentions, missed speech and limitations.
+- [ ] Communicate documented model deviation and limitations to supervisor; obtain institutional consent before any human recording.
 - [ ] Review and incorporate chapter material manually. Keep project names and student details out of public commits.
 
 ## Before any pilot
 
 - [ ] Resolve ethics, consent, retention, withdrawal, key custody, audit disposal and emergency response responsibilities.
-- [ ] Test hum suppression and post-trigger context without routinely forwarding speech. Tune thresholds only on authorised development clips.
+- [ ] Test real hum suppression and previously implemented post-trigger context without routinely forwarding speech. Tune thresholds only on authorised development clips.
 - [ ] Run the [Pi acceptance checklist](HARDWARE-HANDOFF.md). Include USB input, resource load, thermal and power measurements, network loss, restart and real phone trust.
 - [ ] Measure held-out English speech with speaker separation, real high-energy events, mixed voices, classroom noise, continuous negative hours and timing percentiles.
 - [ ] Validate model reliability, failures under sustained load and privacy controls. Revisit Malay and Mandarin only with separate data and approval.

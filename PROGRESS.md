@@ -5,12 +5,12 @@
 | Work | State | What the team can use |
 |---|---|---|
 | A · Architecture | Implemented and tested locally | Two processes, separate broker, PostgreSQL and React. Original laptop fallback retained. |
-| B · Edge | Implemented, performance pending | Real bundled Silero and YAMNet, RAM ring, WAV and microphone paths. No physical microphone tested. Quiet threats missed. |
-| C · Models | Implemented and experimentally inconclusive | Mizar, Whisper and rules, Qwen3 and hybrid. Mizar abstained on four direct probes. Approval needed before substitution. |
+| B · Edge | Implemented, performance pending | Real bundled Silero and YAMNet, RAM ring, WAV and microphone paths. No physical microphone tested. Balanced acoustic gate and optional local semantic screen implemented; real Pi throughput pending. |
+| C · Models | Implemented and experimentally inconclusive | Selected Whisper small plus fixed rules for the controlled prototype. Mizar/Qwen retained only as comparators. |
 | D · MQTT | Passed on loopback | Mutual TLS, retry, deduplication, broker restart and two-stage audio exchange. School Wi-Fi and Mosquitto untested. |
 | E–F · Evidence and access | Passed on local PostgreSQL | Encrypted evidence, staff sessions, permissions, retention and attributed audit. Disaster recovery and independent audit integrity remain open. |
 | G · Dashboard | Passed in Chromium | Login, alert, playback, review, admin settings, audit, expiry, deletion and fallback. Second physical device pending. |
-| H · Evaluation | Partial | 65 automated tests passed. Four verifier probes per mode, 12 speech variants and 96 environmental clips. No classroom study or AI latency acceptance. |
+| H · Evaluation | Partial | 70 automated tests passed. Previous four probes per mode; additional 32 small/tiny development variants and 16 selected small final variants, 96 environmental clips. No classroom study or AI latency acceptance. |
 | I · Deployment | Prepared | Linux setup, services, ACL and Pi preflight. No physical deployment. |
 | J · Report | Prepared separately | Editable diagrams, SVGs, raw JSON, limitations and PR draft. Shared Google Doc unchanged. |
 
@@ -25,4 +25,11 @@
 
 ## Delivery
 
-The development branch is local. The GitHub connection returned 403 when creating a reference on GSheng05/CAT304, although the connected collaborator could read the source. No remote branch or PR exists from this work. The package includes a patch against the upstream tree and [draft PR text](docs/PULL_REQUEST.md). Keep the shared report and main branch unchanged until review. Next steps are ordered in [TODO-LIST.md](TODO-LIST.md).
+The previous implementation is verified on remote `selina` at 6196e50. Revision 2 is developed on the same branch; do not merge into main without approval. See [draft PR text](docs/PULL_REQUEST.md). Keep the shared report and main branch unchanged until review. Next steps are ordered in [TODO-LIST.md](TODO-LIST.md).
+
+## Revision 2 verification milestones
+
+- Baseline 65/65 rerun. Latest 70/70 tests including post-roll, utterance bounds, explicit semantic wire validation, no benign speech forwarding, failure status, in-flight retries, and PostgreSQL connection termination/recovery. Dashboard lint/build passed.
+- ESC-50 comparison and independent generated speech model comparison completed. Small selected; see measured matrices and caveats in TESTING.md.
+- Real local ASR → mutual TLS MQTT → local verification → encrypted PostgreSQL → authenticated Chromium browser speech alert, teacher review and deletion exercised. First run 15.87 s under concurrent CPU work; separate four-edge-thread replay 8.82 s, not a <10 s guarantee. Fallback exact-WAV and broker restart checks passed.
+- No real classroom, physical Pi/mic/phone, RTX GPU or WSL deployment evidence. All pending. No live audio collected.

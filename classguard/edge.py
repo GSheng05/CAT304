@@ -1,6 +1,8 @@
 """Pi or laptop. No database, transcription or dashboard dependencies."""
 
 import argparse
+import os
+import queue
 import threading
 import time
 import wave
@@ -12,6 +14,7 @@ import numpy as np
 
 from .listener import CONCERN, HOP, RATE, Silero, Yamnet, dbfs, microphone
 from .wire import TTL, Link
+from .detection import acoustic_trigger, Utterances, speech_candidate
 
 
 def blocks(path, fast=False, on_frame=None):
@@ -29,7 +32,7 @@ def blocks(path, fast=False, on_frame=None):
 class Screen:
     """Accumulate maxima of overlapping YAMNet frames on the last five seconds."""
 
-    def __init__(self, threshold=0.2, context=30, vad=None, yam=None):
+    def __init__(self, threshold=0.2, context=30, vad=None, yam=None, profile="legacy"):
         if not 0 < threshold <= 1 or not 30 <= context <= 60:
             raise ValueError("threshold (0,1], context 30..60 seconds")
         models = Path(__file__).resolve().parents[1] / "models"
@@ -37,6 +40,9 @@ class Screen:
         self.yam = yam or Yamnet(models / "yamnet.tflite")
         self.indices = [self.yam.labels.index(s) for s in CONCERN]
         self.threshold = threshold
+        if profile not in ("legacy", "balanced"):
+            raise ValueError("Unknown screen profile")
+        self.profile = profile
         self.ring = deque(maxlen=2 * context)
         self.window = deque(maxlen=10)
         self.reset()
@@ -47,6 +53,8 @@ class Screen:
         self.window.clear()
         self.previous = np.zeros(HOP, dtype=np.float32)
         self.cooldown = 0
+        self.trigger_in = None
+        self.last_speech = 0.0
 
     def feed(self, raw):
         if raw is None:
@@ -59,18 +67,40 @@ class Screen:
         samples = np.frombuffer(raw, "<i2").astype(np.float32) / 32768
         # Remove DC only on the analysis copy. Preserve the original for review.
         samples -= samples.mean()
-        speech = float(self.vad.probability(samples))
+        speech = self.last_speech = float(self.vad.probability(samples))
         level = float(dbfs(samples))
         scores = np.zeros(len(CONCERN))
-        if speech >= 0.5 or level >= -40:  # allow non-speech impacts through
+        if speech >= 0.5 or level >= (-55 if self.profile == "balanced" else -40):  # allow non-speech impacts through
             scores = self.yam.scores(np.concatenate((self.previous, samples)))[self.indices]
         self.previous = samples
         self.window.append((scores, speech, level))
         self.cooldown = max(0, self.cooldown - 1)
-        if self.cooldown or max(scores) < self.threshold:
+        if self.cooldown:
             return
+        hit = (acoustic_trigger(dict(zip(CONCERN, scores)), self.threshold)
+               if self.profile == "balanced" else max(scores) >= self.threshold)
+        if self.profile == "balanced":
+            if self.trigger_in is None:
+                if not hit:
+                    return
+                self.trigger_in = 2  # one second of post-trigger audio
+                return
+            self.trigger_in -= 1
+            if self.trigger_in:
+                return
+        elif not hit:
+            return
+        return self._emit(start)
+
+    def flush(self):
+        """At end of a finite WAV, emit an already-triggered partial post-roll."""
+        if self.trigger_in is not None and self.window:
+            return self._emit(time.perf_counter())
+
+    def _emit(self, start):
         peaks = np.max([x[0] for x in self.window], axis=0)
         self.cooldown = 10
+        self.trigger_in = None
         features = dict(
             context_blocks=len(self.ring),
             sounds={s: float(p) for s, p in zip(CONCERN, peaks) if p >= min(0.02, self.threshold)},
@@ -89,13 +119,15 @@ class Outbox:
         self.lock = threading.Lock()
         self.pending = {}
         self.dropped = 0
+        self.offered = 0
 
-    def offer(self, features, context):
+    def offer(self, features, context, at=None):
         with self.lock:
             if len(self.pending) >= 4:
                 self.dropped += 1
                 return
-            self.pending[uuid4().hex] = [time.time(), features, context, 0, False]
+            self.offered += 1
+            self.pending[uuid4().hex] = [time.time() if at is None else at, features, context, 0, False]
 
     def receive(self, h, pcm):
         with self.lock:
@@ -132,10 +164,63 @@ def main():
     p.add_argument("--fast", action="store_true", help="accelerate WAV only")
     p.add_argument("--threshold", type=float, default=0.2)
     p.add_argument("--context", type=int, default=30)
+    p.add_argument("--profile", choices=("legacy", "balanced"), default="balanced")
+    p.add_argument("--semantic-model", default=os.getenv("CG_EDGE_ASR") or None, help="Opt-in local model DIRECTORY; requires consent and edge ASR dependencies")
+    p.add_argument("--semantic-threads", type=int, default=2, choices=(1,2,3,4), help="CPU threads for opt-in local speech screening")
     p.add_argument("--time-frame", action="store_true", help="print WAV trigger block start time")
+    p.add_argument("--source-start", action="store_true", help="print first WAV block start epoch")
     args = p.parse_args()
-    screen, out = Screen(args.threshold, args.context), Outbox()
+    screen, out = Screen(args.threshold, args.context, profile=args.profile), Outbox()
     stop = threading.Event()
+    speech_jobs = queue.Queue(maxsize=2)
+    utterances = Utterances()
+    health = dict(gaps=0, speech_skipped=0, speech_errors=0, speech_checked=0)
+    capture_at = 0.0
+    speech_started = None
+    semantic = None
+    if args.semantic_model:
+        from .transcriber import Transcriber
+        if not Path(args.semantic_model).is_dir():
+            p.error("--semantic-model requires pre-provisioned local files")
+        semantic = Transcriber(args.semantic_model, threads=args.semantic_threads)
+
+    def speech_worker():
+        nonlocal speech_started
+        while not stop.is_set() or not speech_jobs.empty():
+            try:
+                at, clip = speech_jobs.get(timeout=.1)
+            except queue.Empty:
+                continue
+            try:
+                if time.time() - at >= TTL:
+                    health["speech_skipped"] += 1
+                    continue
+                start = speech_started = time.perf_counter()
+                item = speech_candidate(clip, semantic)
+                health["speech_checked"] += 1
+                if item:
+                    item[0]["screen_ms"] = min(60000., (time.perf_counter() - start)*1000)
+                    if time.time() - at < TTL:
+                        out.offer(*item, at=at)
+                    else:
+                        health["speech_skipped"] += 1
+            except Exception:
+                health["speech_errors"] += 1
+            finally:
+                speech_started = None
+                speech_jobs.task_done()
+                del clip
+
+    def submit(clip):
+        if clip is not None:
+            try:
+                speech_jobs.put_nowait((time.time(), clip))
+            except queue.Full:
+                health["speech_skipped"] += 1
+
+    speech_thread = threading.Thread(target=speech_worker, daemon=True) if semantic else None
+    if speech_thread:
+        speech_thread.start()
     link = Link("edge", out.receive)
 
     def maintain():
@@ -143,7 +228,11 @@ def main():
         while not stop.wait(0.05):
             if time.time() - beat > 3 and link.ready.is_set():
                 beat = time.time()
-                link.send("heartbeat", uuid4().hex, beat)
+                link.send("heartbeat", uuid4().hex, beat, profile=args.profile,
+                          semantic=bool(semantic), dropped=out.dropped,
+                          capture_ok=time.monotonic()-capture_at < 3,
+                          speech_overdue=speech_started is not None and time.perf_counter()-speech_started > 8,
+                          **health)
             out.tick(link)
 
     worker = threading.Thread(target=maintain, daemon=True)
@@ -154,11 +243,21 @@ def main():
             if not link.ready.wait(10):
                 raise SystemExit("MQTT unavailable")
             starts = deque(maxlen=1)
-            stream = blocks(args.wav, args.fast, starts.append)
+            def record_frame(at):
+                if args.source_start and not starts:
+                    print(f"source_start={at}", flush=True)
+                starts.append(at)
+            stream = blocks(args.wav, args.fast, record_frame)
         else:
             stream = microphone(int(args.mic) if args.mic.isdigit() else args.mic, stop)
         for raw in stream:
             result = screen.feed(raw)
+            if raw is None:
+                health["gaps"] += 1
+            else:
+                capture_at = time.monotonic()
+            if semantic:
+                submit(utterances.feed(raw, screen.last_speech))
             if result:
                 if args.wav and args.time_frame:
                     print(f"frame_start={starts[0]}", flush=True)
@@ -166,14 +265,23 @@ def main():
                 out.offer(*result)
                 del result
         if args.wav:
+            final = screen.flush()
+            if final:
+                count += 1
+                out.offer(*final)
+            if semantic:
+                submit(utterances.finish())
+                speech_jobs.join()
             while out.tick(link):
                 time.sleep(0.05)
-            print(f"candidates={count} dropped={out.dropped}", flush=True)
-            if out.dropped:
+            print(f"candidates={out.offered} dropped={out.dropped}", flush=True)
+            if out.dropped or health["speech_errors"] or health["speech_skipped"]:
                 raise SystemExit(2)
     finally:
         stop.set()
         worker.join()
+        if speech_thread:
+            speech_thread.join(timeout=5)
         link.close()
 
 

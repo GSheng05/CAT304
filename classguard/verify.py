@@ -9,6 +9,7 @@ import numpy as np
 
 from . import notes
 from .listener import RATE, Moment
+from .detection import acoustic_note
 
 LABELS = ("none", "threat", "bullying", "fight")
 DESCRIPTIONS = {
@@ -171,6 +172,28 @@ def make_verifier(mode, *, transcriber=None, model=None):
     """Return a candidate -> note or None callable. Errors are distinct from rejections."""
     if mode == "mizar":
         return MizarVerifier(MizarCPU())
+    if mode in ("acoustic", "local"):
+        if mode == "local" and transcriber is None:
+            from .transcriber import Transcriber
+            transcriber = Transcriber(os.getenv("CLASSGUARD_WHISPER", "small"))
+
+        def local(moment):
+            note = acoustic_note(moment)
+            if transcriber is not None and moment.speech >= .5:
+                try:
+                    text = transcriber.transcribe(moment.audio)
+                except Exception:
+                    if note is None:
+                        raise
+                    note["degraded"] = True
+                    note["reason"] += " Local speech verification failed."
+                    return _result(moment, note)
+                speech, _ = notes.assess(text, {}, moment.loudness_dbfs, [], None)
+                if speech and (not note or notes.LEVELS.index(speech["level"]) >= notes.LEVELS.index(note["level"])):
+                    return _result(moment, speech, text)
+            return _result(moment, note)
+
+        return local
     if mode == "whisper-rules":
         if transcriber is None:
             from .transcriber import Transcriber

@@ -64,13 +64,28 @@ def parse(topic, data, now):
             raise ValueError("incomplete window")
         if (
             not isinstance(scores, dict)
-            or not scores
+            or (not scores and h.get("path") != "speech")
             or any(s not in CONCERN or not number(p, 0, 1) for s, p in scores.items())
             or not number(h.get("speech"), 0, 1)
             or not number(h.get("db"), -110, 0)
             or not number(h.get("screen_ms"), 0, 60000)
         ):
             raise ValueError("bad features")
+    if k == "candidate" and "path" in h:
+        expected.add("path")
+        if h["path"] != "speech" or h["speech"] < .5 or count > 12:
+            raise ValueError("invalid speech candidate")
+    if k == "heartbeat" and "profile" in h:
+        counters = ("dropped", "gaps", "speech_skipped", "speech_errors", "speech_checked")
+        expected.update((*counters, "profile", "semantic"))
+        for key in ("capture_ok", "speech_overdue"):
+            if key in h:
+                expected.add(key)
+                if type(h[key]) is not bool:
+                    raise ValueError("invalid edge health")
+        if (h["profile"] not in ("legacy", "balanced") or type(h.get("semantic")) is not bool
+                or any(type(h.get(k)) is not int or not 0 <= h[k] <= 2**53 for k in counters)):
+            raise ValueError("invalid edge health")
     if set(h) != expected:
         raise ValueError("bad fields")
     return h, pcm

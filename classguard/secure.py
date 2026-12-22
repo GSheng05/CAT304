@@ -68,7 +68,8 @@ class Store:
             raise ValueError("Expected a 32-byte evidence key")
         self.cipher = AESGCM(key)
         self.lock = Lock()
-        self.db = psycopg.connect(dsn, autocommit=True, row_factory=dict_row, connect_timeout=5)
+        self.dsn = dsn
+        self.db = self._connect()
         try:
             with self._tx() as db:
                 # Bootstrap once under the installation role. A restricted service
@@ -89,10 +90,25 @@ class Store:
             self.close()
             raise
 
+    def _connect(self):
+        return psycopg.connect(self.dsn, autocommit=True, row_factory=dict_row, connect_timeout=5)
+
     @contextmanager
     def _tx(self):
-        with self.lock, self.db.transaction():
-            yield self.db
+        with self.lock:
+            if self.db.closed or self.db.broken:
+                # Never blindly replay an ambiguous transaction. Revalidate the key
+                # on a newly connected session before allowing any new operation.
+                self.db = self._connect()
+                try:
+                    row = self.db.execute("SELECT key_check FROM cg_settings").fetchone()
+                    if not row or self._open(row["key_check"], b"key") != b"ClassGuard":
+                        raise RuntimeError("Evidence key check failed after reconnect")
+                except Exception:
+                    self.db.close()
+                    raise
+            with self.db.transaction():
+                yield self.db
 
     def close(self):
         self.db.close()

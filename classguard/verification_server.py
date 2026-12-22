@@ -38,16 +38,28 @@ class Processor:
         self.pending, self.finished = {}, {}
         self.inbox = queue.Queue(maxsize=12)
         self.last_seen = 0
+        self.inflight = set()
+        self.lock = threading.Lock()
+        self.busy_since = None
         self.stopped = threading.Event()
         self.status = dict(
-            listening=False, broker=False, verifier=mode, checked=0, missed=0, ai=None, error=None
+            listening=False, broker=False, verifier=mode, checked=0, missed=0, ai=None, error=None,
+            failed=0, filtered=0, queue_depth=0, degraded=False, edge=None
         )
 
     def receive(self, h, pcm):
         self.last_seen = time.monotonic()
-        if h["kind"] != "heartbeat":
+        if h["kind"] == "heartbeat":
+            if "profile" in h:
+                self.status["edge"] = {k: v for k, v in h.items() if k not in ("kind", "event", "at")}
+            return
+        key = (h["event"], h["kind"])
+        with self.lock:
+            if key in self.inflight:
+                return  # MQTT retry while queued or processing; edge will retry if needed
             try:
                 self.inbox.put_nowait((h, pcm, time.time()))
+                self.inflight.add(key)
             except queue.Full:
                 self.status["missed"] += 1
 
@@ -72,11 +84,13 @@ class Processor:
                     self.status["missed"] += 1
                     return
                 start = time.time()
+                if h.get("path") == "speech" and self.status["verifier"] not in ("local", "whisper-rules", "ai", "hybrid"):
+                    raise ValueError("Speech candidate requires a semantic verifier")
                 note = self.verify(moment_from(h, pcm))
                 end = time.time()
                 self.status.update(
                     checked=self.status["checked"] + 1,
-                    error=None,
+                    error="Candidate ASR failed; acoustic evidence only" if note and note.get("degraded") else None,
                     last_verify_ms=round((end - start) * 1000, 3),
                 )
                 if end - at >= TTL:
@@ -93,6 +107,8 @@ class Processor:
                     )
                     self.pending[event] = (at, pcm, note, end, h["context_blocks"])
                 else:
+                    if note:
+                        self.status["filtered"] += 1
                     self.finish(link, event, at)
                     return
             if self.pending[event][:2] == (at, pcm):
@@ -115,29 +131,55 @@ class Processor:
         self.finished[event] = (at,)
         link.send("done", event, at)
 
+    def health(self, link):
+        ready = link.ready.is_set()
+        edge = self.status.get("edge") or {}
+        overdue = self.busy_since is not None and time.monotonic() - self.busy_since > 8
+        self.status.update(
+            broker=ready, listening=ready and time.monotonic() - self.last_seen < 10 and edge.get("capture_ok", True),
+            queue_depth=self.inbox.qsize(), busy_overdue=overdue,
+            degraded=bool(overdue or edge.get("speech_overdue") or self.status["error"] or self.status["missed"] or
+                          any(edge.get(k, 0) for k in ("gaps", "dropped", "speech_skipped", "speech_errors")) or
+                          (edge.get("semantic") and self.status["verifier"] not in ("local", "whisper-rules", "ai", "hybrid"))),
+        )
+
     def run(self, link):
-        last = None
-        while not self.stopped.is_set():
-            self.expire(time.time())
-            ready = link.ready.is_set()
-            self.status.update(
-                broker=ready, listening=ready and time.monotonic() - self.last_seen < 10
-            )
-            if last != self.status:
-                last = self.status.copy()
-                self.feed.publish({"type": "status", "status": last})
-            try:
-                message = self.inbox.get(timeout=0.25)
-            except queue.Empty:
-                continue
-            try:
-                self.handle(link, *message)
-            except Exception as exc:
-                self.status.update(error=f"Verification failed ({type(exc).__name__})")
-                self.status["missed"] += 1
-            finally:
-                self.inbox.task_done()
-                del message
+        # Health publication must not block on inference or database calls.
+        def maintain():
+            last = None
+            while not self.stopped.is_set():
+                self.health(link)
+                current = self.status.copy()
+                if last != current:
+                    last = current
+                    self.feed.publish({"type": "status", "status": current})
+                self.stopped.wait(.25)
+
+        health = threading.Thread(target=maintain, daemon=True)
+        health.start()
+        try:
+            while not self.stopped.is_set():
+                self.expire(time.time())
+                try:
+                    message = self.inbox.get(timeout=0.25)
+                except queue.Empty:
+                    continue
+                self.busy_since = time.monotonic()
+                try:
+                    self.handle(link, *message)
+                except Exception as exc:
+                    self.status.update(error=f"Processing failed ({type(exc).__name__})")
+                    self.status["missed"] += 1
+                    self.status["failed"] += 1
+                finally:
+                    self.busy_since = None
+                    with self.lock:
+                        self.inflight.discard((message[0]["event"], message[0]["kind"]))
+                    self.inbox.task_done()
+                    del message
+        finally:
+            self.stopped.set()
+            health.join(timeout=1)
 
 
 def local_dsn(dsn):
@@ -167,7 +209,7 @@ def main():
     p.add_argument("--create-user")
     p.add_argument("--role", choices=("teacher", "admin"), default="teacher")
     p.add_argument(
-        "--verifier", choices=("mizar", "rules", "whisper-rules", "ai", "hybrid"), default="mizar"
+        "--verifier", choices=("local", "acoustic", "mizar", "rules", "whisper-rules", "ai", "hybrid"), default="local"
     )
     args = p.parse_args()
     store = Store(local_dsn(os.environ["CG_DSN"]), os.environ["CG_KEY"])

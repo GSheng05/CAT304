@@ -1,3 +1,60 @@
+# Revision 2 · verified results (22 December 2026)
+
+All **70 tests passed** on Linux x86-64 (65 baseline + 5 new), using real temporary PostgreSQL, actual Silero/YAMNet, isolated test credentials and role tests. Dashboard ESLint and Vite production build succeeded. Tests cover post-trigger tail, candidate length, speech window bounds/no ordinary forwarding, degraded ASR fallback, health reporting and retry coalescing, and a real terminated PostgreSQL connection followed by successful reconnect and duplicate-safe write. Prior results below are retained as history.
+
+### Acoustic proxy before/after
+
+96 available ESC-50 files, 48 per fold; 8 glass-break positives and 40 negatives per fold. Six classes covered (glass break, laugh, clap, keyboard, footsteps, knock). Fold 5 was used for development. Fold 4 was already inspected previously: **retrospective**, not a new blind holdout. No actual fight or classroom labels. New screen threshold 0.20 broad + Breaking/Shatter ≥0.15, analysis floor −55 dBFS, one-second post-roll. Review-only breakage path; not calibrated harm determination. `evaluation/revision2-acoustic.json` records each clip and frame timing.
+
+| Fold / stage | TN / FP / FN / TP | Precision | Recall | F1 |
+|---|---|---:|---:|---:|
+| 5 old gate | 37 / 3 / 1 / 7 | .700 | .875 | .778 |
+| 5 balanced gate | 37 / 3 / 1 / 7 | .700 | .875 | .778 |
+| 5 old end-to-end | 39 / 1 / 8 / 0 | 0 | 0 | 0 |
+| 5 balanced end-to-end | 39 / 1 / 1 / 7 | .875 | .875 | .875 |
+| 4 old gate | 36 / 4 / 4 / 4 | .500 | .500 | .500 |
+| 4 balanced gate | 36 / 4 / 2 / 6 | .600 | .750 | .667 |
+| 4 old end-to-end | 39 / 1 / 7 / 1 | .500 | .125 | .200 |
+| 4 balanced end-to-end | 39 / 1 / 2 / 6 | .857 | .750 | .800 |
+
+One false alert in each fold/configuration represents 18/hour when extrapolated from only 200 s negative clips; **not an hourly classroom false alarm estimate**. Median balanced edge frame cost 5.45 ms (fold 5) and 4.09 ms (fold 4), p95 21.13 and 8.36 ms, shared Linux CPU; not Pi measurements. The advanced path recovered some breakage proxies and did not solve all negatives or positives.
+
+### Expanded local speech evaluation and model selection
+
+Each split uses 8 distinct phrases (4 ordinary/4 concern), two noise conditions (clean and white noise SD .008), 16 variants total. Development voice Flite slt; frozen final voice rms, independent phrases. No real cheering, overlap, accents, children or actual classroom recordings. The phrase rules are fixed English heuristics and this generated dataset targets their wording; selection based solely on development, then one final small run. Direct verifier receives whole generated audio, edge+verification uses VAD windows and candidate-only transfer simulation. Actual browser replay separately below.
+
+| Model / split / stage | TN / FP / FN / TP | Precision | Recall | F1 |
+|---|---|---:|---:|---:|
+| Tiny dev direct | 8 / 0 / 1 / 7 | 1 | .875 | .933 |
+| Tiny dev acoustic gate alone | 8 / 0 / 8 / 0 | undefined | 0 | 0 |
+| Tiny dev combined gate / end-to-end | 8 / 0 / 2 / 6 | 1 | .75 | .857 |
+| Small dev direct | 8 / 0 / 0 / 8 | 1 | 1 | 1 |
+| Small dev acoustic gate alone | 8 / 0 / 8 / 0 | undefined | 0 | 0 |
+| Small dev combined gate / end-to-end | 8 / 0 / 0 / 8 | 1 | 1 | 1 |
+| Small final direct | 8 / 0 / 0 / 8 | 1 | 1 | 1 |
+| Small final acoustic gate alone | 8 / 0 / 8 / 0 | undefined | 0 | 0 |
+| Small final combined gate / end-to-end | 8 / 0 / 0 / 8 | 1 | 1 | 1 |
+
+Tiny missed both generated distress variants at edge; small detected both. Final small each of threat, call-for-help/distress, medical and bullying 2/2; each of neutral lesson, ordinary help, figurative speech and celebration wording 0/2 alerts. No technical errors recorded in completed runs. Zero false alerts over 43.88–44.29 seconds of negative speech per split does not support any false-alarms/hour claim. All results binary clip-level, not multiclass accuracy or emergency detection reliability. No confidence calibration. See JSON trials for precise values.
+
+| CPU int8 model | Direct p50 / p95 | Edge ASR p50 / p95 | Peak process RSS |
+|---|---:|---:|---:|
+| Tiny dev | 0.747 / 1.042 s | 0.672 / 0.928 s | 328 MiB |
+| Small dev | 2.729 / 4.312 s | 3.173 / 3.940 s | 866 MiB |
+| Small final | 3.166 / 4.330 s | 3.075 / 4.803 s | 866 MiB |
+
+CPU Xeon Platinum 8573C shared execution, 4 ASR threads, contention varied across runs. No GPU, Pi, real mic, WSL or physical phone tests. RSS includes process libraries and acoustic models. Files: `revision2-small-tuning.json`, `revision2-tiny-tuning.json`, `revision2-small-final.json`. In older Mizar/Qwen diagnostics below, four samples and different duration; compare as feasibility signals only.
+
+### Real software integration
+
+`revision2-operational-replay.json` records first operational speech demonstration. Actual local small ASR on both edge and server; two edge threads, contention with the final diagnostic. Generated lesson produced zero candidates, threat one candidate, no drops; real mutual TLS MQTT broker restart recovery, encrypted evidence, authenticated Chromium dashboard alert, teacher review and deletion. Known playback onset to DOM alert **15.870 s**; edge inference 6.371 s, server 5.794 s, candidate-end-to-store 12.271 s. This exceeds 10 s. A separate real replay with four edge ASR threads and no concurrent evaluation (`revision2-operational-repeat.json`) reached the visible browser alert in **8.823 s**; edge inference 2.143 s, server 3.034 s, candidate-end-to-store 5.236 s; neutral lesson zero candidates, threat one, no drops, review/deletion/recovery passed. Two runs are not enough for a dependable latency distribution, and load plus changed thread count are confounded. Separate historical fallback `revision2-fallback-replay.json` passed quiet/rejected/accepted exact WAV, broker restart and deletion. See README for reproduction. No user or classroom audio transmitted; no direct egress packet capture yet.
+
+### Remaining acceptance gates
+
+Run sustained real-time input with background noise, overlap, long lessons, category-balanced consented positives and disjoint real speakers; test long outages and dropped candidates, duplicate logical events across paths, hung native model worker isolation, latency distribution, real laptop/4GB GPU, Pi power/thermal/RAM, WSL2, phone and local-network TLS. Do not collect human audio without approval. See HARDWARE-HANDOFF.md. All prototype claims conditional on staff review.
+
+---
+
 # Test register · 22 December 2026
 
 ## Reproducing the checks

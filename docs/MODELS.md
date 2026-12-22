@@ -2,7 +2,29 @@
 
 ## Decision for the prototype
 
-Keep Mizar as the proposal's experimental candidate. Its four controlled trials below give no basis for enabling automatic incident retention in a classroom. Obtain team and supervisor approval before substituting a transcript-based verifier. A teacher must review every alert. No alert does not establish safety.
+**Selected operational architecture:** YAMNet + Silero with category-specific acoustic screening; optional edge-local Whisper small and fixed phrase matching; server-local Whisper small (CPU int8) and deterministic acoustic/semantic rules. No ALM/LLM in the operational path. The model substitution is an engineering decision for a controlled prototype, not permission for human audio capture. Mizar, Qwen and old rules remain explicitly historical comparators. A teacher must review every alert. No alert does not establish safety.
+
+### Model selection and provenance
+
+- Systran Faster-Whisper small (multilingual CT2, MIT repository license; [model card](https://huggingface.co/Systran/faster-whisper-small), revision `536b0662742c02347bc0e980a01041f333bce120`) and tiny (MIT; [model card](https://huggingface.co/Systran/faster-whisper-tiny), revision `d90ca5fe260221311c53c58e660288d3deb8d356`) were actually executed CPU int8. `deploy/provision_asr.py` pins four file hashes; `requirements-asr.txt` installs Faster-Whisper 1.2.1 / CTranslate2 4.9.4. Models remain outside Git. Small weights ~484 MB; tiny ~75 MB. Measured process peak RSS includes acoustic models and Python, not isolated model memory. GPU not used; RTX 3050 4GB GPU feasibility unverified.
+- Frozen 16-variant development suite: small direct 8 TP/8 TN, edge+server 8 TP/8 TN; tiny direct 7 TP/8 TN/1 FN, edge+server 6 TP/8 TN/2 FN. Small selected for laptop controlled review; tiny remains a lower-resource comparator, not a proven Pi replacement. CPU direct p50 small 2.73 s vs tiny 0.75 s; ASR window p95 small 3.94 s vs tiny 0.93 s, under shared load; peak RSS 887,072 vs 335,452 KiB respectively. Both support offline inference; English phrase policy, not multilingual incident validation.
+- Existing Mizar abstained on all four controlled wording probes; three-way agreement inefficient and uninformative. Qwen3 4B with Whisper reached identical four-example binary scores to Whisper rules but incurred much greater CPU latency and generative uncertainty. It remains an optional experimental comparator, not a required model or license assumption. Larger audio LMs are not benchmarked and would add installation/resources and unconstrained outputs without evidence of improved application accuracy. No 4GB GPU model fit claims.
+- `local` prioritises high-severity acoustic or transcript rule, saves only accepted candidate text, and if ASR fails with a valid acoustic note explicitly marks degraded; otherwise raises. `acoustic` is the no-ASR operational subset. Local edge ASR (off unless configured) scans bounded utterances in volatile RAM; speech classified as ordinary is discarded, neither audio nor text is forwarded merely for being speech. No text is forwarded even for positive candidates; server rechecks the audio independently. The fixed phrases can miss indirect or unfamiliar threats, negation, quotations, sarcasm, other languages, overlapping voices and accent variation. No calibrated probability.
+
+### Reproduce revision 2
+
+```sh
+python3 -m deploy.provision_asr small /outside/repo/whisper-small
+python3 -m deploy.provision_asr tiny /outside/repo/whisper-tiny
+python -m evaluation.revision2 small-dev.json --model /outside/repo/whisper-small --split tuning
+python -m evaluation.revision2 tiny-dev.json --model /outside/repo/whisper-tiny --split tuning
+python -m evaluation.revision2 small-final.json --model /outside/repo/whisper-small --split final
+python -m evaluation.revision2 acoustic.json --esc /outside/repo/ESC-50
+```
+
+Keep final synthetic phrases and voice fixed after selecting model with the development set. Fold 4 ESC-50 was already inspected in the earlier implementation: this is retrospective comparison, not a fresh holdout. The synthetic split is independently generated but not a statistical classroom holdout. See TESTING.md for results and latency.
+
+## Historical Mizar investigation (retained for reproducibility)
 
 [Li, Han, Tian and Ji (2026)](https://arxiv.org/abs/2609.28344) introduce the model. The [official card](https://huggingface.co/KaiyangLi/Mizar-159M) specifies one recording, English question and optional choices. The [released code](https://github.com/KaiyangLi1992/Mizar_159M/blob/d6341ca2243b2bb702a5ea619054c50834b384db/pipeline/prepare_inference.py) constructs a prefix from 32 kHz mono audio, trimmed or zero-padded to 20 seconds. The decoder generates free text. No calibrated classroom incident probability or JSON schema is supplied. Published benchmark scores do not describe this application.
 
@@ -62,4 +84,4 @@ Before selecting a verifier, lock the thresholds, prompts and software versions 
 
 ## Interpretation of completed runs
 
-The controlled outcomes and timings are in [TESTING.md](../TESTING.md). An earlier Qwen request also ended unexpectedly. The completed four-item runs represent successful reruns after startup warm-up, excluding prior failures. The CPU timings are sensitive to concurrent load. The comparison script reports failures separately and leaves precision undefined when no positive predictions exist. Neither trial warrants replacing the proposed model without approval.
+The controlled outcomes and timings are in [TESTING.md](../TESTING.md). An earlier Qwen request also ended unexpectedly. The completed four-item runs represent successful reruns after startup warm-up, excluding prior failures. The CPU timings are sensitive to concurrent load. The comparison script reports failures separately and leaves precision undefined when no positive predictions exist. These early trials alone were insufficient; revision 2 selection above adds a broader direct and end-to-end comparison.
