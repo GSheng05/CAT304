@@ -21,13 +21,17 @@ Open http://127.0.0.1:8000. Press Ctrl+C in the terminal to stop listening.
 
 ### On the Jetson Orin Nano
 
-Not tested on the Jetson yet. Needs JetPack 6, internet for the first setup and a
+Partly installed on our Jetson; its speed is not measured yet. Needs JetPack 6, internet for the first setup and a
 USB microphone. In a terminal on the Jetson:
 
-    git clone https://github.com/GSheng05/CAT304.git ~/ClassGuard
+    git clone -b jetson-setup https://github.com/GSheng05/CAT304.git ~/ClassGuard
     cd ~/ClassGuard
     bash setup-jetson.sh
+    unset PYTHONPATH
     .venv/bin/python -m classguard --name jetson
+
+Run `unset PYTHONPATH` in each new terminal before starting ClassGuard. It keeps out the
+Python packages of ROS, which is installed on our Jetson.
 
 Open http://127.0.0.1:8000 in Firefox on the Jetson. If the microphone is not found,
 choose it in Ubuntu's sound settings, or use `--list-mics` and `--mic`.

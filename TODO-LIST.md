@@ -2,7 +2,15 @@
 
 What is left to finish ClassGuard. Tick items with `[x]` and add your name when you take one.
 
-## 1. Now, on the laptop
+## 1. Decide first
+
+- [ ] Choose between the single-device version and the split version in [pull request 1](https://github.com/GSheng05/CAT304/pull/1). See [HANDOFF.md](HANDOFF.md)
+- [ ] Review and merge pull request 1 if the split version is chosen. It already covers most of section 3
+- [ ] Test both versions on the same clips
+
+The rest of this list is for the single-device version.
+
+### On the laptop
 
 - [ ] Run setup on each teammate's laptop and note any problems
 - [ ] Try it with our own voices through the laptop mic (only recorded test clips have been used so far)
@@ -32,7 +40,10 @@ What is left to finish ClassGuard. Tick items with `[x]` and add your name when 
 ## 4. Move to the Jetson Orin Nano
 
 - [ ] Get a USB microphone (the Jetson has no built-in mic)
-- [ ] Run `setup-jetson.sh` on the Jetson and note any problems
+- [x] Confirm the model: Orin Nano Super, 8 GB
+- [x] Install the packages, dashboard, Whisper, Ollama and Qwen3
+- [ ] Run `setup-jetson.sh` again to finish the tests and speed check (first run `unset PYTHONPATH`)
+- [ ] Confirm JetPack 6 with `cat /etc/nv*release`
 - [ ] Measure free memory, temperature and alert time (target: 10 seconds)
 - [ ] Decide: everything on the Jetson, or listening only with the AI on the laptop
 - [ ] Check that swap is zram only, so audio in memory is never written to the disk

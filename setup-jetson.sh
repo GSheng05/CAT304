@@ -6,6 +6,9 @@ cd "$(dirname "${BASH_SOURCE[0]}")"
 step() { printf '\n== %s\n' "$1"; }
 trap 'echo; echo "Setup stopped before finishing. Fix the message above, then run it again."' ERR
 
+# ROS, if installed, adds its own Python packages to every program. Keep them out.
+unset PYTHONPATH
+
 NODE=node-v22.24.0-linux-arm64
 NODE_SHA=2c80687029b236cb3db838be270e061391b6cee0bf32ac9aa303a3f15c405152
 MODEL=qwen3:4b
@@ -59,6 +62,7 @@ echo; ollama ps; echo; free -h
 cat <<'DONE'
 
 Setup finished. Plug in a USB microphone, then run:
+  unset PYTHONPATH
   .venv/bin/python -m classguard --check-mic
   .venv/bin/python -m classguard --name jetson
 Then open http://127.0.0.1:8000 in Firefox on the Jetson.
