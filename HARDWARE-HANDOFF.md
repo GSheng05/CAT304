@@ -1,6 +1,6 @@
 # Installation and hardware acceptance
 
-**No physical Jetson, physical microphone, school Wi-Fi, physical phone or classroom has been tested.** The supervisor has replaced the originally proposed Raspberry Pi with NVIDIA Jetson; the exact module is still unconfirmed. Run the laptop demonstration before deploying. Resolve institutional approval, consent and safeguarding requirements before involving people. See [privacy and roles](docs/SECURITY.md).
+**This version has not been run on a physical Jetson. No physical microphone, school Wi-Fi, physical phone or classroom has been tested either.** The supervisor has replaced the originally proposed Raspberry Pi with NVIDIA Jetson; ours is an Orin Nano Developer Kit Super, 8 GB, with L4T R36.4.7 and Python 3.10.12. See [JETSON-HANDOFF.md](JETSON-HANDOFF.md) for what has been tried on it. Run the laptop demonstration before deploying. Resolve institutional approval, consent and safeguarding requirements before involving people. See [privacy and roles](docs/SECURITY.md).
 
 ## Laptop demonstration
 
@@ -27,7 +27,7 @@ npm --prefix dashboard run build
 
 ## NVIDIA Jetson edge (physical acceptance pending)
 
-The Jetson replaces only the edge computer. Keep PostgreSQL, the broker, verification and dashboard on the verification laptop. Do not flash any image until the exact Jetson module/carrier board and supported JetPack release are confirmed.
+The Jetson replaces only the edge computer. Keep PostgreSQL, the broker, verification and dashboard on the verification laptop. It already has JetPack 6, so it does not need flashing.
 
 ### Compatibility matrix
 
@@ -43,7 +43,7 @@ Vendor release/model list: [JetPack archive](https://developer.nvidia.com/embedd
 
 ### Native edge installation
 
-On the confirmed Jetson, use NVIDIA's supported JetPack installation procedure. Record the module, carrier and release; do not replace the system Python. Use a maintained 64-bit OS, Python 3.10+ (3.12 preferred when officially available), local service account, USB audio and a private network. On JetPack 6/7, run as a normal user:
+On the confirmed Jetson, use NVIDIA's supported JetPack installation procedure. Record the module, carrier and release; do not replace the system Python. Use a maintained 64-bit OS, Python 3.10+ (3.12 preferred when officially available), local service account, USB audio and a private network. On our Jetson, `bash setup-jetson.sh` covers the steps from `sudo apt` to `edge-setup.sh` below. ROS is installed there, so run `unset PYTHONPATH` in each new terminal first. On JetPack 6/7, run as a normal user:
 
 ```sh
 cat /proc/device-tree/model
@@ -52,7 +52,7 @@ uname -m
 python3 --version
 sudo apt update
 sudo apt install -y git python3-venv libportaudio2 alsa-utils
-git clone -b selina https://github.com/GSheng05/CAT304.git classguard-edge
+git clone https://github.com/GSheng05/CAT304.git classguard-edge
 cd classguard-edge
 sh deploy/edge-setup.sh
 arecord -l

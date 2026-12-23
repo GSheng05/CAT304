@@ -48,7 +48,7 @@ The local demonstration runs both tiers on a single computer. See [ARCHITECTURE.
 | Python | 3.12 with venv (demo); 3.10+ for Jetson edge |
 | Node.js | 24 with npm |
 | System Dependencies | Git, curl, OpenSSL, FFmpeg, PortAudio |
-| NVIDIA Jetson | Edge target; exact model/JetPack pending; not required for local demo |
+| NVIDIA Jetson | Edge target: Orin Nano Developer Kit Super 8 GB, R36.4.7 (JetPack 6); not required for local demo |
 | Internet | Dependency installation and model provisioning |
 
 ## 1. Setup
@@ -113,7 +113,7 @@ Node.js and npm should point to the Linux NVM directory, not a Windows installat
 
 ```bash
 cd ~
-git clone -b selina https://github.com/GSheng05/CAT304.git classguard-review
+git clone https://github.com/GSheng05/CAT304.git classguard-review
 cd classguard-review
 ```
 
@@ -188,6 +188,8 @@ Internet access may be required when running quickstart to install dependencies.
 
 For persistent installation and NVIDIA Jetson edge setup (CPU-first; optional CUDA ASR), refer to [HARDWARE-HANDOFF.md](HARDWARE-HANDOFF.md).
 
+For our own Jetson, start with [JETSON-HANDOFF.md](JETSON-HANDOFF.md) and run `bash setup-jetson.sh` on it.
+
 ## 3. Automated Validation
 
 Acoustic acceptance check:
@@ -229,7 +231,7 @@ Stop the running demonstration before updating.
 ```bash
 cd ~/classguard-review
 git status
-git pull --ff-only origin selina
+git pull --ff-only origin main
 ```
 
 Restart using either demonstration command. Previously downloaded compatible models can be reused.
@@ -275,6 +277,7 @@ CAT304/
 | [PROGRESS.md](PROGRESS.md) | Development progress |
 | [TODO-LIST.md](TODO-LIST.md) | Remaining tasks |
 | [TESTING.md](TESTING.md) | Testing and evaluation results |
+| [JETSON-HANDOFF.md](JETSON-HANDOFF.md) | Results from our Jetson and next steps |
 | [HARDWARE-HANDOFF.md](HARDWARE-HANDOFF.md) | Hardware setup and deployment |
 | [DECISIONS.md](DECISIONS.md) | Engineering decisions |
 | [MODELS.md](docs/MODELS.md) | Detection models and verification |

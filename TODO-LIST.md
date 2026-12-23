@@ -48,6 +48,7 @@
 
 - [x] Preserve the upstream split architecture, CPU models and dashboard workflows.
 - [x] Add portable edge setup, preflight and configurable ASR device selection.
-- [ ] Confirm Jetson module, carrier board and supported JetPack release.
+- [x] Confirm Jetson module, carrier board and JetPack release: Orin Nano Developer Kit Super, R36.4.7.
+- [ ] Run `setup-jetson.sh` on the Jetson and get a USB microphone. See [JETSON-HANDOFF.md](JETSON-HANDOFF.md).
 - [ ] Verify actual ARM64 dependencies, mic, CPU and optional GPU execution on hardware.
 - [ ] Compare CPU/CUDA detection, latency, sustained metrics, thermal/power and recovery before enabling automatic service operation.
