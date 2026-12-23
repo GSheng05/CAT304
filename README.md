@@ -19,6 +19,19 @@ then run these in this folder:
 
 Open http://127.0.0.1:8000. Press Ctrl+C in the terminal to stop listening.
 
+### On the Jetson Orin Nano
+
+Not tested on the Jetson yet. Needs JetPack 6, internet for the first setup and a
+USB microphone. In a terminal on the Jetson:
+
+    git clone https://github.com/GSheng05/CAT304.git ~/ClassGuard
+    cd ~/ClassGuard
+    bash setup-jetson.sh
+    .venv/bin/python -m classguard --name jetson
+
+Open http://127.0.0.1:8000 in Firefox on the Jetson. If the microphone is not found,
+choose it in Ubuntu's sound settings, or use `--list-mics` and `--mic`.
+
 | Option | Use |
 | --- | --- |
 | `--check-mic` | Show levels for 10 seconds; saves and transcribes nothing |
@@ -38,8 +51,8 @@ Noise reduction can hide shouting.
 | --- | --- | --- | --- |
 | YAMNet (`models/yamnet.tflite`) | Labels sounds | 4 MB | Already in this repo |
 | Silero VAD (`models/silero_vad.onnx`) | Detects speech | 2 MB | Already in this repo |
-| Whisper `small` (`Systran/faster-whisper-small`) | Speech to text | about 480 MB | Downloaded by `setup.ps1` from Hugging Face |
-| Qwen3 4B (`qwen3:4b`) | Writes the notes | 2.5 GB | Downloaded by `setup.ps1` through Ollama |
+| Whisper `small` (`Systran/faster-whisper-small`) | Speech to text | about 480 MB | Downloaded by setup from Hugging Face |
+| Qwen3 4B (`qwen3:4b`) | Writes the notes | 2.5 GB | Downloaded by setup through Ollama |
 
 Ollama must be installed and running. After setup, no internet is needed. No API
 key or paid account is needed either.
@@ -62,7 +75,7 @@ Slower computers may take longer to alert. If the AI is too slow, use
 
 | File | Job |
 | --- | --- |
-| `classguard/listener.py` | Microphone, buffer, sound labels. This part moves to the Pi. |
+| `classguard/listener.py` | Microphone, buffer, sound labels |
 | `classguard/transcriber.py` | Speech to text |
 | `classguard/notes.py` | Fixed rules, AI instructions and decision |
 | `classguard/engine.py` | Connects the steps |

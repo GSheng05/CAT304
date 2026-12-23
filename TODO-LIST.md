@@ -29,18 +29,19 @@ What is left to finish ClassGuard. Tick items with `[x]` and add your name when 
 - [ ] Move to PostgreSQL, or explain in the report why SQLite was used
 - [ ] Test Malay and Mandarin, or list them as future work
 
-## 4. When the Raspberry Pi 4 arrives
+## 4. Move to the Jetson Orin Nano
 
-- [ ] Get a USB microphone (the Pi 4 has no built-in mic)
-- [ ] Write the encrypted connection that sends audio from the Pi to the laptop (not started)
-- [ ] Run `classguard/listener.py` on the Pi and check its speed and temperature
-- [ ] Turn off disk swap on the Pi so audio in memory is never written to the SD card
-- [ ] Check that it recovers after a Wi-Fi drop or restart
-- [ ] Repeat the final tests on the Pi
+- [ ] Get a USB microphone (the Jetson has no built-in mic)
+- [ ] Run `setup-jetson.sh` on the Jetson and note any problems
+- [ ] Measure free memory, temperature and alert time (target: 10 seconds)
+- [ ] Decide: everything on the Jetson, or listening only with the AI on the laptop
+- [ ] Check that swap is zram only, so audio in memory is never written to the disk
+- [ ] Make it start by itself and recover after a restart
+- [ ] Repeat the final tests on the Jetson
 
 ## 5. Finish
 
-- [ ] Update the proposal text and diagrams to match the new design
+- [ ] Update the proposal text and diagrams to match the new design, including the Jetson instead of the Raspberry Pi 4
 - [ ] Check and fix the author names in the Mizar citation
 - [ ] Write the privacy plan: consent, who can listen, how long recordings are kept
 - [ ] Write the final report and slides
@@ -48,6 +49,7 @@ What is left to finish ClassGuard. Tick items with `[x]` and add your name when 
 
 ## Done
 
+- [x] Supervisor approved the Jetson in place of the Raspberry Pi 4
 - [x] Live microphone listening with a 60-second memory buffer
 - [x] Sound labels, speech detection and live English transcription
 - [x] Fixed rules and local AI notes

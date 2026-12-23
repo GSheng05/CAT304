@@ -1,7 +1,7 @@
 """Microphone listening: rolling memory buffer, sound labels and speech detection.
 
-This is the part that moves to the Raspberry Pi later. It needs only numpy,
-onnxruntime, ai-edge-litert and sounddevice, and it never writes audio to disk.
+It needs only numpy, onnxruntime, ai-edge-litert and sounddevice, and it never
+writes audio to disk.
 """
 from collections import deque
 from dataclasses import dataclass, field

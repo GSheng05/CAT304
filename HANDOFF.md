@@ -1,6 +1,6 @@
 # Handoff
 
-For whoever works on ClassGuard next. Last updated 20 December 2026.
+For whoever works on ClassGuard next. Last updated 23 December 2026.
 
 Read this first, then [README.md](README.md) for setup and [TODO-LIST.md](TODO-LIST.md)
 for the remaining work.
@@ -16,7 +16,7 @@ makes the final decision.
 | Laptop version: listening, transcript, notes, storage, dashboard | Works on recorded test clips |
 | Real people speaking into the laptop microphone | **Not tested.** Only sound levels were checked |
 | Real screams, shouting or classroom noise | **Not tested** |
-| Raspberry Pi 4 | **Not started.** The laptop microphone stands in for it |
+| Jetson Orin Nano Super (8 GB) | Replaces the Raspberry Pi 4, approved by the supervisor. Setup script written, **not yet run on it** |
 | Login, access from other devices, notifications | **Not built** |
 
 ## Your first hour
@@ -101,15 +101,19 @@ If you adjust them to fix a phrase on that list, write new phrases before quotin
 - **Too many "high" notes.** The small AI model rarely chooses "review". Its summaries can
   also be slightly wrong, so trust the quote and the recording.
 
-## Moving to the Raspberry Pi
+## Moving to the Jetson
 
-`listener.py` was kept separate so it can run on the Pi. It produces a `Moment`, which
-`engine.py` analyses. What is missing is the link between them: send each `Moment` from
-the Pi to the laptop over an encrypted, authenticated connection, then pass it to
-`Engine._queue`. Whisper, the AI, storage and the dashboard stay on the laptop.
+The supervisor approved a Jetson Orin Nano Super (8 GB) in place of the Raspberry Pi 4.
+The plan is to run everything on it, so classroom audio never leaves the device. Run
+`setup-jetson.sh`, then measure free memory and alert time. The target is 10 seconds.
 
-The Pi 4 needs a USB microphone. Turn off disk swap so audio in memory cannot be written
-to the SD card. Speed on the Pi has not been measured.
+If it is too slow or runs out of memory, turn off the Jetson's desktop or try a smaller
+model with `--llm` and `--whisper`. The last resort is to split the work: `listener.py`
+on the Jetson produces a `Moment`, which must reach `Engine._queue` on the laptop over
+an encrypted, authenticated connection. That connection is not written.
+
+It needs a USB microphone. Check that swap is compressed memory (`swapon --show` lists
+only zram), so audio in memory cannot be written to the disk.
 
 ## Privacy rules
 
