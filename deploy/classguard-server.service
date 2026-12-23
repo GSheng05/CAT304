@@ -1,0 +1,19 @@
+[Unit]
+Description=ClassGuard local verification and staff dashboard
+After=network-online.target postgresql.service mosquitto.service
+Wants=network-online.target
+
+[Service]
+User=cg_service
+WorkingDirectory=/opt/classguard
+EnvironmentFile=/etc/classguard/server.env
+ExecStart=/opt/classguard/.venv/bin/python -m classguard.verification_server --verifier ${CG_VERIFIER}
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+LimitCORE=0
+UMask=0077
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target

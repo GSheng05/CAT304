@@ -1,0 +1,615 @@
+{
+  "scope": "ESC-50 fold 5 acoustic proxy. Glass breaking positive. No classroom labels.",
+  "upstream": "33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6",
+  "threshold": 0.2,
+  "gate": {
+    "matrix_actual_by_predicted_normal_first": [
+      [
+        37,
+        3
+      ],
+      [
+        1,
+        7
+      ]
+    ],
+    "errors": 0,
+    "precision": 0.7,
+    "recall": 0.875,
+    "f1": 0.77778,
+    "abstentions": 0,
+    "negative_seconds": 200,
+    "false_events": 3,
+    "false_alarms_per_hour": 54.0
+  },
+  "breakage_only": {
+    "matrix_actual_by_predicted_normal_first": [
+      [
+        40,
+        0
+      ],
+      [
+        3,
+        5
+      ]
+    ],
+    "errors": 0,
+    "precision": 1.0,
+    "recall": 0.625,
+    "f1": 0.76923,
+    "abstentions": 0,
+    "negative_seconds": 200,
+    "false_events": 0,
+    "false_alarms_per_hour": 0.0
+  },
+  "rules_after_gate": {
+    "matrix_actual_by_predicted_normal_first": [
+      [
+        39,
+        1
+      ],
+      [
+        8,
+        0
+      ]
+    ],
+    "errors": 0,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0,
+    "abstentions": 0,
+    "negative_seconds": 200,
+    "false_events": 1,
+    "false_alarms_per_hour": 18.0
+  },
+  "trials": [
+    {
+      "clip": "5-171118-A-26.wav",
+      "category": "laughing",
+      "expected_alert": false,
+      "alert": false,
+      "duration": 5,
+      "candidates": 0,
+      "alerts": 0,
+      "verifier_ms": [],
+      "breakage_hits": 0
+    },
+    {
+      "clip": "5-205090-A-32.wav",
+      "category": "keyboard_typing",
+      "expected_alert": false,
+      "alert": false,
+      "duration": 5,
+      "candidates": 0,
+      "alerts": 0,
+      "verifier_ms": [],
+      "breakage_hits": 0
+    },
+    {
+      "clip": "5-209989-A-22.wav",
+      "category": "clapping",
+      "expected_alert": false,
+      "alert": false,
+      "duration": 5,
+      "candidates": 0,
+      "alerts": 0,
+      "verifier_ms": [],
+      "breakage_hits": 0
+    },
+    {
+      "clip": "5-215005-A-32.wav",
+      "category": "keyboard_typing",
+      "expected_alert": false,
+      "alert": false,
+      "duration": 5,
+      "candidates": 0,
+      "alerts": 0,
+      "verifier_ms": [],
+      "breakage_hits": 0
+    },
+    {
+      "clip": "5-216131-A-32.wav",
+      "category": "keyboard_typing",
+      "expected_alert": false,
+      "alert": false,
+      "duration": 5,
+      "candidates": 0,
+      "alerts": 0,
+      "verifier_ms": [],
+      "breakage_hits": 0
+    },
+    {
+      "clip": "5-218494-A-22.wav",
+      "category": "clapping",
+      "expected_alert": false,
+      "alert": false,
+      "duration": 5,
+      "candidates": 0,
+      "alerts": 0,
+      "verifier_ms": [],
+      "breakage_hits": 0
+    },
+    {
+      "clip": "5-218980-A-30.wav",
+      "category": "door_wood_knock",
+      "expected_alert": false,
+      "alert": false,
+      "duration": 5,
+      "candidates": 0,
+      "alerts": 0,
+      "verifier_ms": [],
+      "breakage_hits": 0
+    },
+    {
+      "clip": "5-218981-A-30.wav",
+      "category": "door_wood_knock",
+      "expected_alert": false,
+      "alert": false,
+      "duration": 5,
+      "candidates": 0,
+      "alerts": 0,
+      "verifier_ms": [],
+      "breakage_hits": 0
+    },
+    {
+      "clip": "5-221528-A-39.wav",
+      "category": "glass_breaking",
+      "expected_alert": true,
+      "alert": false,
+      "duration": 5,
+      "candidates": 1,
+      "alerts": 0,
+      "verifier_ms": [
+        1.17
+      ],
+      "breakage_hits": 0
+    },
+    {
+      "clip": "5-221529-A-39.wav",
+      "category": "glass_breaking",
+      "expected_alert": true,
+      "alert": false,
+      "duration": 5,
+      "candidates": 1,
+      "alerts": 0,
+      "verifier_ms": [
+        0.04
+      ],
+      "breakage_hits": 1
+    },
+    {
+      "clip": "5-221567-A-22.wav",
+      "category": "clapping",
+      "expected_alert": false,
+      "alert": false,
+      "duration": 5,
+      "candidates": 0,
+      "alerts": 0,
+      "verifier_ms": [],
+      "breakage_hits": 0
+    },
+    {
+      "clip": "5-221568-A-22.wav",
+      "category": "clapping",
+      "expected_alert": false,
+      "alert": false,
+      "duration": 5,
+      "candidates": 0,
+      "alerts": 0,
+      "verifier_ms": [],
+      "breakage_hits": 0
+    },
+    {
+      "clip": "5-221950-A-22.wav",
+      "category": "clapping",
+      "expected_alert": false,
+      "alert": false,
+      "duration": 5,
+      "candidates": 0,
+      "alerts": 0,
+      "verifier_ms": [],
+      "breakage_hits": 0
+    },
+    {
+      "clip": "5-222894-A-32.wav",
+      "category": "keyboard_typing",
+      "expected_alert": false,
+      "alert": false,
+      "duration": 5,
+      "candidates": 0,
+      "alerts": 0,
+      "verifier_ms": [],
+      "breakage_hits": 0
+    },
+    {
+      "clip": "5-223099-A-32.wav",
+      "category": "keyboard_typing",
+      "expected_alert": false,
+      "alert": false,
+      "duration": 5,
+      "candidates": 0,
+      "alerts": 0,
+      "verifier_ms": [],
+      "breakage_hits": 0
+    },
+    {
+      "clip": "5-223099-B-32.wav",
+      "category": "keyboard_typing",
+      "expected_alert": false,
+      "alert": false,
+      "duration": 5,
+      "candidates": 0,
+      "alerts": 0,
+      "verifier_ms": [],
+      "breakage_hits": 0
+    },
+    {
+      "clip": "5-233605-A-39.wav",
+      "category": "glass_breaking",
+      "expected_alert": true,
+      "alert": false,
+      "duration": 5,
+      "candidates": 1,
+      "alerts": 0,
+      "verifier_ms": [
+        0.03
+      ],
+      "breakage_hits": 0
+    },
+    {
+      "clip": "5-233607-A-39.wav",
+      "category": "glass_breaking",
+      "expected_alert": true,
+      "alert": false,
+      "duration": 5,
+      "candidates": 0,
+      "alerts": 0,
+      "verifier_ms": [],
+      "breakage_hits": 0
+    },
+    {
+      "clip": "5-234263-A-25.wav",
+      "category": "footsteps",
+      "expected_alert": false,
+      "alert": false,
+      "duration": 5,
+      "candidates": 0,
+      "alerts": 0,
+      "verifier_ms": [],
+      "breakage_hits": 0
+    },
+    {
+      "clip": "5-234855-A-25.wav",
+      "category": "footsteps",
+      "expected_alert": false,
+      "alert": false,
+      "duration": 5,
+      "candidates": 0,
+      "alerts": 0,
+      "verifier_ms": [],
+      "breakage_hits": 0
+    },
+    {
+      "clip": "5-234923-A-32.wav",
+      "category": "keyboard_typing",
+      "expected_alert": false,
+      "alert": false,
+      "duration": 5,
+      "candidates": 0,
+      "alerts": 0,
+      "verifier_ms": [],
+      "breakage_hits": 0
+    },
+    {
+      "clip": "5-235644-A-30.wav",
+      "category": "door_wood_knock",
+      "expected_alert": false,
+      "alert": false,
+      "duration": 5,
+      "candidates": 0,
+      "alerts": 0,
+      "verifier_ms": [],
+      "breakage_hits": 0
+    },
+    {
+      "clip": "5-242932-A-26.wav",
+      "category": "laughing",
+      "expected_alert": false,
+      "alert": false,
+      "duration": 5,
+      "candidates": 0,
+      "alerts": 0,
+      "verifier_ms": [],
+      "breakage_hits": 0
+    },
+    {
+      "clip": "5-242932-B-26.wav",
+      "category": "laughing",
+      "expected_alert": false,
+      "alert": false,
+      "duration": 5,
+      "candidates": 1,
+      "alerts": 0,
+      "verifier_ms": [
+        0.03
+      ],
+      "breakage_hits": 0
+    },
+    {
+      "clip": "5-243025-A-25.wav",
+      "category": "footsteps",
+      "expected_alert": false,
+      "alert": false,
+      "duration": 5,
+      "candidates": 0,
+      "alerts": 0,
+      "verifier_ms": [],
+      "breakage_hits": 0
+    },
+    {
+      "clip": "5-244178-A-32.wav",
+      "category": "keyboard_typing",
+      "expected_alert": false,
+      "alert": false,
+      "duration": 5,
+      "candidates": 0,
+      "alerts": 0,
+      "verifier_ms": [],
+      "breakage_hits": 0
+    },
+    {
+      "clip": "5-244310-A-25.wav",
+      "category": "footsteps",
+      "expected_alert": false,
+      "alert": false,
+      "duration": 5,
+      "candidates": 0,
+      "alerts": 0,
+      "verifier_ms": [],
+      "breakage_hits": 0
+    },
+    {
+      "clip": "5-244526-A-26.wav",
+      "category": "laughing",
+      "expected_alert": false,
+      "alert": false,
+      "duration": 5,
+      "candidates": 0,
+      "alerts": 0,
+      "verifier_ms": [],
+      "breakage_hits": 0
+    },
+    {
+      "clip": "5-249937-A-22.wav",
+      "category": "clapping",
+      "expected_alert": false,
+      "alert": false,
+      "duration": 5,
+      "candidates": 0,
+      "alerts": 0,
+      "verifier_ms": [],
+      "breakage_hits": 0
+    },
+    {
+      "clip": "5-250026-A-30.wav",
+      "category": "door_wood_knock",
+      "expected_alert": false,
+      "alert": false,
+      "duration": 5,
+      "candidates": 0,
+      "alerts": 0,
+      "verifier_ms": [],
+      "breakage_hits": 0
+    },
+    {
+      "clip": "5-250026-B-30.wav",
+      "category": "door_wood_knock",
+      "expected_alert": false,
+      "alert": false,
+      "duration": 5,
+      "candidates": 0,
+      "alerts": 0,
+      "verifier_ms": [],
+      "breakage_hits": 0
+    },
+    {
+      "clip": "5-251426-A-30.wav",
+      "category": "door_wood_knock",
+      "expected_alert": false,
+      "alert": false,
+      "duration": 5,
+      "candidates": 0,
+      "alerts": 0,
+      "verifier_ms": [],
+      "breakage_hits": 0
+    },
+    {
+      "clip": "5-251426-B-30.wav",
+      "category": "door_wood_knock",
+      "expected_alert": false,
+      "alert": false,
+      "duration": 5,
+      "candidates": 0,
+      "alerts": 0,
+      "verifier_ms": [],
+      "breakage_hits": 0
+    },
+    {
+      "clip": "5-253534-A-26.wav",
+      "category": "laughing",
+      "expected_alert": false,
+      "alert": false,
+      "duration": 5,
+      "candidates": 0,
+      "alerts": 0,
+      "verifier_ms": [],
+      "breakage_hits": 0
+    },
+    {
+      "clip": "5-254160-A-22.wav",
+      "category": "clapping",
+      "expected_alert": false,
+      "alert": false,
+      "duration": 5,
+      "candidates": 0,
+      "alerts": 0,
+      "verifier_ms": [],
+      "breakage_hits": 0
+    },
+    {
+      "clip": "5-256512-A-30.wav",
+      "category": "door_wood_knock",
+      "expected_alert": false,
+      "alert": false,
+      "duration": 5,
+      "candidates": 0,
+      "alerts": 0,
+      "verifier_ms": [],
+      "breakage_hits": 0
+    },
+    {
+      "clip": "5-257642-A-39.wav",
+      "category": "glass_breaking",
+      "expected_alert": true,
+      "alert": false,
+      "duration": 5,
+      "candidates": 1,
+      "alerts": 0,
+      "verifier_ms": [
+        0.1
+      ],
+      "breakage_hits": 1
+    },
+    {
+      "clip": "5-259514-A-26.wav",
+      "category": "laughing",
+      "expected_alert": false,
+      "alert": false,
+      "duration": 5,
+      "candidates": 0,
+      "alerts": 0,
+      "verifier_ms": [],
+      "breakage_hits": 0
+    },
+    {
+      "clip": "5-260432-A-39.wav",
+      "category": "glass_breaking",
+      "expected_alert": true,
+      "alert": false,
+      "duration": 5,
+      "candidates": 1,
+      "alerts": 0,
+      "verifier_ms": [
+        0.03
+      ],
+      "breakage_hits": 1
+    },
+    {
+      "clip": "5-260433-A-39.wav",
+      "category": "glass_breaking",
+      "expected_alert": true,
+      "alert": false,
+      "duration": 5,
+      "candidates": 1,
+      "alerts": 0,
+      "verifier_ms": [
+        0.03
+      ],
+      "breakage_hits": 1
+    },
+    {
+      "clip": "5-260434-A-39.wav",
+      "category": "glass_breaking",
+      "expected_alert": true,
+      "alert": false,
+      "duration": 5,
+      "candidates": 1,
+      "alerts": 0,
+      "verifier_ms": [
+        0.03
+      ],
+      "breakage_hits": 1
+    },
+    {
+      "clip": "5-262957-A-22.wav",
+      "category": "clapping",
+      "expected_alert": false,
+      "alert": false,
+      "duration": 5,
+      "candidates": 0,
+      "alerts": 0,
+      "verifier_ms": [],
+      "breakage_hits": 0
+    },
+    {
+      "clip": "5-263490-A-25.wav",
+      "category": "footsteps",
+      "expected_alert": false,
+      "alert": false,
+      "duration": 5,
+      "candidates": 0,
+      "alerts": 0,
+      "verifier_ms": [],
+      "breakage_hits": 0
+    },
+    {
+      "clip": "5-263491-A-25.wav",
+      "category": "footsteps",
+      "expected_alert": false,
+      "alert": false,
+      "duration": 5,
+      "candidates": 0,
+      "alerts": 0,
+      "verifier_ms": [],
+      "breakage_hits": 0
+    },
+    {
+      "clip": "5-263501-A-25.wav",
+      "category": "footsteps",
+      "expected_alert": false,
+      "alert": false,
+      "duration": 5,
+      "candidates": 0,
+      "alerts": 0,
+      "verifier_ms": [],
+      "breakage_hits": 0
+    },
+    {
+      "clip": "5-263775-A-26.wav",
+      "category": "laughing",
+      "expected_alert": false,
+      "alert": false,
+      "duration": 5,
+      "candidates": 1,
+      "alerts": 0,
+      "verifier_ms": [
+        0.03
+      ],
+      "breakage_hits": 0
+    },
+    {
+      "clip": "5-263775-B-26.wav",
+      "category": "laughing",
+      "expected_alert": false,
+      "alert": true,
+      "duration": 5,
+      "candidates": 1,
+      "alerts": 1,
+      "verifier_ms": [
+        0.06
+      ],
+      "breakage_hits": 0
+    },
+    {
+      "clip": "5-51149-A-25.wav",
+      "category": "footsteps",
+      "expected_alert": false,
+      "alert": false,
+      "duration": 5,
+      "candidates": 0,
+      "alerts": 0,
+      "verifier_ms": [],
+      "breakage_hits": 0
+    }
+  ]
+}

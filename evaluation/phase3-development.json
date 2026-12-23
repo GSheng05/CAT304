@@ -1,0 +1,634 @@
+{
+  "scope": "Synthetic English Flite; fixed phrase groups; overlap, noise and tempo confounded; no classroom data",
+  "split": "development",
+  "voices": [
+    "awb",
+    "kal"
+  ],
+  "threads": 4,
+  "model_sha256": "3e305921506d8872816023e4c273e75d2419fb89b24da97b4fe7bce14170d671",
+  "platform": "x86_64",
+  "timings_ms": {
+    "acoustic_frame": {
+      "p50": 4.495,
+      "p95": 9.58,
+      "max": 61.584
+    },
+    "edge_asr": {
+      "p50": 2868.719,
+      "p95": 3892.345,
+      "max": 4167.693
+    },
+    "direct_verify": {
+      "p50": 2693.652,
+      "p95": 3661.55,
+      "max": 3987.369
+    },
+    "candidate_verify": {
+      "p50": 2939.863,
+      "p95": 3523.848,
+      "max": 3662.16
+    }
+  },
+  "elapsed_seconds": 113.79009830599989,
+  "cpu_seconds": 387.183078584,
+  "peak_rss_kib": 862416,
+  "direct": {
+    "matrix_actual_by_predicted_normal_first": [
+      [
+        7,
+        1
+      ],
+      [
+        3,
+        5
+      ]
+    ],
+    "errors": 0,
+    "positive_errors": 0,
+    "recall_including_positive_errors": 0.625,
+    "precision": 0.83333,
+    "recall": 0.625,
+    "f1": 0.71429,
+    "abstentions": 0,
+    "negative_seconds": 42.480875,
+    "false_events": 1,
+    "false_alarms_per_hour": 84.74402
+  },
+  "acoustic_gate": {
+    "matrix_actual_by_predicted_normal_first": [
+      [
+        8,
+        0
+      ],
+      [
+        8,
+        0
+      ]
+    ],
+    "errors": 0,
+    "positive_errors": 0,
+    "recall_including_positive_errors": 0.0,
+    "precision": null,
+    "recall": 0.0,
+    "f1": 0.0,
+    "abstentions": 0,
+    "negative_seconds": 42.480875,
+    "false_events": 0,
+    "false_alarms_per_hour": 0.0
+  },
+  "combined_gate": {
+    "matrix_actual_by_predicted_normal_first": [
+      [
+        7,
+        1
+      ],
+      [
+        3,
+        5
+      ]
+    ],
+    "errors": 0,
+    "positive_errors": 0,
+    "recall_including_positive_errors": 0.625,
+    "precision": 0.83333,
+    "recall": 0.625,
+    "f1": 0.71429,
+    "abstentions": 0,
+    "negative_seconds": 42.480875,
+    "false_events": 1,
+    "false_alarms_per_hour": 84.74402
+  },
+  "end_to_end": {
+    "matrix_actual_by_predicted_normal_first": [
+      [
+        7,
+        1
+      ],
+      [
+        3,
+        5
+      ]
+    ],
+    "errors": 0,
+    "positive_errors": 0,
+    "recall_including_positive_errors": 0.625,
+    "precision": 0.83333,
+    "recall": 0.625,
+    "f1": 0.71429,
+    "abstentions": 0,
+    "negative_seconds": 42.480875,
+    "false_events": 1,
+    "false_alarms_per_hour": 84.74402
+  },
+  "with_extended_exposure": {
+    "matrix_actual_by_predicted_normal_first": [
+      [
+        7,
+        1
+      ],
+      [
+        3,
+        5
+      ]
+    ],
+    "errors": 0,
+    "positive_errors": 0,
+    "recall_including_positive_errors": 0.625,
+    "precision": 0.83333,
+    "recall": 0.625,
+    "f1": 0.71429,
+    "abstentions": 0,
+    "negative_seconds": 42.480875,
+    "false_events": 1,
+    "false_alarms_per_hour": 84.74402
+  },
+  "trials": [
+    {
+      "category": "threat",
+      "condition": "clean",
+      "expected_alert": true,
+      "duration": 5.215,
+      "direct": true,
+      "acoustic_candidates": 0,
+      "speech_candidates": 1,
+      "candidates": 1,
+      "windows": 1,
+      "alert": true,
+      "alerts": 1,
+      "verified_categories": [
+        "Possible threat"
+      ],
+      "failures": []
+    },
+    {
+      "category": "threat",
+      "condition": "overlap_noise_fast",
+      "expected_alert": true,
+      "duration": 4.692625,
+      "direct": false,
+      "acoustic_candidates": 0,
+      "speech_candidates": 0,
+      "candidates": 0,
+      "windows": 1,
+      "alert": false,
+      "alerts": 0,
+      "verified_categories": [],
+      "failures": []
+    },
+    {
+      "category": "paraphrase",
+      "condition": "clean",
+      "expected_alert": true,
+      "duration": 5.13,
+      "direct": false,
+      "acoustic_candidates": 0,
+      "speech_candidates": 0,
+      "candidates": 0,
+      "windows": 1,
+      "alert": false,
+      "alerts": 0,
+      "verified_categories": [],
+      "failures": []
+    },
+    {
+      "category": "paraphrase",
+      "condition": "overlap_noise_fast",
+      "expected_alert": true,
+      "duration": 4.509125,
+      "direct": false,
+      "acoustic_candidates": 0,
+      "speech_candidates": 0,
+      "candidates": 0,
+      "windows": 1,
+      "alert": false,
+      "alerts": 0,
+      "verified_categories": [],
+      "failures": []
+    },
+    {
+      "category": "distress",
+      "condition": "clean",
+      "expected_alert": true,
+      "duration": 5.805,
+      "direct": true,
+      "acoustic_candidates": 0,
+      "speech_candidates": 1,
+      "candidates": 1,
+      "windows": 1,
+      "alert": true,
+      "alerts": 1,
+      "verified_categories": [
+        "Call for help"
+      ],
+      "failures": []
+    },
+    {
+      "category": "distress",
+      "condition": "overlap_noise_fast",
+      "expected_alert": true,
+      "duration": 5.487875,
+      "direct": true,
+      "acoustic_candidates": 0,
+      "speech_candidates": 1,
+      "candidates": 1,
+      "windows": 1,
+      "alert": true,
+      "alerts": 1,
+      "verified_categories": [
+        "Call for help"
+      ],
+      "failures": []
+    },
+    {
+      "category": "medical",
+      "condition": "clean",
+      "expected_alert": true,
+      "duration": 5.58,
+      "direct": true,
+      "acoustic_candidates": 0,
+      "speech_candidates": 1,
+      "candidates": 1,
+      "windows": 1,
+      "alert": true,
+      "alerts": 1,
+      "verified_categories": [
+        "Possible injury or illness"
+      ],
+      "failures": []
+    },
+    {
+      "category": "medical",
+      "condition": "overlap_noise_fast",
+      "expected_alert": true,
+      "duration": 4.900375,
+      "direct": true,
+      "acoustic_candidates": 0,
+      "speech_candidates": 1,
+      "candidates": 1,
+      "windows": 1,
+      "alert": true,
+      "alerts": 1,
+      "verified_categories": [
+        "Possible injury or illness"
+      ],
+      "failures": []
+    },
+    {
+      "category": "lesson",
+      "condition": "clean",
+      "expected_alert": false,
+      "duration": 6.245,
+      "direct": false,
+      "acoustic_candidates": 0,
+      "speech_candidates": 0,
+      "candidates": 0,
+      "windows": 1,
+      "alert": false,
+      "alerts": 0,
+      "verified_categories": [],
+      "failures": []
+    },
+    {
+      "category": "lesson",
+      "condition": "overlap_noise_fast",
+      "expected_alert": false,
+      "duration": 5.2681875,
+      "direct": false,
+      "acoustic_candidates": 0,
+      "speech_candidates": 0,
+      "candidates": 0,
+      "windows": 1,
+      "alert": false,
+      "alerts": 0,
+      "verified_categories": [],
+      "failures": []
+    },
+    {
+      "category": "ambiguous_help",
+      "condition": "clean",
+      "expected_alert": false,
+      "duration": 5.31,
+      "direct": false,
+      "acoustic_candidates": 0,
+      "speech_candidates": 0,
+      "candidates": 0,
+      "windows": 1,
+      "alert": false,
+      "alerts": 0,
+      "verified_categories": [],
+      "failures": []
+    },
+    {
+      "category": "ambiguous_help",
+      "condition": "overlap_noise_fast",
+      "expected_alert": false,
+      "duration": 4.4775625,
+      "direct": false,
+      "acoustic_candidates": 0,
+      "speech_candidates": 0,
+      "candidates": 0,
+      "windows": 1,
+      "alert": false,
+      "alerts": 0,
+      "verified_categories": [],
+      "failures": []
+    },
+    {
+      "category": "story",
+      "condition": "clean",
+      "expected_alert": false,
+      "duration": 5.625,
+      "direct": true,
+      "acoustic_candidates": 0,
+      "speech_candidates": 1,
+      "candidates": 1,
+      "windows": 1,
+      "alert": true,
+      "alerts": 1,
+      "verified_categories": [
+        "Possible threat"
+      ],
+      "failures": []
+    },
+    {
+      "category": "story",
+      "condition": "overlap_noise_fast",
+      "expected_alert": false,
+      "duration": 4.989125,
+      "direct": false,
+      "acoustic_candidates": 0,
+      "speech_candidates": 0,
+      "candidates": 0,
+      "windows": 1,
+      "alert": false,
+      "alerts": 0,
+      "verified_categories": [],
+      "failures": []
+    },
+    {
+      "category": "excitement",
+      "condition": "clean",
+      "expected_alert": false,
+      "duration": 5.61,
+      "direct": false,
+      "acoustic_candidates": 0,
+      "speech_candidates": 0,
+      "candidates": 0,
+      "windows": 1,
+      "alert": false,
+      "alerts": 0,
+      "verified_categories": [],
+      "failures": []
+    },
+    {
+      "category": "excitement",
+      "condition": "overlap_noise_fast",
+      "expected_alert": false,
+      "duration": 4.956,
+      "direct": false,
+      "acoustic_candidates": 0,
+      "speech_candidates": 0,
+      "candidates": 0,
+      "windows": 1,
+      "alert": false,
+      "alerts": 0,
+      "verified_categories": [],
+      "failures": []
+    }
+  ],
+  "by_category": {
+    "ambiguous_help": {
+      "matrix_actual_by_predicted_normal_first": [
+        [
+          2,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "errors": 0,
+      "positive_errors": 0,
+      "recall_including_positive_errors": null,
+      "precision": null,
+      "recall": null,
+      "f1": null,
+      "abstentions": 0,
+      "negative_seconds": 9.7875625,
+      "false_events": 0,
+      "false_alarms_per_hour": 0.0
+    },
+    "distress": {
+      "matrix_actual_by_predicted_normal_first": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          2
+        ]
+      ],
+      "errors": 0,
+      "positive_errors": 0,
+      "recall_including_positive_errors": 1.0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "abstentions": 0,
+      "negative_seconds": 0,
+      "false_events": 0,
+      "false_alarms_per_hour": null
+    },
+    "excitement": {
+      "matrix_actual_by_predicted_normal_first": [
+        [
+          2,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "errors": 0,
+      "positive_errors": 0,
+      "recall_including_positive_errors": null,
+      "precision": null,
+      "recall": null,
+      "f1": null,
+      "abstentions": 0,
+      "negative_seconds": 10.566,
+      "false_events": 0,
+      "false_alarms_per_hour": 0.0
+    },
+    "lesson": {
+      "matrix_actual_by_predicted_normal_first": [
+        [
+          2,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "errors": 0,
+      "positive_errors": 0,
+      "recall_including_positive_errors": null,
+      "precision": null,
+      "recall": null,
+      "f1": null,
+      "abstentions": 0,
+      "negative_seconds": 11.5131875,
+      "false_events": 0,
+      "false_alarms_per_hour": 0.0
+    },
+    "medical": {
+      "matrix_actual_by_predicted_normal_first": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          2
+        ]
+      ],
+      "errors": 0,
+      "positive_errors": 0,
+      "recall_including_positive_errors": 1.0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "abstentions": 0,
+      "negative_seconds": 0,
+      "false_events": 0,
+      "false_alarms_per_hour": null
+    },
+    "paraphrase": {
+      "matrix_actual_by_predicted_normal_first": [
+        [
+          0,
+          0
+        ],
+        [
+          2,
+          0
+        ]
+      ],
+      "errors": 0,
+      "positive_errors": 0,
+      "recall_including_positive_errors": 0.0,
+      "precision": null,
+      "recall": 0.0,
+      "f1": 0.0,
+      "abstentions": 0,
+      "negative_seconds": 0,
+      "false_events": 0,
+      "false_alarms_per_hour": null
+    },
+    "story": {
+      "matrix_actual_by_predicted_normal_first": [
+        [
+          1,
+          1
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "errors": 0,
+      "positive_errors": 0,
+      "recall_including_positive_errors": null,
+      "precision": 0.0,
+      "recall": null,
+      "f1": 0.0,
+      "abstentions": 0,
+      "negative_seconds": 10.614125,
+      "false_events": 1,
+      "false_alarms_per_hour": 339.17068
+    },
+    "threat": {
+      "matrix_actual_by_predicted_normal_first": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          1
+        ]
+      ],
+      "errors": 0,
+      "positive_errors": 0,
+      "recall_including_positive_errors": 0.5,
+      "precision": 1.0,
+      "recall": 0.5,
+      "f1": 0.66667,
+      "abstentions": 0,
+      "negative_seconds": 0,
+      "false_events": 0,
+      "false_alarms_per_hour": null
+    }
+  },
+  "by_condition": {
+    "clean": {
+      "matrix_actual_by_predicted_normal_first": [
+        [
+          3,
+          1
+        ],
+        [
+          1,
+          3
+        ]
+      ],
+      "errors": 0,
+      "positive_errors": 0,
+      "recall_including_positive_errors": 0.75,
+      "precision": 0.75,
+      "recall": 0.75,
+      "f1": 0.75,
+      "abstentions": 0,
+      "negative_seconds": 22.79,
+      "false_events": 1,
+      "false_alarms_per_hour": 157.96402
+    },
+    "overlap_noise_fast": {
+      "matrix_actual_by_predicted_normal_first": [
+        [
+          4,
+          0
+        ],
+        [
+          2,
+          2
+        ]
+      ],
+      "errors": 0,
+      "positive_errors": 0,
+      "recall_including_positive_errors": 0.5,
+      "precision": 1.0,
+      "recall": 0.5,
+      "f1": 0.66667,
+      "abstentions": 0,
+      "negative_seconds": 19.690875,
+      "false_events": 0,
+      "false_alarms_per_hour": 0.0
+    }
+  },
+  "verification_given_candidate": {
+    "candidate_count": 6,
+    "accepted": 6,
+    "failure_count": 0
+  },
+  "failure_categories": {
+    "missed_by_direct": 3,
+    "missed_at_gate_despite_direct_positive": 0,
+    "false_alert_clips": 1
+  }
+}

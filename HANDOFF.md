@@ -1,3 +1,7 @@
+# Historical initial handoff (superseded by Phase 2/3)
+
+For the current operational profiles and hardware work, follow README.md and HARDWARE-HANDOFF.md. Original notes below are preserved for provenance.
+
 # Handoff
 
 For whoever works on ClassGuard next. Last updated 20 December 2026.

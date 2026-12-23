@@ -1,0 +1,12 @@
+user edge
+topic write cg/v1/room1/candidate
+topic write cg/v1/room1/evidence
+topic write cg/v1/room1/heartbeat
+topic read cg/v1/room1/request
+topic read cg/v1/room1/done
+user server
+topic read cg/v1/room1/candidate
+topic read cg/v1/room1/evidence
+topic read cg/v1/room1/heartbeat
+topic write cg/v1/room1/request
+topic write cg/v1/room1/done

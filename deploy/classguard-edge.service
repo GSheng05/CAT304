@@ -1,0 +1,21 @@
+[Unit]
+Description=ClassGuard edge
+Wants=network-online.target
+After=network-online.target sound.target
+
+[Service]
+User=cg_edge
+SupplementaryGroups=audio
+WorkingDirectory=/opt/classguard
+EnvironmentFile=/etc/classguard/edge.env
+ExecStart=/opt/classguard/.venv/bin/python -m classguard.edge --mic ${CG_MIC} --threshold ${CG_THRESHOLD} --context ${CG_CONTEXT}
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+LimitCORE=0
+UMask=0077
+ProtectSystem=strict
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target

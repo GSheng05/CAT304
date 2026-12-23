@@ -1,0 +1,12 @@
+// Authentication stays in the server's same-origin HttpOnly session cookie.
+export async function api(path, method = "GET", body) {
+  const response = await fetch("/api/" + path, {
+    method, cache: "no-store",
+    ...(body && { headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }),
+  });
+  if (response.status === 401 && !["login", "logout", "me"].includes(path)) {
+    window.dispatchEvent(new Event("session-ended"));
+  }
+  if (!response.ok) throw Object.assign(new Error("Request failed"), { status: response.status });
+  return response.status === 204 ? null : response.json();
+}

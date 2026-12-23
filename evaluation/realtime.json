@@ -1,0 +1,37 @@
+{
+  "scope": "Generated WAVs, 30 s WAVs, real Silero/YAMNet, rules only",
+  "hardware": "software loopback",
+  "realtime_impulse": true,
+  "runs": [
+    {
+      "fixture": "quiet",
+      "edge": "candidates=0 dropped=0",
+      "process_ms": 810.09
+    },
+    {
+      "fixture": "reject",
+      "edge": "candidates=1 dropped=0",
+      "process_ms": 746.04
+    },
+    {
+      "fixture": "impulse",
+      "edge": "candidates=1 dropped=0",
+      "process_ms": 31096.99
+    }
+  ],
+  "broker_restart_recovered": true,
+  "impulse_onset_to_websocket_ms": 741.626,
+  "impulse_onset_to_browser_ms": 765.506,
+  "timing_ms": {
+    "screen_frame": 77.181,
+    "candidate": 28.973,
+    "queue": 0.232,
+    "verify": 8.257,
+    "context": 57.206,
+    "store": 50.136,
+    "candidate_created_to_browser": 176.323
+  },
+  "teacher_review": true,
+  "exact_wav_roundtrip": true,
+  "deleted": true
+}

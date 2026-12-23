@@ -1,0 +1,33 @@
+{
+  "scope": "Synthetic English generated speech, local edge ASR + local server ASR; loopback",
+  "hardware": "software loopback",
+  "realtime_impulse": false,
+  "runs": [
+    {
+      "fixture": "lesson",
+      "edge": "candidates=0 dropped=0",
+      "process_ms": 13025.04
+    },
+    {
+      "fixture": "threat",
+      "edge": "candidates=1 dropped=0",
+      "process_ms": 20125.66
+    }
+  ],
+  "broker_restart_recovered": true,
+  "speech_onset_to_browser_ms": 15870.257,
+  "speech_note": {
+    "category": "Possible threat",
+    "level": "high",
+    "timing_ms": {
+      "screen_frame": 6370.821772999989,
+      "candidate": 6393.540620803833,
+      "queue": 0.08797645568847656,
+      "verify": 5794.070243835449,
+      "context": 83.64605903625488
+    },
+    "candidate_end_to_store_seconds": 12.271
+  },
+  "teacher_review": true,
+  "deleted": true
+}

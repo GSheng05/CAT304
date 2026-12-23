@@ -1,0 +1,100 @@
+import { useEffect, useState } from "react";
+import { Shield } from "lucide-react";
+import { api } from "./api";
+
+export function Brand() {
+  return <div className="brand"><span className="brand-mark"><Shield size={24} /></span>ClassGuard</div>;
+}
+
+function Login({ onSuccess, expired }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  async function login(event) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const { username, password } = Object.fromEntries(new FormData(form));
+    setBusy(true);
+    try {
+      onSuccess(await api("login", "POST", { username: username.trim(), password }));
+    } catch (e) {
+      form.elements.password.value = "";
+      setError([401, 422].includes(e.status) ? "Incorrect username or password." :
+        e.status === 429 ? "Too many attempts. Wait before trying again." : "Could not sign in. Check the server connection.");
+      setBusy(false);
+    }
+  }
+  return <form className="fields" onSubmit={login}>
+    <div><h1>Staff sign in</h1><p>Review classroom alerts and recordings.</p></div>
+    {expired && !error && <p role="status">Your session ended. Sign in again.</p>}
+    <label>Username<input name="username" autoComplete="username" required /></label>
+    <label>Password<input name="password" type="password" autoComplete="current-password" required /></label>
+    {error && <p role="alert" className="notice">{error}</p>}
+    <button className="primary" disabled={busy}>{busy ? "Signing in…" : "Sign in"}</button>
+  </form>;
+}
+
+export default function Session({ children }) {
+  const [user, setUser] = useState(null);
+  const [state, setState] = useState("checking");
+
+  useEffect(() => {
+    let active = true;
+    function expire() {
+      setUser(null);
+      setState("expired");
+    }
+    window.addEventListener("session-ended", expire);
+    // Recheck identity in other tabs whenever the session cookie changes.
+    const channel = "BroadcastChannel" in window ? new BroadcastChannel("classguard-session") : null;
+    if (channel) channel.onmessage = () => location.reload();
+    api("me").then(account => {
+      if (active) setUser(account);
+    }).catch(e => {
+      if (!active) return;
+      if (e.status === 404 && ["localhost", "127.0.0.1"].includes(location.hostname)) {
+        setUser({ role: "legacy" });
+      } else setState(e.status === 401 ? "login" : "offline");
+    });
+    return () => {
+      active = false;
+      channel?.close();
+      window.removeEventListener("session-ended", expire);
+    };
+  }, []);
+
+  function notifyTabs() {
+    if (!("BroadcastChannel" in window)) return;
+    const channel = new BroadcastChannel("classguard-session");
+    channel.postMessage("changed");
+    channel.close();
+  }
+
+  async function logout() {
+    setUser(null);
+    setState("checking");
+    try {
+      await api("logout", "POST");
+    } catch (e) {
+      if (e.status !== 401) {
+        setState("retry");
+        return;
+      }
+    }
+    notifyTabs();
+    setState("login");
+  }
+
+  if (user) return children(user, logout);
+  return <main className="auth"><section className="panel">
+    <Brand />
+    {state === "checking" && <p role="status">Checking session…</p>}
+    {state === "offline" && <><p role="alert">Could not check your session.</p>
+      <button className="primary" onClick={() => location.reload()}>Reconnect</button></>}
+    {state === "retry" && <><p role="alert">Sign out could not be confirmed. Your session may still be active.</p>
+      <button className="primary" onClick={logout}>Retry sign out</button></>}
+    {["expired", "login"].includes(state) && <Login expired={state === "expired"} onSuccess={account => {
+      setUser(account);
+      notifyTabs();
+    }} />}
+  </section></main>;
+}

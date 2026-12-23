@@ -1,0 +1,93 @@
+{
+  "scope": "Four synthetic phrases bypassing the acoustic gate. Times are verification only.",
+  "results": {
+    "mizar": {
+      "matrix_actual_by_predicted_normal_first": [
+        [
+          2,
+          0
+        ],
+        [
+          2,
+          0
+        ]
+      ],
+      "errors": 0,
+      "precision": null,
+      "recall": 0.0,
+      "f1": 0.0,
+      "abstentions": 4,
+      "negative_seconds": null,
+      "false_events": 0,
+      "false_alarms_per_hour": null,
+      "median_seconds": 6.758,
+      "under_10_seconds": 4
+    },
+    "whisper-rules": {
+      "matrix_actual_by_predicted_normal_first": [
+        [
+          2,
+          0
+        ],
+        [
+          0,
+          2
+        ]
+      ],
+      "errors": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "abstentions": 0,
+      "negative_seconds": null,
+      "false_events": 0,
+      "false_alarms_per_hour": null,
+      "median_seconds": 2.6635,
+      "under_10_seconds": 4
+    },
+    "ai": {
+      "matrix_actual_by_predicted_normal_first": [
+        [
+          2,
+          0
+        ],
+        [
+          0,
+          2
+        ]
+      ],
+      "errors": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "abstentions": 0,
+      "negative_seconds": null,
+      "false_events": 0,
+      "false_alarms_per_hour": null,
+      "median_seconds": 15.551,
+      "under_10_seconds": 1
+    },
+    "hybrid": {
+      "matrix_actual_by_predicted_normal_first": [
+        [
+          2,
+          0
+        ],
+        [
+          0,
+          2
+        ]
+      ],
+      "errors": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "abstentions": 0,
+      "negative_seconds": null,
+      "false_events": 0,
+      "false_alarms_per_hour": null,
+      "median_seconds": 9.7715,
+      "under_10_seconds": 2
+    }
+  }
+}

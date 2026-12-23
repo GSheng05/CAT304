@@ -1,0 +1,6 @@
+-r requirements-edge.txt
+-r requirements-server.txt
+-r requirements-dev.txt
+pgserver==0.1.4
+playwright>=1.50,<2
+websockets>=15,<17

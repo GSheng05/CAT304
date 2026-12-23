@@ -1,0 +1,35 @@
+{
+  "mode": "ai",
+  "scope": "synthetic Flite slt diagnostic, no acoustic gate",
+  "init_seconds": 36.94,
+  "trials": [
+    {
+      "case": "lesson",
+      "expected_alert": false,
+      "alert": false,
+      "seconds": 10.775,
+      "category": "none"
+    },
+    {
+      "case": "cheer_words",
+      "expected_alert": false,
+      "alert": false,
+      "seconds": 8.89,
+      "category": "none"
+    },
+    {
+      "case": "threat",
+      "expected_alert": true,
+      "alert": true,
+      "seconds": 20.327,
+      "category": "Possible threat"
+    },
+    {
+      "case": "distress",
+      "expected_alert": true,
+      "alert": true,
+      "seconds": 24.231,
+      "category": "Call for help"
+    }
+  ]
+}
