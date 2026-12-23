@@ -18,7 +18,7 @@ It detects potentially concerning sounds and speech through a two-tier detection
 ```text
 Audio Input
     |
-Edge Device
+Edge Device (NVIDIA Jetson)
 (Acoustic Gate + Optional Speech Gate)
     |
 Private MQTT Broker (Mutual TLS)
@@ -43,12 +43,12 @@ The local demonstration runs both tiers on a single computer. See [ARCHITECTURE.
 
 | Component | Requirement |
 |---|---|
-| Operating System | Linux x86-64 / Windows WSL2 |
+| Operating System | Linux x86-64 / Windows WSL2 (demo), Jetson ARM64 (edge) |
 | Ubuntu | 24.04 LTS (recommended) |
-| Python | 3.12 with venv |
+| Python | 3.12 with venv (demo); 3.10+ for Jetson edge |
 | Node.js | 24 with npm |
 | System Dependencies | Git, curl, OpenSSL, FFmpeg, PortAudio |
-| Raspberry Pi | Not required for local demo |
+| NVIDIA Jetson | Edge target; exact model/JetPack pending; not required for local demo |
 | Internet | Dependency installation and model provisioning |
 
 ## 1. Setup
@@ -186,7 +186,7 @@ Both modes use synthetic audio, temporary accounts and temporary storage. Demo r
 
 Internet access may be required when running quickstart to install dependencies. Model inference itself runs locally.
 
-For persistent installation and Raspberry Pi deployment, refer to [HARDWARE-HANDOFF.md](HARDWARE-HANDOFF.md).
+For persistent installation and NVIDIA Jetson edge setup (CPU-first; optional CUDA ASR), refer to [HARDWARE-HANDOFF.md](HARDWARE-HANDOFF.md).
 
 ## 3. Automated Validation
 

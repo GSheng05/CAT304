@@ -26,7 +26,7 @@ Keep final synthetic phrases and voice fixed after selecting model with the deve
 
 ## Phase 3 controlled validation
 
-Keep the pinned Whisper Small model; no new operational model introduced. A process-isolated inference deadline prevents a stuck native model from indefinitely blocking the queue. A restart must warm a local model before accepting work. Acoustic-only remains a lower-resource deployment, not a semantic-equivalent alternative. Whisper Tiny is an experimental Pi option pending physical testing; Phase 2 dev data did not justify replacing Small.
+Keep the pinned Whisper Small model; no new operational model introduced. A process-isolated inference deadline prevents a stuck native model from indefinitely blocking the queue. A restart must warm a local model before accepting work. Acoustic-only remains a lower-resource deployment, not a semantic-equivalent alternative. Whisper Tiny was an experimental Pi option and remains a lightweight Jetson comparator pending physical testing; Phase 2 dev data did not justify replacing Small.
 
 The phase3 evaluation freezes new development/final phrases, distinct synthetic voices, clean/overlap-noise-tempo conditions and negative exposure. The final challenge obtained 7/12 positive detections and 3/12 false positives (F1 63.6%); direct verifier missed four of those five positive misses. Four-thread laptop replay was modestly faster than two threads, but neither meets the target consistently. See TESTING.md and evaluation/phase3*.json; phrase/context rules are inherently limited and cannot understand indirect intimidation or quotation reliably.
 
@@ -91,3 +91,7 @@ Before selecting a verifier, lock the thresholds, prompts and software versions 
 ## Interpretation of completed runs
 
 The controlled outcomes and timings are in [TESTING.md](../TESTING.md). An earlier Qwen request also ended unexpectedly. The completed four-item runs represent successful reruns after startup warm-up, excluding prior failures. The CPU timings are sensitive to concurrent load. The comparison script reports failures separately and leaves precision undefined when no positive predictions exist. These early trials alone were insufficient; revision 2 selection above adds a broader direct and end-to-end comparison.
+
+## Jetson runtime policy
+
+No change to model weights, thresholds or historical results. Silero and YAMNet stay on CPU; Whisper Small remains default. Operational edge and laptop ASR can independently request cpu (default int8), auto or cuda. CUDA requires the actual CTranslate2 device, supported int8_float16/float16 compute and a generated-silence inference. Numerical accuracy and latency on Jetson are unmeasured. See HARDWARE-HANDOFF.md for exact versions and acceptance.

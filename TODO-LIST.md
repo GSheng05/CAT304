@@ -25,7 +25,7 @@
 
 - [ ] Resolve ethics, consent, retention, withdrawal, key custody, audit disposal and emergency response responsibilities.
 - [ ] Test real hum suppression and previously implemented post-trigger context without routinely forwarding speech. Tune thresholds only on authorised development clips.
-- [ ] Run the [Pi acceptance checklist](HARDWARE-HANDOFF.md). Include USB input, resource load, thermal and power measurements, network loss, restart and real phone trust.
+- [ ] Run the [Jetson acceptance checklist](HARDWARE-HANDOFF.md). Include USB input, resource load, thermal and power measurements, network loss, restart and real phone trust.
 - [ ] Measure held-out English speech with speaker separation, real high-energy events, mixed voices, classroom noise, continuous negative hours and timing percentiles.
 - [ ] Validate model reliability, failures under sustained load and privacy controls. Revisit Malay and Mandarin only with separate data and approval.
 - [ ] Validate service monitoring, database reconnection, audit governance, key rotation, backup expiry and network egress controls.
@@ -35,7 +35,7 @@
 - [x] Responsive staff workspace, server-side analytics and pagination.
 - [x] Review attribution, uncertainty handling and optimistic concurrency.
 - [x] Synthetic browser and local detection demonstrations.
-- [ ] Verify Pi microphone, inference speed, thermals, power and network on physical hardware.
+- [ ] Verify Jetson microphone, inference speed, thermals, power and network on physical hardware.
 - [ ] Verify phone certificate trust and notifications on a physical phone.
 - [ ] Conduct institutionally authorised audio evaluation before any classroom pilot.
 
@@ -43,3 +43,11 @@
 
 - [ ] Investigate intermittent edge failures if they recur during longer or more varied workloads.
 - [ ] Improve and remeasure the ten-second tail objective on the intended hardware.
+
+## Jetson deployment acceptance
+
+- [x] Preserve the upstream split architecture, CPU models and dashboard workflows.
+- [x] Add portable edge setup, preflight and configurable ASR device selection.
+- [ ] Confirm Jetson module, carrier board and supported JetPack release.
+- [ ] Verify actual ARM64 dependencies, mic, CPU and optional GPU execution on hardware.
+- [ ] Compare CPU/CUDA detection, latency, sustained metrics, thermal/power and recovery before enabling automatic service operation.

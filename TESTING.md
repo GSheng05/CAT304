@@ -234,3 +234,41 @@ Three fresh sequential x86-64 synthetic speech runs reached the browser in 9.610
 The initial 1,800-second synthetic replay completed input processing but exited with edge status 2. The earlier demo did not retain the individual edge counters on failure, so the exact cause is unknown. It used 2,741 child user CPU seconds, 436 system CPU seconds and a maximum child RSS of 825,524 KiB. This is the largest child, not total concurrent memory. See [the failure record](evaluation/dashboard-sustained-30m-initial.json). Failure diagnostics now retain bounded reason counters and save metrics even when the edge fails.
 
 The instrumented 1,800-second replay passed on the second attempt. It checked 305 speech windows with zero capture gaps, skipped windows, speech errors or dropped candidates. The subsequent synthetic threat produced an incident, with zero reported server failures or missed work. Child user CPU was 2,526.924 seconds and system CPU 408.785 seconds. Maximum child RSS was 825,040 KiB. See [resource record](evaluation/dashboard-sustained-30m.json) and [edge and server metrics](evaluation/dashboard-sustained-30m-demo.json). The first failed run remains relevant. One successful replay does not establish sustained reliability across environments. The repeated negative sample is synthetic and cannot establish a classroom false-alarm rate.
+
+## NVIDIA Jetson migration · 23 December 2026
+
+**Scope:** x86-64 Linux development workspace, Python 3.12.16; no physical Jetson, CUDA GPU, microphone, phone, school network or classroom. The original Phase 3 data above remains historical, not Jetson evidence. Verified the exact upstream selina commit 4b0dda2d00514a58886b22981d92035513c4be8c (tree 0b3404ab6fd73bbf3df8423716c5e4c96266546e) before changes.
+
+| Check | Actual result |
+|---|---|
+| Full pytest regression | 109 passed, one existing Starlette TestClient deprecation warning |
+| Dashboard lint / production build | Passed |
+| Native edge-only installer | Passed acoustic-only and optional semantic setup on x86-64; real bundled Silero, YAMNet and pinned Whisper Small CPU int8 inference on synthetic input |
+| ARM64 dependency resolution | 34 wheels for CPython 3.10, glibc-compatible JetPack 6-style Linux ARM64 target, including edge and ASR requirements. Download only; no ARM execution |
+| GPU handling | Simulated CUDA capability, supported compute type, inference failure and fallback; real no-CUDA x86 runtime auto selected CPU and explicit cuda exited 1. No actual CUDA inference executed |
+| Audio and recovery | Real synthetic frame processing; mocked incompatible microphone format rejected before opening, worker ready/dead/recovery backend test, bounded heartbeat fields |
+| Acoustic browser demo | Loopback generated WAVs: quiet no candidate, reject no incident, impulse reviewed, exact evidence and deletion verified; MQTT broker restarted and recovered |
+| Semantic browser demo | Local ASR: lesson no candidate, generated concerning phrase one candidate, 4.5 s evidence, teacher review/deletion; broker recovered. Both workers reported CPU via auto, backend visible in dashboard; observed onset to browser 7.503 s on this single run (not a guarantee) |
+| Complete quickstart | Both acoustic and semantic install/build/replay wrappers passed on native Linux, including the equals-form semantic model argument. Full semantic wrapper onset to browser 8.361 s. Not a WSL or Jetson test |
+| Shell / Python compatibility | Shell syntax passed; 21 classguard/deploy Python files parsed against Python 3.10 grammar; replaced Python 3.11-only hashlib.file_digest in model provisioning and tested SHA-256 equivalence |
+
+The first Chromium attempt could not use the system wrapper because its executable was absent; reran successfully using the locally available Chromium runtime. The no-CUDA runtime emitted an environment UCX diagnostic but CPU checks passed. The ARM64 CTranslate2 4.9.4 wheel contained the string indicating no CUDA compilation and no direct CUDA dynamic library dependencies; stock ARM64 wheel is treated as CPU-first, not a GPU claim. A hardware-specific CUDA-enabled runtime must pass acceptance before use.
+
+Reproduce on a compatible Linux development host:
+
+```sh
+sh deploy/edge-setup.sh
+.venv/bin/python -m deploy.provision_asr small "$HOME/classguard-models/whisper-small"
+sh deploy/edge-setup.sh --semantic-model "$HOME/classguard-models/whisper-small" --semantic-device cpu
+.venv/bin/python -m deploy.edge_preflight --semantic-model "$HOME/classguard-models/whisper-small" --semantic-device auto
+# Explicit CUDA is expected to fail on CPU-only hardware.
+.venv/bin/python -m deploy.edge_preflight --semantic-model "$HOME/classguard-models/whisper-small" --semantic-device cuda
+sh deploy/quickstart.sh --check
+CLASSGUARD_WHISPER="$HOME/classguard-models/whisper-small" CG_EDGE_ASR_DEVICE=auto CG_SERVER_ASR_DEVICE=auto \
+  sh deploy/quickstart.sh --semantic-model "$HOME/classguard-models/whisper-small" --semantic-threads 4 --check --browser
+.venv/bin/python -m pytest -q
+npm --prefix dashboard run lint
+npm --prefix dashboard run build
+```
+
+Physical Jetson acceptance (including actual ARM64 imports, microphone, perception quality, latency, CPU/GPU/RAM, temperature and power, long-run workload, and physical network/phone) remains entirely pending. See [HARDWARE-HANDOFF.md](HARDWARE-HANDOFF.md) and the machine-readable [migration record](evaluation/jetson-migration.json).

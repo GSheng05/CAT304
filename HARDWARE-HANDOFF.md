@@ -1,6 +1,6 @@
 # Installation and hardware acceptance
 
-**No Raspberry Pi, physical microphone, school Wi-Fi, physical phone or classroom was tested.** Run the laptop demonstration before deploying. Resolve institutional approval, consent and safeguarding requirements before involving people. See [privacy and roles](docs/SECURITY.md).
+**No physical Jetson, physical microphone, school Wi-Fi, physical phone or classroom has been tested.** The supervisor has replaced the originally proposed Raspberry Pi with NVIDIA Jetson; the exact module is still unconfirmed. Run the laptop demonstration before deploying. Resolve institutional approval, consent and safeguarding requirements before involving people. See [privacy and roles](docs/SECURITY.md).
 
 ## Laptop demonstration
 
@@ -25,21 +25,71 @@ npm --prefix dashboard run build
 5. Install deploy/classguard-server.service in /etc/systemd/system, reload systemd, then start the broker and PostgreSQL. Use sh deploy/service.sh start server and sh deploy/service.sh status server with appropriate system privileges. Set CG_VERIFIER explicitly. Use `CG_VERIFIER=local` with `CLASSGUARD_WHISPER` set to a preprovisioned local small directory and install `requirements-asr.txt`. For the acoustic-only profile set `CG_VERIFIER=acoustic`. Mizar is historical only. The local Qwen modes require an already-running offline Ollama with qwen3:4b loaded. Check service errors before replay. Broken sessions reconnect and revalidate the key on the next transaction; SQL statements and locks have deadlines. Failed inference is surfaced and the local isolated worker is recycled on a subsequent job. Startup model errors stop the process before health is advertised.
 6. Stop the edge first, allow in-flight messages to finish, then use sh deploy/service.sh stop server. Stop broker and database only when dedicated and no longer needed. Use systemctl enable on the relevant unit only after acceptance and approval for unattended operation.
 
-## Raspberry Pi 4
+## NVIDIA Jetson edge (physical acceptance pending)
 
-Use a 64-bit Raspberry Pi OS with Python 3.11. The dependency download check resolved AArch64 wheels including LiteRT 2.5.0, ONNX Runtime 1.32.0, NumPy 2.4.6, sounddevice 0.5.6 and paho-mqtt 2.2.0. The Pi has yet to import or execute them. Install libportaudio2, alsa-utils, python3-venv and OS updates. Create a cg_edge account with audio group access. Copy the classguard package, models, requirements-edge.txt and edge service files to /opt/classguard. The acoustic-only edge does not require PostgreSQL, Whisper, Ollama, the dashboard or server keys. Opt-in speech mode requires local ASR and additional approvals.
+The Jetson replaces only the edge computer. Keep PostgreSQL, the broker, verification and dashboard on the verification laptop. Do not flash any image until the exact Jetson module/carrier board and supported JetPack release are confirmed.
+
+### Compatibility matrix
+
+| Device / system | Vendor software baseline | ClassGuard assessment |
+|---|---|---|
+| Linux x86-64 / WSL2 (Ubuntu 24.04 recommended) | Python 3.12, CPU; optional compatible NVIDIA CUDA 12/cuDNN 9 | CPU local demo and edge preflight; WSL2/physical GPU acceptance still pending |
+| Orin Nano, Orin NX, AGX Orin | JetPack 6.2.x / L4T 36.x, Ubuntu 22.04, default Python 3.10; representative 6.2.2 stack CUDA 12.6, cuDNN 9.3, TensorRT 10.3 | **Preferred candidate**: native ARM64 CPU baseline; CUDA ASR conditional on actual CTranslate2 runtime and synthetic smoke test. Neither physically tested |
+| Orin / Thor on vendor-supported JetPack 7 | Ubuntu 24.04, default Python 3.12; JetPack 7.0 Thor CUDA 13, cuDNN 9.12, TensorRT 10.13 | CPU compatibility candidate; pinned CUDA 12 runtime cannot be assumed to work with CUDA 13. Confirm exact release, CPU preflight first |
+| Xavier NX / AGX Xavier, selected Orin with JetPack 5 | Ubuntu 20.04, default Python 3.8, CUDA 11.4, cuDNN 8 | Stock Python below project minimum 3.10. Separately managed compatible Python/runtime only after investigation; current CUDA pin not a match |
+| Original Jetson Nano / TX2 on JetPack 4 | Ubuntu 18.04, default Python 3.6, CUDA 10.2 | **Not supported out of the box** (stock Python and modern ARM64 wheel ABI); do not install an unrelated JetPack or silently downgrade the operational model stack |
+
+Vendor release/model list: [JetPack archive](https://developer.nvidia.com/embedded/jetpack-archive), [JetPack 6.2.2](https://developer.nvidia.com/embedded/jetpack-sdk-622), [JetPack 7](https://developer.nvidia.com/embedded/jetpack), [JetPack 5.1](https://developer.nvidia.com/embedded/jetpack-sdk-51). GPU requirements: [faster-whisper](https://github.com/SYSTRAN/faster-whisper#gpu), [CTranslate2](https://opennmt.net/CTranslate2/installation.html), [pinned wheel release](https://pypi.org/project/ctranslate2/4.9.4/). The actual pinned CPython 3.10 ARM64 wheel was downloaded during preflight. Static inspection found the diagnostic 'This CTranslate2 package was not compiled with CUDA support' and no direct CUDA library dependencies. Treat the stock ARM64 wheel as CPU-only unless actual runtime inference proves otherwise; CUDA may require a compatible [source build](https://opennmt.net/CTranslate2/installation.html#build-from-source) on the selected JetPack device, at the same runtime version. CTranslate2 and faster-whisper documentation differs on cuDNN versions; use the pinned runtime, vendor-compatible libraries and an actual inference probe rather than relying on a version label. No TensorRT conversion is introduced.
+
+### Native edge installation
+
+On the confirmed Jetson, use NVIDIA's supported JetPack installation procedure. Record the module, carrier and release; do not replace the system Python. Use a maintained 64-bit OS, Python 3.10+ (3.12 preferred when officially available), local service account, USB audio and a private network. On JetPack 6/7, run as a normal user:
 
 ```sh
-python3 -m venv .venv
-.venv/bin/python -m pip install -r requirements-edge.txt
+cat /proc/device-tree/model
+cat /etc/nv_tegra_release
+uname -m
+python3 --version
+sudo apt update
+sudo apt install -y git python3-venv libportaudio2 alsa-utils
+git clone -b selina https://github.com/GSheng05/CAT304.git classguard-edge
+cd classguard-edge
+sh deploy/edge-setup.sh
 arecord -l
 .venv/bin/python -m sounddevice
+.venv/bin/python -m deploy.edge_preflight --mic 1
 .venv/bin/python -m classguard --check-mic --mic 1
 ```
 
-Choose the correct USB input index in place of 1. Confirm the selected driver supports mono 16 kHz signed PCM16. The ten-second level check uses the existing listener and needs permission. Turn off automatic gain or noise enhancement when comparing settings. Do not save private samples. If the device cannot provide the format, configure the OS audio layer and verify resampling before continuing.
+Choose the actual USB input index/name instead of 1; check under the actual service account. The edge-only setup installs no database, Node, dashboard or broker. The preflight runs both acoustic models using generated silence and checks (optionally) the input format without opening the microphone. The separate ten-second level check uses live capture but does not store or transcribe it. Confirm mono 16 kHz signed PCM16; if unsupported, configure OS/ALSA resampling and rerun. Check audio-group access, USB power and whether another process holds the device. Do not save private samples. The edge installer requests binary wheels only; if installation fails, record package/ABI conflicts; do not bypass the check or substitute unverified inference providers.
 
-Copy only the common and edge portions of deploy/.env.example to /etc/classguard/edge.env. Use an IP address covered by the broker certificate. Install deploy/classguard-edge.service, reload systemd and run sh deploy/service.sh start edge. Use status and stop with edge for checks and shutdown. For a foreground test export the edge environment first and run .venv/bin/python -m classguard.edge --wav /private/approved.wav or .venv/bin/python -m classguard.edge --mic 1. WAV mode exits after processing and the dashboard eventually shows no signal.
+Copy the code, bundled acoustic models and prepared venv to /opt/classguard by installing there (do not move a venv between paths). Create the unprivileged cg_edge account with audio-group access. Provide only the common and edge portions of deploy/.env.example in /etc/classguard/edge.env with private permissions. Configure the actual private IP covered by the broker certificate and separate edge certificate/key as above. Disable swap/hibernation/core dumps or verify no audio can spill to disk. Install deploy/classguard-edge.service in /etc/systemd/system, reload systemd and run:
+
+```sh
+sudo systemctl daemon-reload
+sudo sh deploy/service.sh start edge
+sudo sh deploy/service.sh status edge
+sudo journalctl -u classguard-edge -n 80 --no-pager
+# After acceptance, stop when no longer needed:
+sudo sh deploy/service.sh stop edge
+```
+
+For foreground synthetic WAV testing export the same authorized edge environment and run `.venv/bin/python -m classguard.edge --wav /private/approved.wav --demo`. For live input use `--mic 1`. Do not expose private broker or dashboard ports to the Internet.
+
+### Optional semantic mode and acceleration
+
+Keep acoustic-only first, and pair the verification laptop with `CG_VERIFIER=acoustic`. Only enable opt-in speech screening with appropriate approval; provision the same model outside the repo on each host and pair with `CG_VERIFIER=local`.
+
+```sh
+.venv/bin/python -m deploy.provision_asr small "$HOME/classguard-models/whisper-small"
+sh deploy/edge-setup.sh --semantic-model "$HOME/classguard-models/whisper-small" --semantic-device cpu
+# After baseline CPU acceptance, evaluate automatic CUDA selection:
+.venv/bin/python -m deploy.edge_preflight --semantic-model "$HOME/classguard-models/whisper-small" --semantic-device auto
+# Require actual CUDA and fail explicitly if unavailable:
+.venv/bin/python -m deploy.edge_preflight --semantic-model "$HOME/classguard-models/whisper-small" --semantic-device cuda
+```
+
+For persistent semantic operation install ASR in the /opt/classguard venv, set `CG_EDGE_ASR` to the read-only model path and `CG_EDGE_ASR_DEVICE=cpu` (default), `auto` or `cuda`. The CLI override is `--semantic-device`. The verification laptop remains CPU by default; `CG_SERVER_ASR_DEVICE` independently controls only its operational local verifier. GPU dependencies are not installed automatically. Only choose explicitly supported JetPack CUDA/cuDNN libraries; if CUDA preflight fails, use CPU or record the blocker. Auto tries actual runtime/device capability and a generated-silence inference, then falls back to CPU on recoverable initialization failure. Native crashes or later runtime inference errors remain visible and use the existing isolated worker failure/restart policy. A successful smoke test is not an accuracy or latency benchmark. Silero uses ONNX Runtime CPU and YAMNet uses LiteRT CPU in every mode.
 
 ## Acceptance record · all pending
 
@@ -47,41 +97,41 @@ Copy only the common and edge portions of deploy/.env.example to /etc/classguard
 - [ ] Verify clock synchronisation, private CA trust, broker ACLs and absence of Internet traffic. Demonstrate rejection with an unprovisioned client in the isolated test installation.
 - [ ] Confirm silence stays local. Use approved staged sounds and compare actual clip boundaries, radio traffic and database entries. Verify no routine file output.
 - [ ] Measure per-block processing time, CPU, memory, temperature, throttling, power and dropped audio over a sustained run. Record actual load and duration.
-- [ ] Interrupt USB audio and Wi-Fi, restore each and restart the broker, database and Pi. Check service recovery, duplicates, stale messages and missed counters.
+- [ ] Interrupt USB audio and Wi-Fi, restore each and restart the broker, database and Jetson. Check service recovery, duplicates, stale messages and missed counters.
 - [ ] Test phone login, HTTPS trust, locked-screen behaviour, playback, review, expiry, deletion and audit on the real LAN. Record separate onset-to-alert measurements with synchronised clocks.
 - [ ] Obtain institutional approval and consent before any classroom work. Collect independent speakers and noise conditions. Review misses with staff and arrange a separate emergency procedure.
 
 ## Revision 2 hardware acceptance (pending physical execution)
 
 - [ ] Before presentation: on laptop, provision small with `python -m deploy.provision_asr small /outside/repo/whisper-small`, set `CLASSGUARD_WHISPER`, run operational demo first; fallback remains available. Record latency and CPU/RAM separately when no other heavy processes run. Install FFmpeg with Flite and Node 24. Verify WSL2 and Windows browser manually.
-- [ ] Pi baseline: keep semantic disabled; balanced acoustic profile by default. Record 500-ms frame processing p50/p95/max, capture gaps, temperatures, throttling, RAM, idle/network and sustained load. Use consented/generated audio only.
-- [ ] Optional edge semantics: first measure tiny and small separately on real Pi with `--semantic-model /outside/repo/model --semantic-threads 2`. Confirm appropriate aarch64 wheels and actual real-time performance; not yet tested. If slow, leave off and explicitly acknowledge lexical-event limitation. Do not simply forward all speech. After approval service may use `CG_EDGE_ASR`; pair with `CG_VERIFIER=local`.
+- [ ] Jetson baseline: keep semantic disabled; balanced acoustic profile by default. Record 500-ms frame processing p50/p95/max, capture gaps, temperatures, throttling, RAM, idle/network and sustained load. Use consented/generated audio only.
+- [ ] Optional edge semantics: first measure tiny and small separately on real Jetson with `--semantic-model /outside/repo/model --semantic-threads 2`. Confirm appropriate aarch64 wheels and actual real-time performance; not yet tested. If slow, leave off and explicitly acknowledge lexical-event limitation. Do not simply forward all speech. After approval service may use `CG_EDGE_ASR`; pair with `CG_VERIFIER=local`.
 - [ ] Replay clean/noisy neutral lessons, cheering, distress, threat, impacts; negative hours and diverse consented staged speakers. Measure onset-to-visible alert p50/p95/max, error/skip/overload counters, retained evidence duration and no unintended egress. Check privacy and staff consent.
 - [ ] Terminate database connection and broker while replaying generated events; ensure degraded state is visible and recover without duplicate IDs. Test full machine restart and outage longer than TTL; document expected lost candidates. Verify on physical phone, approved school network and secure credential/key storage.
 
 
 ### Phase 3 deployment profiles (physical acceptance pending)
 
-| Profile | Raspberry Pi edge environment | Laptop server environment |
+| Profile | Jetson edge environment | Laptop server environment |
 |---|---|---|
 | Acoustic-only / most conservative | Omit CG_EDGE_ASR | CG_VERIFIER=acoustic; omit CLASSGUARD_WHISPER |
-| Semantic-enabled (approved synthetic testing first) | CG_EDGE_ASR=/opt/classguard-models/whisper-small; CG_EDGE_ASR_THREADS=2 | CG_VERIFIER=local; CLASSGUARD_WHISPER=/opt/classguard-models/whisper-small; CG_SERVER_ASR_THREADS=4 |
+| Semantic-enabled (approved synthetic testing first) | CG_EDGE_ASR=/opt/classguard-models/whisper-small; CG_EDGE_ASR_THREADS=2; CG_EDGE_ASR_DEVICE=cpu | CG_VERIFIER=local; CLASSGUARD_WHISPER=/opt/classguard-models/whisper-small; CG_SERVER_ASR_THREADS=4 |
 | Lightweight edge experiment | Provision **tiny** in a separate directory; CG_EDGE_ASR points to tiny; measure 1–4 CPU threads | Keep local **small** on laptop |
 | Historical comparators | WAV only; explicitly legacy profile if reproducing older experiments | Explicit comparator via deploy.demo --probe-verifier; not operational service |
 
 On each semantic host install `requirements-asr.txt` in its existing venv. One-time online provisioning:
 ```sh
 .venv/bin/python -m deploy.provision_asr small /opt/classguard-models/whisper-small
-# Optional Pi experiment, not equivalent accuracy:
+# Optional Jetson experiment, not equivalent accuracy:
 .venv/bin/python -m deploy.provision_asr tiny /opt/classguard-models/whisper-tiny
 ```
 Upgrade both the edge and server together so they agree on the extended candidate headers. The service account needs read access. The operational server requires an explicit valid CLASSGUARD_WHISPER directory containing the four provisioned files; the edge validates its opt-in directory too. Do not use service root, share private keys, or put ASR models in the repository. Verify offline startup and logs with `journalctl -u classguard-edge -u classguard-server`. systemd can restart a startup failure, but an absent model must be provisioned or explicitly switch to acoustic profile; never claim semantic coverage.
 
-Hardware-only acceptance, with generated or consented audio: record OS/architecture, actual package versions and CPU model; confirm USB microphone rate/levels/gaps; run one hour minimum sustained capture and log edge heartbeat skipped/error/overdue/drop counters; compare Small/Tiny RTF, peak resident memory, CPU utilization and free RAM; capture temperature/throttling and USB power draw under both modes; repeat latency against known onset (at least 20 trials for useful tail estimates), check clock sync, disconnect/reconnect broker and PostgreSQL, power-cycle only isolated dedicated hardware, check exact evidence playback and no routine-audio storage; test HTTPS/login/review from physical phone on private LAN. Fail the profile if capture gaps, persistent model failure, memory pressure, overheating or intolerable false negatives occur. Pi, laptop RTX 3050, actual mic, physical phone and classroom tests are not performed here.
+Hardware-only acceptance, with generated or consented audio: record OS/architecture, actual package versions and CPU model; confirm USB microphone rate/levels/gaps; run one hour minimum sustained capture and log edge heartbeat skipped/error/overdue/drop counters; compare Small/Tiny RTF, peak resident memory, CPU utilization and free RAM; capture temperature/throttling and USB power draw under both modes; repeat latency against known onset (at least 20 trials for useful tail estimates), check clock sync, disconnect/reconnect broker and PostgreSQL, power-cycle only isolated dedicated hardware, check exact evidence playback and no routine-audio storage; test HTTPS/login/review from physical phone on private LAN. Fail the profile if capture gaps, persistent model failure, memory pressure, overheating or intolerable false negatives occur. Jetson, laptop RTX 3050, actual mic, physical phone and classroom tests are not performed here.
 
 ## Dashboard release · physical acceptance pending
 
-- [ ] Install the Pi profile and verify microphone capture and sustained input.
+- [ ] Install the Jetson profile and verify microphone capture and sustained input.
 - [ ] Measure real-device edge latency, CPU, RAM, temperature and power under load.
 - [ ] Interrupt and restore the physical network and broker connection.
 - [ ] Confirm HTTPS certificate trust and dashboard access on a physical phone.
@@ -89,3 +139,12 @@ Hardware-only acceptance, with generated or consented audio: record OS/architect
 - [ ] Obtain institutional approval and consent before any real-world audio evaluation.
 
 The software screenshots and loopback tests do not establish physical device performance.
+
+## Jetson-specific physical acceptance additions (all pending)
+
+- [ ] Record model/carrier, JetPack/L4T, kernel, Ubuntu, Python, glibc, package versions and accelerator libraries; preserve preflight output for CPU and optional CUDA.
+- [ ] Select USB mic and verify actual live 16 kHz input, capture gap counters, disconnect/reconnect, and service account permissions.
+- [ ] Compare CPU/auto/explicit CUDA using the same frozen synthetic WAV set and model; record confusion matrices, misses, skips, processing and onset-to-alert p50/p95/max. Do not treat changes in quantization as equivalent detection without evidence.
+- [ ] Run at least one hour continuous authorized synthetic/replay workload under deployment power mode; record RAM, CPU/GPU usage, temperature, throttling, power, last heartbeat, failed windows, queue pressure and dropped candidates. Use Jetson's `tegrastats` where available (not nvidia-smi as a requirement). Retain numeric diagnostics only, never routine audio.
+- [ ] Repeat with MQTT interruption, process restart, USB interruption, power cycle and restored connection; compare committed incident IDs and any expected expired work. Securely test phone access, certificate trust, staff review and retention on an approved LAN.
+- [ ] Explicitly reject a profile if latency, thermal behaviour, privacy, detection or stability criteria fail; an untested profile is not approved for deployment.

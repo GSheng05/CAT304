@@ -6,7 +6,7 @@ from threading import Lock
 def _serve(conn, factory):
     try:
         run = factory()
-        conn.send(("ready", None))
+        conn.send(("ready", getattr(run, "backend", None)))
         while True:
             args = conn.recv()
             try:
@@ -35,7 +35,17 @@ class IsolatedInference:
         self.timeout, self.startup_timeout = timeout, startup_timeout
         self.restart_timeout = restart_timeout
         self.process = self.conn = None
+        self._backend = None
         self.lock = Lock()
+
+    @property
+    def backend(self):
+        """Report a ready, live worker only; health readers do not block."""
+        process = self.process
+        try:
+            return self._backend if process is not None and process.is_alive() else None
+        except ValueError:  # process closed concurrently by the inference caller
+            return None
 
     def _receive(self, timeout, expected):
         if not self.conn.poll(timeout):
@@ -53,7 +63,7 @@ class IsolatedInference:
         self.process = ctx.Process(target=_serve, args=(child, self.factory), daemon=True)
         try:
             self.process.start()
-            self._receive(timeout, "ready")
+            self._backend = self._receive(timeout, "ready")
         finally:
             child.close()
 
@@ -81,6 +91,7 @@ class IsolatedInference:
                 raise InferenceError(f"Local inference failed ({type(exc).__name__})") from None
 
     def _close(self):
+        self._backend = None
         if self.conn:
             self.conn.close()
             self.conn = None

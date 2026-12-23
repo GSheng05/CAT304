@@ -1,6 +1,6 @@
 # ClassGuard · evidence for chapters 3–6
 
-The diagrams describe the Phase 3 split prototype (balanced acoustic screening; optional local semantic gate). The proposed Pi is represented by a second local process. The single-process laptop fallback remains outside this design. Figure sources below are editable Mermaid. The figures folder contains rendered copies.
+The diagrams describe the Phase 3 split prototype (balanced acoustic screening; optional local semantic gate). The originally proposed Pi has been replaced by NVIDIA Jetson at the supervisor's direction. The edge is represented by a second local process; hardware acceptance remains pending. The single-process laptop fallback remains outside this design. Figure sources below are editable Mermaid. The figures folder contains rendered copies.
 
 ## Chapter 3 · Requirements and analysis
 
@@ -132,7 +132,7 @@ flowchart TD
 
 ```mermaid
 flowchart TB
-  subgraph Edge[Edge process · laptop or future Pi 4]
+  subgraph Edge[Edge process · NVIDIA Jetson or laptop]
   A[USB microphone or WAV] --> B[Volatile ring and acoustic screening]
   B --> S[Optional bounded local ASR and phrase rule]
   S -->|Matched utterance only| M

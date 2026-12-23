@@ -102,7 +102,10 @@ def semantic_snapshot(ring, clip):
     return context, len(context) // block - count, count
 
 
-def speech_factory(model, threads):
+def speech_factory(model, threads, device="cpu"):
     from functools import partial
     from .transcriber import Transcriber
-    return partial(speech_candidate, transcriber=Transcriber(model, threads=threads))
+    transcriber = Transcriber(model, threads=threads, device=device)
+    run = partial(speech_candidate, transcriber=transcriber)
+    run.backend = transcriber.backend
+    return run

@@ -1,0 +1,446 @@
+{
+  "date": "2026-12-23",
+  "scope": "Development Linux x86-64 only; ARM64 wheel download and simulated GPU tests are not Jetson execution",
+  "upstream_baseline": {
+    "commit": "4b0dda2d00514a58886b22981d92035513c4be8c",
+    "tree": "0b3404ab6fd73bbf3df8423716c5e4c96266546e"
+  },
+  "environment": {
+    "architecture": "x86_64",
+    "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+    "python": "3.12.16",
+    "physical_jetson": false,
+    "gpu_execution": false,
+    "physical_microphone": false
+  },
+  "pytest": {
+    "tests": "109",
+    "failures": "0",
+    "errors": "0",
+    "skipped": "0",
+    "time": "16.201"
+  },
+  "dashboard_lint": "passed",
+  "dashboard_build": "passed",
+  "shell_syntax": "passed",
+  "python_3_10_syntax_files": 21,
+  "edge_install": {
+    "acoustic_only": "passed",
+    "semantic_cpu": "passed",
+    "device": "cpu",
+    "compute": "int8",
+    "numpy": "2.5.5",
+    "onnxruntime": "1.32.0",
+    "ai-edge-litert": "2.5.0",
+    "sounddevice": "0.5.6",
+    "paho-mqtt": "2.2.0"
+  },
+  "arm64_resolution": {
+    "target": "CPython 3.10 Linux aarch64, manylinux glibc 2.35/2.28/2.27/2.17",
+    "requirements": [
+      "requirements-edge.txt",
+      "requirements-asr.txt"
+    ],
+    "command": "python -m pip download --only-binary=:all: --platform manylinux_2_35_aarch64 --platform manylinux_2_28_aarch64 --platform manylinux_2_27_aarch64 --platform manylinux2014_aarch64 --platform manylinux_2_17_aarch64 --implementation cp --python-version 3.10 --abi cp310 -r requirements-edge.txt -r requirements-asr.txt -d /tmp/classguard-jetpack6-wheels",
+    "status": "downloaded",
+    "execution": false,
+    "wheels": [
+      "ai_edge_litert-2.4.1-cp310-cp310-manylinux_2_27_aarch64.whl",
+      "anyio-4.16.0-py3-none-any.whl",
+      "av-17.1.0-cp310-cp310-manylinux_2_28_aarch64.whl",
+      "backports_strenum-1.3.1-py3-none-any.whl",
+      "cffi-2.1.1-cp310-cp310-manylinux2014_aarch64.manylinux_2_17_aarch64.whl",
+      "click-8.5.1-py3-none-any.whl",
+      "coloredlogs-15.0.1-py2.py3-none-any.whl",
+      "ctranslate2-4.9.4-cp310-cp310-manylinux_2_27_aarch64.manylinux_2_28_aarch64.whl",
+      "faster_whisper-1.2.1-py3-none-any.whl",
+      "filelock-4.1.0-py3-none-any.whl",
+      "flatbuffers-26.12.11-py3-none-any.whl",
+      "fsspec-2026.9.0-py3-none-any.whl",
+      "h11-0.16.0-py3-none-any.whl",
+      "hf_xet-1.8.2-cp38-abi3-manylinux_2_28_aarch64.whl",
+      "httpcore2-2.14.0-py3-none-any.whl",
+      "httpx2-2.14.0-py3-none-any.whl",
+      "huggingface_hub-2.8.0-py3-none-any.whl",
+      "humanfriendly-10.1-py2.py3-none-any.whl",
+      "idna-3.22-py3-none-any.whl",
+      "ml_dtypes-0.7.0-cp310-cp310-manylinux_2_27_aarch64.manylinux_2_28_aarch64.whl",
+      "mpmath-1.3.0-py3-none-any.whl",
+      "numpy-2.2.6-cp310-cp310-manylinux_2_17_aarch64.manylinux2014_aarch64.whl",
+      "onnxruntime-1.23.2-cp310-cp310-manylinux_2_27_aarch64.manylinux_2_28_aarch64.whl",
+      "packaging-26.4-py3-none-any.whl",
+      "paho_mqtt-2.2.0-py3-none-any.whl",
+      "protobuf-7.37.1-cp310-abi3-manylinux2014_aarch64.whl",
+      "pycparser-3.11-py3-none-any.whl",
+      "pyyaml-6.0.5-cp310-cp310-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl",
+      "sounddevice-0.5.6-py3-none-any.whl",
+      "sympy-1.14.0-py3-none-any.whl",
+      "tokenizers-0.23.3-cp310-abi3-manylinux_2_17_aarch64.manylinux2014_aarch64.whl",
+      "tqdm-4.70.2-py3-none-any.whl",
+      "truststore-0.10.5-py3-none-any.whl",
+      "typing_extensions-4.16.0-py3-none-any.whl"
+    ],
+    "ct2_static_inspection": "libctranslate2 contains 'This CTranslate2 package was not compiled with CUDA support'; no direct CUDA dependencies in readelf -d. No runtime claim."
+  },
+  "gpu": {
+    "auto_actual_cpu_only": "passed; fell back to cpu",
+    "explicit_cuda_actual_cpu_only": {
+      "exit": 1,
+      "expected": true
+    },
+    "simulated_gpu": "pytest coverage only"
+  },
+  "acoustic_browser_demo": {
+    "scope": "Generated 30 s WAVs, real Silero/YAMNet, rules",
+    "hardware": "software loopback",
+    "realtime_impulse": false,
+    "runs": [
+      {
+        "fixture": "quiet",
+        "edge": "candidates=0 dropped=0",
+        "process_ms": 636.4
+      },
+      {
+        "fixture": "reject",
+        "edge": "candidates=1 dropped=0",
+        "process_ms": 667.06
+      },
+      {
+        "fixture": "impulse",
+        "edge": "candidates=1 dropped=0",
+        "process_ms": 745.38
+      }
+    ],
+    "broker_restart_recovered": true,
+    "timing_ms": {
+      "screen_frame": 4.261,
+      "edge_queue": 0.0,
+      "candidate": 2.904,
+      "transport_and_retry": 2.904,
+      "queue": 0.186,
+      "verify": 2.44,
+      "context": 90.046,
+      "store": 10.315,
+      "candidate_created_to_browser": 115.249
+    },
+    "teacher_review": true,
+    "exact_wav_roundtrip": true,
+    "deleted": true
+  },
+  "semantic_browser_demo_initial": {
+    "scope": "Synthetic English generated speech, local edge ASR + local server ASR; loopback",
+    "hardware": "software loopback",
+    "realtime_impulse": false,
+    "runs": [
+      {
+        "fixture": "lesson",
+        "edge": "candidates=0 dropped=0",
+        "process_ms": 8442.69,
+        "edge_metrics": {
+          "gaps": 0,
+          "speech_skipped": 0,
+          "speech_errors": 0,
+          "speech_checked": 1,
+          "failure_reasons": {},
+          "offered": 0,
+          "dropped": 0,
+          "frame_samples": 11,
+          "frame_ms": {
+            "p50": 3.776406999975279,
+            "p95": 6.166148499971769,
+            "max": 6.551984999987326
+          }
+        }
+      },
+      {
+        "fixture": "threat",
+        "edge": "candidates=1 dropped=0",
+        "process_ms": 10422.21,
+        "edge_metrics": {
+          "gaps": 0,
+          "speech_skipped": 0,
+          "speech_errors": 0,
+          "speech_checked": 1,
+          "failure_reasons": {},
+          "offered": 1,
+          "dropped": 0,
+          "frame_samples": 11,
+          "frame_ms": {
+            "p50": 4.429852999976447,
+            "p95": 14.09896600000593,
+            "max": 16.05785399999604
+          }
+        }
+      }
+    ],
+    "broker_restart_recovered": true,
+    "edge_asr_threads": 4,
+    "speech_onset_to_websocket_ms": 7329.975,
+    "speech_onset_to_browser_ms": 7342.167,
+    "speech_note": {
+      "category": "Possible threat",
+      "level": "high",
+      "timing_ms": {
+        "screen_frame": 2014.1522360000295,
+        "edge_queue": 0.2530145492869451,
+        "candidate": 2021.3861465454102,
+        "transport_and_retry": 6.970882415771484,
+        "queue": 0.12946128845214844,
+        "verify": 1728.8751602172852,
+        "server_asr": 1724.9198430000092,
+        "context": 68.8939094543457
+      },
+      "candidate_end_to_store_seconds": 3.819,
+      "evidence_seconds": 4.5,
+      "timestamps": {
+        "detected_block_at": 1798004468.22517,
+        "capture_end_at": 1798004472.22517,
+        "candidate_created_at": 1798004474.2395852,
+        "received_at": 1798004474.246556,
+        "verify_started_at": 1798004474.2466855,
+        "verified_at": 1798004475.9755607,
+        "evidence_received_at": 1798004476.0444558
+      },
+      "store_ms": 5.042007000042759,
+      "stored_at": 1798004476.0495007,
+      "refresh_published_at": 1798004476.049528
+    },
+    "health": {
+      "missed": 0,
+      "failed": 0,
+      "queue_depth": 0,
+      "duplicate_paths": 0,
+      "degraded": false
+    },
+    "teacher_review": true,
+    "deleted": true
+  },
+  "semantic_browser_demo_final": {
+    "scope": "Synthetic English generated speech, local edge ASR + local server ASR; loopback",
+    "hardware": "software loopback",
+    "realtime_impulse": false,
+    "runs": [
+      {
+        "fixture": "lesson",
+        "edge": "candidates=0 dropped=0",
+        "process_ms": 8247.06,
+        "edge_metrics": {
+          "gaps": 0,
+          "speech_skipped": 0,
+          "speech_errors": 0,
+          "speech_checked": 1,
+          "failure_reasons": {},
+          "offered": 0,
+          "dropped": 0,
+          "frame_samples": 11,
+          "frame_ms": {
+            "p50": 3.9867059999778576,
+            "p95": 5.628236500001549,
+            "max": 5.7390859999486565
+          }
+        }
+      },
+      {
+        "fixture": "threat",
+        "edge": "candidates=1 dropped=0",
+        "process_ms": 11046.46,
+        "edge_metrics": {
+          "gaps": 0,
+          "speech_skipped": 0,
+          "speech_errors": 0,
+          "speech_checked": 1,
+          "failure_reasons": {},
+          "offered": 1,
+          "dropped": 0,
+          "frame_samples": 11,
+          "frame_ms": {
+            "p50": 8.435536999968463,
+            "p95": 13.0475550000142,
+            "max": 13.398129000051995
+          }
+        }
+      }
+    ],
+    "broker_restart_recovered": true,
+    "edge_asr_threads": 4,
+    "speech_onset_to_websocket_ms": 7484.834,
+    "speech_onset_to_browser_ms": 7503.058,
+    "speech_note": {
+      "category": "Possible threat",
+      "level": "high",
+      "timing_ms": {
+        "screen_frame": 2060.7263869999315,
+        "edge_queue": 0.5889110805128439,
+        "candidate": 2079.6432495117188,
+        "transport_and_retry": 18.276691436767578,
+        "queue": 0.461578369140625,
+        "verify": 1791.773796081543,
+        "server_asr": 1771.4904649999426,
+        "context": 68.06397438049316
+      },
+      "candidate_end_to_store_seconds": 3.94,
+      "evidence_seconds": 4.5,
+      "timestamps": {
+        "detected_block_at": 1798004585.8398004,
+        "capture_end_at": 1798004589.8398004,
+        "candidate_created_at": 1798004591.901167,
+        "received_at": 1798004591.9194436,
+        "verify_started_at": 1798004591.9199052,
+        "verified_at": 1798004593.711679,
+        "evidence_received_at": 1798004593.7797441
+      },
+      "store_ms": 15.363970000066729,
+      "stored_at": 1798004593.7951136,
+      "refresh_published_at": 1798004593.7951388
+    },
+    "health": {
+      "missed": 0,
+      "failed": 0,
+      "queue_depth": 0,
+      "duplicate_paths": 0,
+      "degraded": false
+    },
+    "asr_backends": {
+      "edge": "cpu",
+      "server": "cpu"
+    },
+    "teacher_review": true,
+    "backend_dashboard_validated": true,
+    "deleted": true
+  },
+  "limitations": [
+    "No Jetson boot, live microphone, actual GPU or physical network or phone test",
+    "No classroom accuracy, new dataset or longer-tail inference claim; Phase 3 records unchanged",
+    "Initial system Chromium wrapper missing binary; local Chromium runtime rerun succeeded."
+  ],
+  "quickstart_acoustic_browser_demo": {
+    "scope": "Generated 30 s WAVs, real Silero/YAMNet, rules",
+    "hardware": "software loopback",
+    "realtime_impulse": false,
+    "runs": [
+      {
+        "fixture": "quiet",
+        "edge": "candidates=0 dropped=0",
+        "process_ms": 951.95
+      },
+      {
+        "fixture": "reject",
+        "edge": "candidates=1 dropped=0",
+        "process_ms": 1146.18
+      },
+      {
+        "fixture": "impulse",
+        "edge": "candidates=1 dropped=0",
+        "process_ms": 715.53
+      }
+    ],
+    "broker_restart_recovered": true,
+    "timing_ms": {
+      "screen_frame": 4.424,
+      "edge_queue": 0.0,
+      "candidate": 3.542,
+      "transport_and_retry": 3.542,
+      "queue": 0.202,
+      "verify": 2.643,
+      "context": 51.552,
+      "store": 10.189,
+      "candidate_created_to_browser": 76.189
+    },
+    "teacher_review": true,
+    "exact_wav_roundtrip": true,
+    "deleted": true
+  },
+  "quickstart_semantic_browser_demo": {
+    "scope": "Synthetic English generated speech, local edge ASR + local server ASR; loopback",
+    "hardware": "software loopback",
+    "realtime_impulse": false,
+    "runs": [
+      {
+        "fixture": "lesson",
+        "edge": "candidates=0 dropped=0",
+        "process_ms": 8780.75,
+        "edge_metrics": {
+          "gaps": 0,
+          "speech_skipped": 0,
+          "speech_errors": 0,
+          "speech_checked": 1,
+          "failure_reasons": {},
+          "offered": 0,
+          "dropped": 0,
+          "frame_samples": 11,
+          "frame_ms": {
+            "p50": 6.745880999915244,
+            "p95": 20.458132499982185,
+            "max": 23.151144999928874
+          }
+        }
+      },
+      {
+        "fixture": "threat",
+        "edge": "candidates=1 dropped=0",
+        "process_ms": 11668.12,
+        "edge_metrics": {
+          "gaps": 0,
+          "speech_skipped": 0,
+          "speech_errors": 0,
+          "speech_checked": 1,
+          "failure_reasons": {},
+          "offered": 1,
+          "dropped": 0,
+          "frame_samples": 11,
+          "frame_ms": {
+            "p50": 4.822501000035118,
+            "p95": 28.051725499949498,
+            "max": 47.90758299998288
+          }
+        }
+      }
+    ],
+    "broker_restart_recovered": true,
+    "edge_asr_threads": 4,
+    "speech_onset_to_websocket_ms": 8343.04,
+    "speech_onset_to_browser_ms": 8360.553,
+    "speech_note": {
+      "category": "Possible threat",
+      "level": "high",
+      "timing_ms": {
+        "screen_frame": 1994.9316230000704,
+        "edge_queue": 0.5479607401639441,
+        "candidate": 2001.4019012451172,
+        "transport_and_retry": 5.909442901611328,
+        "queue": 0.06937980651855469,
+        "verify": 2795.146703720093,
+        "server_asr": 2789.4813920000843,
+        "context": 34.737586975097656
+      },
+      "candidate_end_to_store_seconds": 4.831,
+      "evidence_seconds": 4.5,
+      "timestamps": {
+        "detected_block_at": 1798004729.9394438,
+        "capture_end_at": 1798004733.9394438,
+        "candidate_created_at": 1798004735.9349363,
+        "received_at": 1798004735.9408457,
+        "verify_started_at": 1798004735.940915,
+        "verified_at": 1798004738.7360618,
+        "evidence_received_at": 1798004738.7708006
+      },
+      "store_ms": 6.123204000004989,
+      "stored_at": 1798004738.7769277,
+      "refresh_published_at": 1798004738.7769547
+    },
+    "health": {
+      "missed": 0,
+      "failed": 0,
+      "queue_depth": 0,
+      "duplicate_paths": 0,
+      "degraded": false
+    },
+    "asr_backends": {
+      "edge": "cpu",
+      "server": "cpu"
+    },
+    "teacher_review": true,
+    "backend_dashboard_validated": true,
+    "deleted": true
+  }
+}

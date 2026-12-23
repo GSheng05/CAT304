@@ -1,6 +1,6 @@
 """Microphone listening: rolling memory buffer, sound labels and speech detection.
 
-This is the part that moves to the Raspberry Pi later. It needs only numpy,
+This runs on the edge (Jetson or a development host). It needs only numpy,
 onnxruntime, ai-edge-litert and sounddevice, and it never writes audio to disk.
 """
 from collections import deque
@@ -165,6 +165,11 @@ class Listener:
 def microphone(device, stop):
     """Yield half-second PCM16 blocks, or None after lost audio."""
     import sounddevice as sd
+    try:
+        sd.check_input_settings(device=device, samplerate=RATE, channels=1, dtype="int16")
+    except (ValueError, sd.PortAudioError) as exc:
+        raise RuntimeError("Input cannot provide mono 16 kHz PCM16. Check microphone index, "
+                           "PortAudio/ALSA permissions and OS resampling.") from exc
     blocks = queue.Queue(maxsize=20)
 
     def capture(data, frames, timing, status):

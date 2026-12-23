@@ -1,4 +1,4 @@
-"""Pi or laptop. No database, transcription or dashboard dependencies."""
+"""Jetson or development host. No database, transcription or dashboard dependencies."""
 
 import argparse
 import json
@@ -190,6 +190,9 @@ def main():
     p.add_argument("--profile", choices=("legacy", "balanced"), default="balanced")
     p.add_argument("--semantic-model", default=os.getenv("CG_EDGE_ASR") or None, help="Opt-in local model DIRECTORY; requires consent and edge ASR dependencies")
     p.add_argument("--semantic-threads", type=int, default=int(os.getenv("CG_EDGE_ASR_THREADS", "2")), choices=(1,2,3,4), help="CPU threads for opt-in local speech screening")
+    p.add_argument("--semantic-device", choices=("cpu", "auto", "cuda"),
+                   default=os.getenv("CG_EDGE_ASR_DEVICE", "cpu"),
+                   help="ASR backend; acoustic gate remains CPU (default cpu)")
     p.add_argument("--time-frame", action="store_true", help="print WAV trigger block start time")
     p.add_argument("--source-start", action="store_true", help="print first WAV block start epoch")
     p.add_argument("--demo", action="store_true", help="Label finite synthetic replay in health telemetry")
@@ -211,6 +214,11 @@ def main():
     capture_at = 0.0
     speech_started = None
     semantic = None
+    from .transcriber import validate_device
+    try:
+        validate_device(args.semantic_device)
+    except ValueError as exc:
+        p.error(str(exc))
     if args.semantic_model:
         from .transcriber import require_model_directory
         try:
@@ -219,7 +227,7 @@ def main():
             p.error(str(exc))
         if not 1 <= args.semantic_threads <= 4:
             p.error("CG_EDGE_ASR_THREADS must be 1..4")
-        semantic = IsolatedInference(partial(speech_factory, model, args.semantic_threads))
+        semantic = IsolatedInference(partial(speech_factory, model, args.semantic_threads, args.semantic_device))
         semantic.warm()  # fail visibly before capture
 
     def speech_worker():
@@ -277,7 +285,7 @@ def main():
             if time.time() - beat > 3 and link.ready.is_set():
                 beat = time.time()
                 link.send("heartbeat", uuid4().hex, beat, profile=args.profile,
-                          semantic=bool(semantic), dropped=out.dropped,
+                          semantic=bool(semantic), asr_backend=semantic.backend if semantic else "off", dropped=out.dropped,
                           mode="demo" if args.demo else "live",
                           capture_ok=time.monotonic()-capture_at < 3,
                           speech_overdue=speech_started is not None and time.perf_counter()-speech_started > 8,
@@ -333,7 +341,7 @@ def main():
                                 (("p50",50),("p95",95),("max",100))} if frame_times else {})), flush=True)
             if args.demo:
                 link.send("heartbeat", uuid4().hex, time.time(), profile=args.profile,
-                          semantic=bool(semantic), dropped=out.dropped, capture_ok=True,
+                          semantic=bool(semantic), asr_backend=semantic.backend if semantic else "off", dropped=out.dropped, capture_ok=True,
                           speech_overdue=False, mode="complete", **health)
                 time.sleep(.2)  # allow MQTT loop to flush before disconnect
             print(f"candidates={out.offered} dropped={out.dropped}", flush=True)

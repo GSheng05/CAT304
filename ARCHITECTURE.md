@@ -8,28 +8,28 @@ Baseline [a641faad](https://github.com/GSheng05/CAT304/tree/a641faad70a07ef51fd7
 
 | ID and proposal requirement | Baseline discrepancy | Split implementation | Evidence and open items |
 |---|---|---|---|
-| A · Two tiers | One Engine on a laptop | Independent Python entry points, broker and PostgreSQL | Separate processes tested on one host. Actual Pi pending. |
+| A · Two tiers | One Engine on a laptop | Independent Python entry points, broker and PostgreSQL | Separate processes tested on one host. Physical Jetson pending. |
 | B1 · 30–60 s volatile history | 60 s RAM, 20 s saved | Screen holds 30–60 s. Only a selected snapshot can be requested | Ring turnover and gaps tested. Warm-up can yield shorter evidence. Disable swap and dumps. |
 | B2 · Noise suppression, Silero and YAMNet | YAMNet on every frame and ordinary speech queued | Analysis removes DC. Silero or -55 dBFS admits overlapping YAMNet frames; specialist breakage rule and one-second post-roll | No full stationary hum suppression. Scores and cooldown provisional. Physical mic pending. |
 | B3 · Candidate privacy | Transcribes all speech | No streaming of ordinary speech. Candidate contains at most the prior ten seconds, including trigger | Optional edge-local semantic pathway for explicit phrases, never ordinary speech transport. Adjacent speech can be included; indirect threats remain missed. |
-| C · Local ALM and structured result | Whisper and Qwen3 superseded Mizar in laptop build | Whisper small CPU int8 + bounded rules; Mizar/Qwen historical options | Real diagnostics in evaluation/. Mizar abstained on all four phrases. No calibrated probability. |
+| C · Local ALM and structured result | Whisper and Qwen3 superseded Mizar in laptop build | Whisper small CPU int8 by default + bounded rules; Mizar/Qwen historical options | Real diagnostics in evaluation/. Mizar abstained on all four phrases. No calibrated probability. |
 | D · Private MQTT | No broker | Mutual TLS, paired topic permissions, QoS 1, heartbeat, retry and expiry | Local Aedes restart passed. Mosquitto and school Wi-Fi pending. |
 | E · PostgreSQL, AES and expiry | SQLite and co-located key | Separate key and PostgreSQL tables, transactional notes and evidence, bounded retention | Temporary PostgreSQL and restricted role tested. WAL, backups and an independent immutable log remain open. |
 | F · Staff access | No login or named audit | Password verification, expiring server sessions, Teacher and Administrator permissions | API, database and browser tests. No multi-room assignment. |
 | G · Staff alert and review | Loopback React without settings | Same React app, authenticated feed, playback, reviews, audit and settings | Browser tests on loopback. Second physical device and background notification behaviour pending. |
 | H · Under ten seconds and robust detection | Small transcribed examples with different timing endpoint | Stage timings, time to browser, binary metrics and negative exposure | Rules demo only met target on generated trigger. Phase 2 real ASR 8.82–15.87 s; Phase 3 repeated synthetic evaluation and latency evidence in TESTING.md. No classroom validation. |
-| I · Pi 4 deployment | Laptop setup only | AArch64 requirements, services and certificate layout | Wheels resolved. No Pi boot, resource, power or thermal measurements. |
+| I · Edge deployment (Jetson replaces proposed Pi 4) | Laptop setup only | AArch64 requirements, services and certificate layout | ARM64 preflight guidance; no Jetson boot, resource, power or thermal measurements. |
 | J · Design and report | Handoff and checklist only | [Report evidence and ten diagrams](docs/REPORT.md), [test register](TESTING.md) | Shared report unchanged. |
 
 ## Version 1 protocol
 
-Phase 3 adds optional headers to the existing protocol. New server accepts older candidate format; older servers do not accept new headers, so upgrade both edge and server together.
+Phase 3 and Jetson migration add optional headers to the existing protocol. New server accepts older candidate format; older servers do not accept new headers, so upgrade both edge and server together.
 
 One authenticated pair uses MQTT 3.1.1 with clean sessions, QoS 1, no retained publications and no disk persistence. The trusted broker terminates TLS and can see plaintext. Restrict it to the local installation. Each message is a UTF-8 JSON object, one LF byte, and optional raw signed little-endian mono PCM16 at 16,000 Hz. The header limit is 4,095 bytes. All messages carry kind, event (32 lowercase hex digits) and at (Unix seconds). Replies echo the event time and ID. The topic must match the kind. The room is bound to the topic and credentials.
 
 | Suffix under cg/v1/room1/ | Direction | Content |
 |---|---|---|
-| heartbeat | Edge to server | Fresh time and ID, no audio. Sent about every three seconds. Offline after ten seconds without a heartbeat or on broker disconnect. |
+| heartbeat | Edge to server | Fresh time and ID, no audio. Optional bounded ASR backend (cpu/cuda/off/null while unavailable). Sent about every three seconds. Offline after ten seconds without a heartbeat or on broker disconnect. |
 | candidate | Edge to server | context_blocks from 1 to 120, sounds mapping to scores, speech peak, db in dBFS, screen_ms and the last min(20, context_blocks) half-second blocks for acoustic candidates. Speech candidates additionally support candidate_offset (0–16 blocks) and candidate_blocks (1–12), locating only the matched utterance in a frozen context. Optional onset_at and candidate_created_at distinguish detection and candidate creation. |
 | request | Server to edge | Request the original snapshot only after the verifier and severity policy agree. |
 | evidence | Edge to server | Exactly context_blocks blocks, containing the identical candidate at its validated slice (legacy candidates are suffixes). Never re-read the moving ring. |
@@ -52,3 +52,7 @@ All routes use the same origin. POST /api/login accepts username and password. G
 The same-origin React workspace uses authenticated APIs for paginated incident metadata, review history, aggregate analytics and administrator audit queries. Evidence is fetched on demand. The monitor endpoint returns a bounded ID cursor and current telemetry. The browser reconciles it after WebSocket events and on a periodic poll. A revision number protects concurrent reviews. The dashboard migration adds category and attribution metadata to existing databases. See [dashboard operation](docs/DASHBOARD.md).
 
 The edge labels finite demonstrations explicitly. A completed replay is distinct from live listening. Current failures and recent fault increments affect health, while cumulative counters remain available for diagnosis.
+
+## Jetson migration
+
+The NVIDIA Jetson replaces only the originally proposed Pi edge. The laptop still hosts the broker, independent verifier, database and dashboard. Silero/ONNX Runtime and YAMNet/LiteRT remain CPU. Optional local Whisper supports cpu (default), auto with a CUDA smoke test and recoverable startup fallback, or explicit cuda. Selection is independent on the two tiers. The health API exposes the worker-reported backend, not hardware marketing labels. No continuous transmission or persistence is added. Deploy both peers together because older parsers reject new optional heartbeat fields. Physical acceptance remains pending.

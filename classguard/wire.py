@@ -101,6 +101,11 @@ def parse(topic, data, now):
             expected.add("mode")
             if h["mode"] not in ("live", "demo", "complete"):
                 raise ValueError("invalid mode")
+        if "asr_backend" in h:
+            expected.add("asr_backend")
+            allowed = (None, "cpu", "cuda") if h.get("semantic") is True else ("off",)
+            if h["asr_backend"] not in allowed:
+                raise ValueError("invalid ASR backend")
         for key in ("capture_ok", "speech_overdue"):
             if key in h:
                 expected.add(key)

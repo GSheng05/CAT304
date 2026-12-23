@@ -5,13 +5,13 @@
 | Work | State | What the team can use |
 |---|---|---|
 | A · Architecture | Implemented and tested locally | Two processes, separate broker, PostgreSQL and React. Original laptop fallback retained. |
-| B · Edge | Implemented, performance pending | Real bundled Silero and YAMNet, RAM ring, WAV and microphone paths. No physical microphone tested. Balanced acoustic gate and optional local semantic screen implemented; real Pi throughput pending. |
+| B · Edge | Implemented, performance pending | Real bundled Silero and YAMNet, RAM ring, WAV and microphone paths. No physical microphone tested. Balanced acoustic gate and optional local semantic screen implemented; real Jetson throughput pending. |
 | C · Models | Implemented and experimentally inconclusive | Selected Whisper small plus fixed rules for the controlled prototype. Mizar/Qwen retained only as comparators. |
 | D · MQTT | Passed on loopback | Mutual TLS, retry, deduplication, broker restart and two-stage audio exchange. School Wi-Fi and Mosquitto untested. |
 | E–F · Evidence and access | Passed on local PostgreSQL | Encrypted evidence, staff sessions, permissions, retention and attributed audit. Disaster recovery and independent audit integrity remain open. |
 | G · Dashboard | Passed in Chromium | Login, alert, playback, review, admin settings, audit, expiry, deletion and fallback. Second physical device pending. |
 | H · Evaluation | Partial | 70 automated tests passed. Previous four probes per mode; additional 32 small/tiny development variants and 16 selected small final variants, 96 environmental clips. No classroom study or AI latency acceptance. |
-| I · Deployment | Prepared | Linux setup, services, ACL and Pi preflight. No physical deployment. |
+| I · Deployment | Prepared | Linux setup, services, ACL and Jetson preflight. No physical deployment. |
 | J · Report | Prepared separately | Editable diagrams, SVGs, raw JSON, limitations and PR draft. Shared Google Doc unchanged. |
 
 ## Milestones
@@ -52,3 +52,9 @@ The isolated browser fixture covers five viewport sizes, roles, review attributi
 ### Final dashboard validation
 
 A sequential three-run browser benchmark measured 9.610–11.046 seconds from synthetic speech onset to visible alert. The ten-second target remains inconsistent. The initial 30-minute replay exited with an unrecorded edge failure. The instrumented repeat passed with 305 checked speech windows and zero skips, errors or drops. See [TESTING.md](TESTING.md) for the evidence and limitations.
+
+## Jetson migration (23 December 2026)
+
+Supervisor-directed edge hardware change only. Exact upstream selina baseline 4b0dda2 (tree 0b3404ab); the Phase 3 evaluation and dashboard release are preserved. CPU-first native edge setup, hardware/runtime preflight, independent configurable ASR device selection and bounded backend diagnostics added. Jetson module/JetPack and physical acceptance remain pending; see HARDWARE-HANDOFF.md.
+
+Validation completed locally: 109 tests, dashboard lint/build, clean edge-only acoustic/semantic installation, both complete quickstart browser checks with broker recovery, actual CPU fallback and 34 ARM64 wheel downloads. GPU availability simulations are not GPU execution. Exact physical Jetson model and all hardware acceptance remain open.

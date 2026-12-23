@@ -21,8 +21,12 @@ SHARED = {"tokenizer.json": "fb7b63191e9bb045082c79fd742a3106a12c99513ab30df4a0d
 
 
 def digest(path):
+    # hashlib.file_digest was added in Python 3.11; JetPack 6 uses 3.10.
+    hasher = hashlib.sha256()
     with path.open("rb") as f:
-        return hashlib.file_digest(f, "sha256").hexdigest()
+        while block := f.read(1024 * 1024):
+            hasher.update(block)
+    return hasher.hexdigest()
 
 
 def main():

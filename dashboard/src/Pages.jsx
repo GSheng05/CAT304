@@ -133,9 +133,9 @@ export function Health({status,online,mode}) {
     <section className="card"><div className="card-head"><h2>Operating state</h2></div><p className={"card-body status-line "+stateTone(mode)}><i/> {mode}</p></section>
     <div className="analytics-grid">{[
       ["Edge device",online && edge ? mode : "Unknown"],["Audio capture",!online || !edge?"Unknown":edge.mode==="complete"?"Replay ended":edge.capture_ok == null?"Unknown":edge.capture_ok?"Receiving frames":"No recent frames"],
-      ["Acoustic gate",edge?.profile || "Unknown"],["Speech screening",edge ? edge.semantic?"Local opt-in":"Off":"Unknown"],
+      ["Acoustic gate",edge?.profile || "Unknown"],["Speech screening",online && edge ? edge.semantic?(edge.asr_backend ? "Local · "+edge.asr_backend.toUpperCase() : Object.hasOwn(edge,"asr_backend") ? "Local · unavailable" : "Local opt-in"):"Off":"Unknown"],
       ["MQTT broker",status?.broker == null?"Unknown":status.broker?"Connected":"Disconnected"],
-      ["Verification server",status?.verifier_model || status?.verifier || "Unknown"],["PostgreSQL",status?.database || "Unknown"],
+      ["Verification server",status?.verifier_model || status?.verifier || "Unknown"],["Verifier ASR backend",status?.verifier_backend?.toUpperCase() || "Unknown / not applicable"],["PostgreSQL",status?.database || "Unknown"],
       ["Dashboard connection",online?"Connected":"Disconnected"]
     ].map(([k,v])=><section className="card health-card" key={k}><h2>{k}</h2><p>{v}</p></section>)}</div>
     <section className="card"><div className="card-head"><h2>Processing telemetry</h2></div><dl className="telemetry">

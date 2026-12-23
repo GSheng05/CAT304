@@ -302,12 +302,28 @@ def main():
                                      "stored_at": data["status"]["last_stored_at"],
                                      "refresh_published_at": data["status"]["last_refresh_published_at"]}
             result["health"] = {k:data["status"].get(k) for k in ("missed","failed","queue_depth","duplicate_paths","degraded")}
+            if args.check:
+                result["asr_backends"] = {
+                    "edge": data["status"]["edge"]["asr_backend"],
+                    "server": data["status"]["verifier_backend"],
+                }
+                for tier, variable in (("edge", "CG_EDGE_ASR_DEVICE"), ("server", "CG_SERVER_ASR_DEVICE")):
+                    requested = os.getenv(variable, "cpu")
+                    assert result["asr_backends"][tier] in (("cpu", "cuda") if requested == "auto" else (requested,))
+
             if page:
                 page.get_by_text("Open note").wait_for()
                 page.get_by_text("Open note").click()
                 page.get_by_role("button", name="Harmless", exact=True).click()
                 wait_for(lambda: state()["notes"][0]["outcome"] == "harmless")
                 result["teacher_review"] = True
+                if args.check:
+                    page.get_by_role("button", name="Open navigation").click()
+                    page.get_by_role("navigation", name="Main navigation").get_by_role(
+                        "button", name="System Health", exact=True).click()
+                    page.get_by_text("Local · " + result["asr_backends"]["edge"].upper(), exact=True).wait_for()
+                    page.get_by_text("Verifier ASR backend", exact=True).wait_for()
+                    result["backend_dashboard_validated"] = True
             if args.check:
                 client.delete("/api/notes/" + str(note["id"])).raise_for_status()
                 assert not state()["notes"]

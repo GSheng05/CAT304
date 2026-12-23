@@ -198,9 +198,14 @@ class Processor:
                 self.last_fault = time.monotonic()
             self.fault_counts = counts
         recent_fault = self.last_fault is not None and time.monotonic() - self.last_fault < 60
+        backend = getattr(self.verify, "backend", None)
         degraded = bool(not ready or self.status["database"] == "unavailable" or overdue or
                         (fresh and not complete and edge.get("capture_ok") is False) or
                         edge.get("speech_overdue") or self.status["error"] or recent_fault or
+                        (fresh and not complete and edge.get("semantic") and
+                         "asr_backend" in edge and edge["asr_backend"] is None) or
+                        (self.status["verifier"] == "local" and
+                         isinstance(self.verify, IsolatedInference) and backend is None) or
                         (edge.get("semantic") and self.status["verifier"] not in ("local", "whisper-rules", "ai", "hybrid")))
         mode = ("Degraded — Partial Functionality" if degraded else
                 "Unknown — Insufficient Status Information" if self.status["database"] != "connected" else
@@ -210,7 +215,8 @@ class Processor:
                 "Demo Mode — Replaying" if edge.get("mode") == "demo" else
                 "Live Mode — Listening" if edge.get("mode") == "live" else
                 "Unknown — Insufficient Status Information")
-        self.status.update(mode=mode, last_heartbeat_at=getattr(self, "heartbeat_at", None),
+        self.status.update(verifier_backend=backend,
+                           mode=mode, last_heartbeat_at=getattr(self, "heartbeat_at", None),
             broker=ready, listening=listening,
             queue_depth=self.inbox.qsize(), busy_overdue=overdue,
             degraded=degraded,
