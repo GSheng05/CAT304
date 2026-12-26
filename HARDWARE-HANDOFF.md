@@ -1,6 +1,10 @@
 # Installation and hardware acceptance
 
-**No physical Jetson, physical microphone, school Wi-Fi, physical phone or classroom has been tested.** The supervisor has replaced the originally proposed Raspberry Pi with NVIDIA Jetson; the exact module is still unconfirmed. Run the laptop demonstration before deploying. Resolve institutional approval, consent and safeguarding requirements before involving people. See [privacy and roles](docs/SECURITY.md).
+**27 December 2026 — input confirmed by the team.** The Jetson is connected and receiving audio. The [24 December device inventory](https://github.com/GSheng05/CAT304/blob/81f935a0621be029a1c7adcff148a8b66eaba697/JETSON-HANDOFF.md) describes an earlier single-device installation on an 8 GB Jetson Orin Nano Developer Kit Super with JetPack 6 (R36.4.7). Its microphone status applies to that earlier check. The input source, running revision and capture settings for the new observation still need recording.
+
+**Split deployment acceptance remains open.** Use an approved staged sound and trace its event ID through the edge candidate, MQTT exchange, verification decision, matching context, stored incident and authenticated browser review. Record any drops, gaps or expiry. A heartbeat alone cannot establish that a staff member received the incident. Physical LAN, handset, sustained load and classroom results remain pending.
+
+Run the laptop demonstration before deploying. Resolve institutional approval, consent and safeguarding requirements before involving people. See [privacy and roles](docs/SECURITY.md).
 
 ## Laptop demonstration
 
@@ -91,7 +95,10 @@ sh deploy/edge-setup.sh --semantic-model "$HOME/classguard-models/whisper-small"
 
 For persistent semantic operation install ASR in the /opt/classguard venv, set `CG_EDGE_ASR` to the read-only model path and `CG_EDGE_ASR_DEVICE=cpu` (default), `auto` or `cuda`. The CLI override is `--semantic-device`. The verification laptop remains CPU by default; `CG_SERVER_ASR_DEVICE` independently controls only its operational local verifier. GPU dependencies are not installed automatically. Only choose explicitly supported JetPack CUDA/cuDNN libraries; if CUDA preflight fails, use CPU or record the blocker. Auto tries actual runtime/device capability and a generated-silence inference, then falls back to CPU on recoverable initialization failure. Native crashes or later runtime inference errors remain visible and use the existing isolated worker failure/restart policy. A successful smoke test is not an accuracy or latency benchmark. Silero uses ONNX Runtime CPU and YAMNet uses LiteRT CPU in every mode.
 
-## Acceptance record · all pending
+## Acceptance record
+
+- [x] Jetson connected and receiving audio, as reported by the team on 27 December 2026.
+- [ ] Correlate an approved candidate, context and dashboard record on the split installation.
 
 - [ ] Record OS, device revision, microphone, gain, sample format and actual installed versions. Confirm swap, hibernation and core dumps are disabled.
 - [ ] Verify clock synchronisation, private CA trust, broker ACLs and absence of Internet traffic. Demonstrate rejection with an unprovisioned client in the isolated test installation.
