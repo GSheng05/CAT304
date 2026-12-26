@@ -16,6 +16,7 @@ from psycopg.conninfo import conninfo_to_dict
 from .engine import to_wav
 from .inference import IsolatedInference
 from .listener import HOP, RATE, Moment
+from .notes import CATEGORIES
 from .secure import Store, create_app
 from .server import Feed
 from .verify import make_verifier
@@ -84,6 +85,14 @@ class Processor:
 
     def duplicate_path(self, note, path, at):
         onset = note["timestamps"]["detected_block_at"]
+        # Long crying or a noisy class must not create a new review item every few
+        # seconds. The first is kept; high priority notes are never merged here.
+        distress = CATEGORIES["distress"]
+        if note.get("category") == distress and note["level"] == "review" and any(
+            category == distress and 0 <= at - old_end < TTL
+            for old_end, _, _, category, _ in self.recent_incidents
+        ):
+            return True
         return onset is not None and note.get("category") and any(
             old_path != path and category == note["category"]
             and old_onset <= at and onset <= old_end

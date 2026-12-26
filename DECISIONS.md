@@ -47,3 +47,18 @@ The sequential three-run browser benchmark did not consistently meet the ten-sec
 ## NVIDIA Jetson migration (23 December 2026)
 
 The supervisor replaced the proposed Raspberry Pi edge with NVIDIA Jetson. Preserve split laptop verification, MQTT, PostgreSQL, RBAC, evidence policy and dashboard. The exact model is unconfirmed, so avoid treating Nano, Orin and Thor as equivalent. Select CPU first, with current acoustic inference providers unchanged. Add independent opt-in local ASR device choices; CPU int8 remains the validated baseline. CUDA availability is probed through CTranslate2 and generated-silence inference; auto may fall back on a recoverable initialization failure, explicit cuda fails visibly. Later inference failures still use the existing isolated worker model, not a fabricated safe result. Backend reported by the worker is passed as bounded telemetry. Do not install CUDA/ONNX GPU/TensorRT automatically or convert YAMNet/Silero: no hardware results justify that complexity. Pinned ASR dependency versions and detector thresholds remain unchanged. JetPack 6.2.x on supported Orin is a plausible initial deployment candidate, not a confirmed device or measured result. Older JetPack Python/ABI/CUDA limitations and JetPack 7 CUDA 13 compatibility are documented in HARDWARE-HANDOFF.md. The historical Phase 3 evidence remains unchanged; compare CPU and CUDA accuracy and tail latency on frozen tests before claiming benefits.
+
+## Distress sounds (26 December 2026)
+
+The edge already sent crying, whimpering, shouting, yelling, groaning, slapping, banging and thuds, but the server discarded them. The server now records them as "Possible distress". Only the laptop changes: every label was already in `CONCERN`, so the edge and the message format stay the same. A label added on the edge alone, such as "Baby cry, infant cry", would make the server reject the whole message.
+
+| Evidence in the candidate clip | Result |
+|---|---|
+| Distress sound at 0.20 or more, with no speech or ordinary words | Possible distress, review |
+| Same sound with concerning words ("I need help", "stop it", "it hurts") | Possible distress, high |
+| Same sound with a review phrase ("leave me alone") | Phrase category, raised to high |
+| Screaming at 0.30, breakage, alarms and existing high phrases | Unchanged |
+
+Whisper transcribes and fixed rules decide the level. No language model is added. Repeated review-level distress sounds within 30 seconds make one item; high-priority notes are never merged by this rule.
+
+Limits: 0.20 is provisional and equals the default edge trigger. Of 48 acted CREMA-D voices, one angry clip was flagged and no happy, fearful or neutral clip was. No real crying, banging, laughter or classroom noise has been measured, and shouting and banging are expected to cause false alarms. The clip ends about one second after the sound first triggers, so later words are linked to it only if the sound continues. Keep the edge at `--threshold 0.2`: a lower value can trigger early on a faint sound and then wait five seconds.
