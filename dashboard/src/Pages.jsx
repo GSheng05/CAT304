@@ -128,14 +128,20 @@ export function Analytics({version}) {
     <p className="muted">Review outcomes describe staff decisions. Zero detections do not establish safety.</p></>;
 }
 export function Health({status,online,mode}) {
-  const edge=status?.edge;
+  // The server retains the last edge snapshot after heartbeat expiry.
+  const edge = online ? status?.edge : null;
+  const capture = !edge ? "Unknown"
+    : edge.mode === "complete" ? "Replay ended"
+    : status.listening && edge.capture_ok ? "Receiving frames"
+    : edge.capture_ok === false && status.broker ? "No recent frames"
+    : "Unknown";
   return <><Heading title="System Health">Current service telemetry and recorded counters.</Heading>
     <section className="card"><div className="card-head"><h2>Operating state</h2></div><p className={"card-body status-line "+stateTone(mode)}><i/> {mode}</p></section>
     <div className="analytics-grid">{[
-      ["Edge device",online && edge ? mode : "Unknown"],["Audio capture",!online || !edge?"Unknown":edge.mode==="complete"?"Replay ended":edge.capture_ok == null?"Unknown":edge.capture_ok?"Receiving frames":"No recent frames"],
+      ["Edge device",online && edge ? mode : "Unknown"],["Audio capture",capture],
       ["Acoustic gate",edge?.profile || "Unknown"],["Speech screening",online && edge ? edge.semantic?(edge.asr_backend ? "Local · "+edge.asr_backend.toUpperCase() : Object.hasOwn(edge,"asr_backend") ? "Local · unavailable" : "Local opt-in"):"Off":"Unknown"],
-      ["MQTT broker",status?.broker == null?"Unknown":status.broker?"Connected":"Disconnected"],
-      ["Verification server",status?.verifier_model || status?.verifier || "Unknown"],["Verifier ASR backend",status?.verifier_backend?.toUpperCase() || "Unknown / not applicable"],["PostgreSQL",status?.database || "Unknown"],
+      ["MQTT broker",!online || status?.broker == null?"Unknown":status.broker?"Connected":"Disconnected"],
+      ["Verification server",status?.verifier_model || status?.verifier || "Unknown"],["Verifier ASR backend",status?.verifier_backend?.toUpperCase() || "Unknown / not applicable"],["PostgreSQL",online ? status?.database || "Unknown" : "Unknown"],
       ["Dashboard connection",online?"Connected":"Disconnected"]
     ].map(([k,v])=><section className="card health-card" key={k}><h2>{k}</h2><p>{v}</p></section>)}</div>
     <section className="card"><div className="card-head"><h2>Processing telemetry</h2></div><dl className="telemetry">
@@ -143,7 +149,7 @@ export function Health({status,online,mode}) {
       ["Queue depth",status?.queue_depth],["Last verification (ms)",status?.last_verify_ms],["Dropped candidates",edge?.dropped],
       ["Skipped speech windows",edge?.speech_skipped],["Capture gaps",edge?.gaps],["Verification failures",status?.failed],
       ["Missed work",status?.missed],["Speech errors",edge?.speech_errors]].map(([k,v])=><div key={k}><dt>{k}</dt><dd>{v ?? "Unknown"}</dd></div>)}</dl>
-      <p className="card-body muted">Counters are cumulative since service start and may include recovered failures.</p></section>
+      <p className="card-body muted">When disconnected, timestamps and service counters reflect the last update. Counters are cumulative since service start and may include recovered failures.</p></section>
     {status?.error && <p role="alert" className="notice">Current processing error · {status.error}</p>}
   </>;
 }
