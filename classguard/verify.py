@@ -10,7 +10,7 @@ import numpy as np
 
 from . import notes
 from .listener import RATE, Moment
-from .detection import acoustic_note
+from .detection import acoustic_note, raise_with_words
 
 LABELS = ("none", "threat", "bullying", "fight")
 DESCRIPTIONS = {
@@ -197,6 +197,7 @@ def make_verifier(mode, *, transcriber=None, model=None):
                     note["reason"] += " Local speech verification failed."
                     return _result(moment, note)
                 speech, _ = notes.assess(text, {}, moment.loudness_dbfs, [], None)
+                speech = raise_with_words(speech, text, moment.sounds)
                 if speech and (not note or notes.LEVELS.index(speech["level"]) >= notes.LEVELS.index(note["level"])):
                     return _result(moment, dict(speech, asr_ms=asr_ms), text)
             return _result(moment, dict(note, asr_ms=asr_ms) if note else None)

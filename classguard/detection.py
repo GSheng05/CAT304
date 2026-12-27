@@ -2,6 +2,8 @@
 
 Scores are uncalibrated AudioSet scores, not probabilities of danger.
 """
+import re
+
 import numpy as np
 
 from . import notes
@@ -9,6 +11,20 @@ from .listener import CONCERN, HOP, RATE, Moment
 
 BREAKAGE = ("Breaking", "Shatter")
 BREAK_THRESHOLD = 0.15
+# Sounds which may mean distress but are also common in ordinary lessons. Alone
+# they are only ever "review". Every label must already be in CONCERN.
+DISTRESS = ("Crying, sobbing", "Wail, moan", "Whimper", "Groan", "Shout", "Yell", "Bellow",
+            "Children shouting", "Slap, smack", "Bang", "Thump, thud")
+# Provisional. Equal to the default edge trigger; tune on staged recordings.
+DISTRESS_THRESHOLD = 0.2
+# Too ordinary to alert on alone, but worth a higher priority next to a distress sound.
+DISTRESS_WORDS = re.compile(
+    r"\bi need help\b(?! (?:with|on|to|in|for|finding|understanding|solving)\b)"
+    r"|(?:^|[.!?,] *)(?:please,? )?help(?: us)?(?=[.!?,]|$)"
+    r"|\b(?:stop it|please stop|go away|get away from me|get off)\b"
+    r"|\b(?:it hurts|you(?:'re| are) hurting (?:me|him|her|them)|don't hurt|do not hurt)\b"
+    r"|\bi(?:'m| am) (?:so |really )?(?:scared|hurt)\b"
+)
 
 
 def acoustic_trigger(scores, threshold):
@@ -29,7 +45,41 @@ def acoustic_note(moment):
                     summary="Possible breakage; listen before drawing conclusions.",
                     reason=f"Breakage sound score {score:.2f}; uncalibrated acoustic proxy.",
                     source="YAMNet breakage rule")
+    label, score = distress_sound(moment.sounds)
+    if score >= DISTRESS_THRESHOLD:
+        return dict(level="review", category=notes.CATEGORIES["distress"], quote="",
+                    summary=f"Possible distress sound ({label}); listen before drawing conclusions.",
+                    reason=f"{label} sound score {score:.2f}; uncalibrated acoustic proxy.",
+                    source="YAMNet distress rule")
     return None
+
+
+def distress_sound(sounds):
+    """Return the strongest (label, score) among the ambiguous distress sounds."""
+    return max(((k, sounds.get(k, 0)) for k in DISTRESS), key=lambda item: item[1])
+
+
+def raise_with_words(note, text, sounds):
+    """Raise to high when a distress sound and concerning words occur together.
+
+    note is the phrase-rule result, or None. Ordinary words never raise anything.
+    """
+    label, score = distress_sound(sounds)
+    if score < DISTRESS_THRESHOLD:
+        return note
+    if note:
+        if note["level"] == "high":
+            return note
+        return dict(note, level="high",
+                    reason=note["reason"] + f"\nRaised to high: {label} scored {score:.2f} at the same time.")
+    match = DISTRESS_WORDS.search(text.lower().replace("\u2019", "'"))
+    if not match:
+        return None
+    phrase = match.group(0).strip(" .!?,")
+    return dict(level="high", category=notes.CATEGORIES["distress"], quote="",
+                summary=f'Possible distress. {label} with the words "{phrase}".',
+                reason=f'Rule: {label} scored {score:.2f} and the phrase "{phrase}" was heard.',
+                source="YAMNet distress rule and words")
 
 
 class Utterances:
