@@ -55,12 +55,14 @@ class Screen:
         self.profile = profile
         self.ring = deque(maxlen=2 * context)
         self.window = deque(maxlen=10)
+        self.recent = deque(maxlen=2 * context)  # one score row per ring block
         self.reset()
 
     def reset(self):
         self.vad.reset()
         self.ring.clear()
         self.window.clear()
+        self.recent.clear()
         self.previous = np.zeros(HOP, dtype=np.float32)
         self.cooldown = 0
         self.trigger_in = None
@@ -85,6 +87,7 @@ class Screen:
             scores = self.yam.scores(np.concatenate((self.previous, samples)))[self.indices]
         self.previous = samples
         self.window.append((scores, speech, level))
+        self.recent.append(scores)
         self.cooldown = max(0, self.cooldown - 1)
         if self.cooldown:
             return
@@ -109,6 +112,17 @@ class Screen:
         if self.trigger_in is not None and self.window:
             return self._emit(time.perf_counter())
 
+    def named(self, peaks):
+        return {s: float(p) for s, p in zip(CONCERN, peaks) if p >= min(0.02, self.threshold)}
+
+    def sounds_near(self, count, lead=10):
+        """Peaks over the last count blocks and up to five seconds before them.
+
+        The lead is inside the pre-roll saved with an utterance, so staff can hear it.
+        """
+        rows = list(self.recent)[-(count + lead):]
+        return self.named(np.max(rows, axis=0)) if rows else {}
+
     def _emit(self, start):
         peaks = np.max([x[0] for x in self.window], axis=0)
         self.cooldown = 10
@@ -118,7 +132,7 @@ class Screen:
             context_blocks=len(self.ring),
             # Earliest detected block, not guaranteed physical event onset.
             onset_at=onset,
-            sounds={s: float(p) for s, p in zip(CONCERN, peaks) if p >= min(0.02, self.threshold)},
+            sounds=self.named(peaks),
             speech=max(x[1] for x in self.window),
             db=max(x[2] for x in self.window),
             screen_ms=1000 * (time.perf_counter() - start),
@@ -234,7 +248,7 @@ def main():
         nonlocal speech_started
         while not stop.is_set() or not speech_jobs.empty():
             try:
-                at, clip, context, offset, count = speech_jobs.get(timeout=.1)
+                at, clip, context, offset, count, sounds = speech_jobs.get(timeout=.1)
             except queue.Empty:
                 continue
             try:
@@ -243,7 +257,7 @@ def main():
                     count_failure("expired_before_inference")
                     continue
                 start = speech_started = time.perf_counter()
-                item = semantic(clip)
+                item = semantic(clip, sounds)
                 health["speech_checked"] += 1
                 if item:
                     item[0]["screen_ms"] = min(60000., (time.perf_counter() - start)*1000)
@@ -269,7 +283,8 @@ def main():
         if clip is not None:
             try:
                 context, offset, count = semantic_snapshot(screen.ring, clip)
-                speech_jobs.put_nowait((time.time(), clip, context, offset, count))
+                speech_jobs.put_nowait((time.time(), clip, context, offset, count,
+                                        screen.sounds_near(count)))
             except (queue.Full, ValueError) as exc:
                 health["speech_skipped"] += 1
                 count_failure("queue_full" if isinstance(exc, queue.Full) else "snapshot_unavailable")

@@ -62,3 +62,13 @@ The edge already sent crying, whimpering, shouting, yelling, groaning, slapping,
 Whisper transcribes and fixed rules decide the level. No language model is added. Repeated review-level distress sounds within 30 seconds make one item; high-priority notes are never merged by this rule.
 
 Limits: 0.20 is provisional and equals the default edge trigger. Of 48 acted CREMA-D voices, one angry clip was flagged and no happy, fearful or neutral clip was. No real crying, banging, laughter or classroom noise has been measured, and shouting and banging are expected to cause false alarms. The clip ends about one second after the sound first triggers, so later words are linked to it only if the sound continues. Keep the edge at `--threshold 0.2`: a lower value can trigger early on a faint sound and then wait five seconds.
+
+## Sounds and words in one alert (28 December 2026)
+
+Team testing found that crying while saying "help me" gave a phrase alert with no sound labels. The edge has two separate paths, and the speech path always sent an empty sound list. It now sends the YAMNet peaks from the words and up to five seconds before them. The message format already allowed this, so old and new versions can still talk to each other, but both devices need this version for the full result.
+
+- A sound scoring 0.10 or more is named in a phrase alert. Raising the level still needs a distress sound at 0.20.
+- Milder words ("I need help", "stop it") are now sent by the edge when a distress sound was heard with them. Before, they were caught only if they fell inside the short sound clip.
+- "Stop bullying me" (him, her, them, us) is a new review phrase.
+
+One event can still make two alerts: a quick review alert for the sound, then a high alert with the words and the sound. The first is kept so that crying without words is not delayed by Whisper.

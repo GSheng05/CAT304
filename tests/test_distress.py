@@ -6,10 +6,12 @@ from uuid import uuid4
 import numpy as np
 import pytest
 
-from classguard.detection import DISTRESS, DISTRESS_THRESHOLD, acoustic_note
+from classguard.detection import DISTRESS, DISTRESS_THRESHOLD, acoustic_note, speech_candidate
+from classguard.edge import Screen
 from classguard.listener import CONCERN, URGENT, Moment
 from classguard.verification_server import Processor
 from classguard.verify import make_verifier
+from classguard.wire import PREFIX, packet, parse
 
 
 def moment(sounds, speech=0.):
@@ -86,3 +88,46 @@ def test_repeated_distress_sounds_make_one_review_item():
     level[0] = "review"
     send(now - 2)
     assert store.add.call_count == 3
+
+
+def test_words_keep_the_sound_heard_with_them():
+    note = local("Help me", {"Crying, sobbing": .26, "Whimper": .05})
+    assert (note["level"], note["category"]) == ("high", "Call for help")
+    assert "Crying, sobbing" in note["summary"] and "0.26" in note["reason"]
+    assert note["sounds"]["Crying, sobbing"] == .26
+    # Overlapping speech weakens the sound score, so a weaker one is still named.
+    assert "Whimper" in local("Help me", {"Whimper": .12})["summary"]
+    assert "Also heard" not in local("Help me", {"Whimper": .05})["summary"]
+    assert local("Stop bullying me", {})["level"] == "review"
+    assert local("Stop bullying me", {"Crying, sobbing": .3})["level"] == "high"
+    assert local("The stop bullying campaign starts today", {}) is None
+
+
+def test_edge_sends_the_sounds_with_the_words():
+    pcm, sounds = bytes(16000 * 4), {"Crying, sobbing": .3}
+    said = lambda text: SimpleNamespace(transcribe=lambda _: text)
+    features, _ = speech_candidate(pcm, said("Help me"), sounds)
+    assert features["sounds"] == sounds
+    now = time.time()
+    h, _ = parse(PREFIX + "candidate", packet("candidate", uuid4().hex, now, pcm, **features), now)
+    assert h["sounds"] == sounds and h["path"] == "speech"
+    # Milder words are sent only when a distress sound was heard with them.
+    assert speech_candidate(pcm, said("I need help"), sounds)
+    assert speech_candidate(pcm, said("I need help"), {}) is None
+    assert speech_candidate(pcm, said("Open your books"), sounds) is None
+
+
+def test_sounds_near_covers_the_words_and_five_seconds_before():
+    vad, yam = Mock(), Mock()
+    vad.probability.return_value = .9
+    yam.labels = CONCERN
+    quiet, cry = np.zeros(len(CONCERN)), np.zeros(len(CONCERN))
+    cry[CONCERN.index("Crying, sobbing")] = .3
+    screen = Screen(vad=vad, yam=yam, profile="balanced")
+    for row in [cry] + [quiet] * 13:
+        yam.scores.return_value = row
+        screen.feed(bytes(16000))
+    assert screen.sounds_near(4) == {"Crying, sobbing": .3}  # 4 + 10 blocks reach it
+    assert screen.sounds_near(3) == {}
+    screen.feed(None)
+    assert screen.sounds_near(4) == {}
