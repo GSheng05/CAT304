@@ -17,7 +17,7 @@ TOKEN = "123456:" + "a" * 35
 
 class FakeTelegram:
     def __init__(self):
-        self.updates, self.sent, self.fail = [], [], []
+        self.updates, self.sent, self.fail, self.calls = [], [], [], []
         self.next = 1
         fake = self
 
@@ -49,8 +49,11 @@ class FakeTelegram:
                 elif fake.fail:
                     code, extra = fake.fail.pop(0)
                     answer = {"ok": False, "error_code": code, "parameters": extra}
+                elif method in ("editMessageText", "answerCallbackQuery"):
+                    fake.calls.append((method, data))
                 else:
                     fake.sent.append(data)
+                    answer["result"] = {"message_id": len(fake.sent)}
                 body = json.dumps(answer).encode()
                 self.send_response(code)
                 self.send_header("Content-Length", str(len(body)))
@@ -64,6 +67,23 @@ class FakeTelegram:
     def say(self, chat, text, kind="private"):
         self.updates.append({"update_id": self.next, "message": {"chat": {"id": chat, "type": kind}, "text": text}})
         self.next += 1
+
+    def press(self, chat, message):
+        button = message["reply_markup"]["inline_keyboard"][0][0]
+        self.updates.append({"update_id": self.next, "callback_query": {
+            "id": str(self.next), "from": {"id": chat}, "data": button["callback_data"]}})
+        self.next += 1
+        wait(lambda: any(m == "answerCallbackQuery" and d["callback_query_id"] == str(self.next - 1)
+                         for m, d in self.calls))
+        return [d["text"] for m, d in self.calls if m == "answerCallbackQuery"][-1]
+
+    def shown(self, chat):
+        """The latest text and button of this person's last updated message."""
+        edits = [d for m, d in self.calls if m == "editMessageText" and d["chat_id"] == chat]
+        if not edits:
+            return "", None
+        keys = edits[-1].get("reply_markup")
+        return edits[-1]["text"], keys and keys["inline_keyboard"][0][0]["text"]
 
     def alerts(self):
         return [m for m in self.sent if m.get("protect_content") and "voice" not in m]
@@ -227,7 +247,7 @@ def test_migration_upgrades_an_older_database_and_service_role_can_use_it(secure
     db.execute(sql)
     schema = db.execute("SELECT current_schema() AS s").fetchone()["s"]
     db.execute(f"GRANT USAGE ON SCHEMA {schema} TO cg_service; GRANT SELECT ON cg_users,cg_settings,cg_schools,cg_buildings,cg_rooms,cg_devices,cg_teacher_rooms TO cg_service;"
-               "GRANT SELECT,INSERT,DELETE ON cg_seen,cg_notes TO cg_service; GRANT UPDATE(outcome) ON cg_notes TO cg_service;"
+               "GRANT SELECT,INSERT,DELETE ON cg_seen,cg_notes TO cg_service; GRANT UPDATE(outcome,responder,responded_at) ON cg_notes TO cg_service;"
                "GRANT SELECT,INSERT ON cg_audit TO cg_service; GRANT UPDATE(min_level) ON cg_settings TO cg_service")
     secured.create_user("teacher", "a long test password", "teacher")
     service = Store(psycopg.conninfo.make_conninfo(isolated, options=f"-c search_path={schema} -c role=cg_service"),
@@ -286,7 +306,10 @@ def test_alerts_stay_inside_the_school_and_the_teachers_rooms(secured):  # noqa:
     assert told("unplaced", "room9") == {"no_school"}
     # Access removed after queueing but before sending.
     sent = []
-    bot.call = lambda method, data, wait=5: sent.append(data["chat_id"])
+    def fake_send(method, data, wait=5):
+        sent.append(data["chat_id"])
+        return {"message_id": 1}
+    bot.call = fake_send
     db.execute("DELETE FROM cg_teacher_rooms WHERE username='teacher_a'")
     db.execute("UPDATE cg_schools SET status='suspended' WHERE id=%s", (b,))
     bot.deliver(0)
@@ -386,3 +409,137 @@ def test_recordings_setting_is_per_school_and_admin_only(secured):  # noqa: F811
     bot.set_mode("room1", "text")
     bot.deliver(0)
     assert sent == [] and bot.state("room1")["last"]["state"] == "sent"
+
+
+def age(store, note, seconds):
+    store.db.execute("UPDATE cg_notes SET happened_at=happened_at-%s WHERE id=%s", (seconds, note["id"]))
+
+
+def test_responding_shows_for_everyone_and_can_be_cancelled(setup):
+    store, fake, bot = setup
+    connect(fake, bot, "teacher", 11)
+    connect(fake, bot, "second", 22)
+    note = incident(store, "a", level="high")
+    wait(lambda: len(fake.alerts()) == 2)
+    mine, theirs = sorted(fake.alerts(), key=lambda m: m["chat_id"])
+    assert mine["reply_markup"]["inline_keyboard"][0][0]["text"] == "I'm responding"
+
+    assert "Thank you" in fake.press(11, mine)
+    wait(lambda: "teacher is responding" in fake.shown(22)[0] and "You are responding" in fake.shown(11)[0])
+    assert fake.shown(22)[1] is None and fake.shown(11)[1] == "I can't go"
+    assert store.detail(note["id"])["responder"] == "teacher"
+    assert fake.press(22, theirs) == "teacher is already responding."  # an old button
+
+    cancel = {"reply_markup": {"inline_keyboard": [[{"callback_data": f"no:{note['id']}"}]]}}
+    assert fake.press(22, cancel).startswith("Nobody else") and store.detail(note["id"])["responder"] == "teacher"
+    assert fake.press(11, cancel) == "1 other staff have been told."
+    wait(lambda: len(fake.alerts()) == 3)
+    assert fake.alerts()[-1]["chat_id"] == 22 and "teacher can no longer go" in fake.alerts()[-1]["text"]
+    assert store.detail(note["id"])["responder"] is None
+    fake.press(22, fake.alerts()[-1])
+    assert store.detail(note["id"])["responder"] == "second"
+
+
+def test_principal_is_told_once_when_nobody_responds(setup):
+    store, fake, bot = setup
+    store.create_user("head", "a long test password", "principal")
+    connect(fake, bot, "teacher", 11)
+    assert not bot.state("teacher")["principal_connected"]
+    connect(fake, bot, "head", 33)
+    assert bot.state("teacher")["principal_connected"]
+    first, repeat = incident(store, "a", level="high"), incident(store, "b", level="high")
+    low = incident(store, "low")
+    wait(lambda: len(fake.alerts()) == 4)
+    bot.wake.set()
+    time.sleep(.3)
+    assert len(fake.alerts()) == 4  # not yet two minutes
+    for note in (first, repeat, low):
+        age(store, note, 130)
+    bot.wake.set()
+    wait(lambda: len(fake.alerts()) == 5)
+    bot.wake.set()
+    time.sleep(.3)
+    assert len(fake.alerts()) == 5  # one reminder for the room, to the principal only
+    assert fake.alerts()[-1]["chat_id"] == 33 and "nobody has responded" in fake.alerts()[-1]["text"]
+
+
+@pytest.mark.parametrize("answer", ["telegram", "dashboard", "review", "too late"])
+def test_no_reminder_when_handled_or_old(setup, answer):
+    store, fake, bot = setup
+    store.create_user("head", "a long test password", "principal")
+    connect(fake, bot, "head", 33)
+    connect(fake, bot, "teacher", 11)
+    note, same_event = incident(store, "a", level="high"), incident(store, "b", level="high")
+    wait(lambda: len(fake.alerts()) == 4)
+    if answer == "telegram":
+        fake.press(11, next(m for m in fake.alerts() if m["chat_id"] == 11))
+    elif answer == "dashboard":
+        store.respond(note["id"], "teacher")
+    elif answer == "review":
+        store.review(note["id"], "harmless", "teacher")
+        store.review(same_event["id"], "harmless", "teacher")
+    for n in (note, same_event):
+        age(store, n, 700 if answer == "too late" else 130)
+    bot.wake.set()
+    time.sleep(.4)
+    assert len(fake.alerts()) == 4
+
+
+def test_buttons_follow_access_rules(secured):  # noqa: F811
+    from tests.test_schools import make_school
+    password = "a long test password"
+    a, note = make_school(secured, "School A", "room1", password)
+    make_school(secured, "School B", "room2", password)
+    secured.create_user("teacher_a", password, "teacher")
+    secured.db.execute("UPDATE cg_users SET school_id=%s WHERE username='teacher_a'", (a,))
+    bot = Telegram(secured, Feed(), TOKEN, "http://127.0.0.1:1")
+    said = []
+    bot.call = lambda method, data, **kwargs: said.append(data["text"])
+    for chat, name in ((1, "room2"), (2, "teacher_a"), (3, "room1")):
+        bot.link(name, chat)
+    # Another school, a teacher without the room, a stranger, and invalid data.
+    for chat, data in ((1, f"go:{note}"), (2, f"go:{note}"), (99, f"go:{note}"), (3, "go:x"), (3, "go:999"), (3, None)):
+        bot.pressed({"id": "1", "from": {"id": chat}, "data": data})
+    assert len(said) == 6 and all("no longer available" in text for text in said)
+    assert secured.db.execute("SELECT count(*) AS n FROM cg_notes WHERE responder IS NOT NULL").fetchone()["n"] == 0
+    bot.pressed({"id": "1", "from": {"id": 3}, "data": f"go:{note}"})
+    assert secured.detail(note, a)["responder"] == "room1"
+
+
+def test_a_failed_message_update_is_tried_again(setup):
+    store, fake, bot = setup
+    connect(fake, bot, "teacher", 11)
+    note = incident(store, "a", level="high")
+    wait(lambda: last(bot) == "sent")
+    from classguard.telegram import Refused
+    real, codes = bot.call, [429]
+
+    def flaky(method, data, **kwargs):
+        if method == "editMessageText" and codes:
+            raise Refused(codes.pop(), 1)
+        return real(method, data, **kwargs)
+    bot.call = flaky
+    store.respond(note["id"], "teacher")
+    wait(lambda: "You are responding" in fake.shown(11)[0])
+    assert not codes
+
+
+def test_respond_routes_work_without_telegram(secured):  # noqa: F811
+    from fastapi.testclient import TestClient
+    password = "a long test password"
+    for name in ("teacher", "second"):
+        secured.create_user(name, password, "teacher")
+    url = f"/api/notes/{incident(secured, 'a', level='high')['id']}"
+    with TestClient(create_app(secured, Feed(), {}, ORIGIN), base_url=ORIGIN, headers={"origin": ORIGIN}) as c:
+        assert c.put(url + "/respond").status_code == 401
+        c.post("/api/login", json={"username": "teacher", "password": password})
+        assert c.put(url + "/respond").json() == {"told": 0}
+        assert c.get(url).json()["responder"] == "teacher"
+        c.post("/api/login", json={"username": "second", "password": password})
+        assert c.put(url + "/respond").status_code == 409
+        c.delete(url + "/respond")
+        assert c.get(url).json()["responder"] == "teacher"
+        c.post("/api/login", json={"username": "teacher", "password": password})
+        c.delete(url + "/respond")
+        assert c.get(url).json()["responder"] is None
+        assert c.put("/api/notes/999/respond").status_code == 404

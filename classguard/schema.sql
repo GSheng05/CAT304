@@ -146,3 +146,12 @@ ALTER TABLE cg_schools ADD COLUMN IF NOT EXISTS telegram_mode text NOT NULL DEFA
 ALTER TABLE cg_telegram_queue DROP CONSTRAINT IF EXISTS cg_telegram_queue_state_check;
 ALTER TABLE cg_telegram_queue ADD CONSTRAINT cg_telegram_queue_state_check
     CHECK (state IN ('waiting','clip','sent','failed'));
+-- Who said they are going to an incident. Used by the dashboard and Telegram.
+ALTER TABLE cg_notes ADD COLUMN IF NOT EXISTS responder text;
+ALTER TABLE cg_notes ADD COLUMN IF NOT EXISTS responded_at double precision;
+-- 'reminder' tells people that nobody is responding. message_id lets a sent message be updated.
+ALTER TABLE cg_telegram_queue ADD COLUMN IF NOT EXISTS kind text NOT NULL DEFAULT 'alert'
+    CHECK (kind IN ('alert','reminder'));
+ALTER TABLE cg_telegram_queue ADD COLUMN IF NOT EXISTS message_id bigint;
+ALTER TABLE cg_telegram_queue DROP CONSTRAINT IF EXISTS cg_telegram_queue_pkey;
+ALTER TABLE cg_telegram_queue ADD CONSTRAINT cg_telegram_queue_pkey PRIMARY KEY (note_id,username,kind);

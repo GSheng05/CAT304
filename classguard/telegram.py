@@ -18,11 +18,13 @@ from pathlib import Path
 
 import psycopg
 
-from .secure import _audit
+from .secure import AlreadyResponding, _audit, may_see_alerts, own_rooms_only
 
 API = "https://api.telegram.org"
 CODE_SECONDS = 600
 GIVE_UP = 600  # an older alert would only mislead someone who is away
+REMIND_AFTER = 120  # seconds without a response before principals are told
+SAME_EVENT = 600  # one response or reminder covers a room for this many seconds
 QUIET = 120  # after any alert, seconds without another review-level message
 ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"  # no look-alike characters, for typing on a phone
 
@@ -91,7 +93,8 @@ class Telegram:
         with store._tx() as db:
             if not db.execute("SELECT to_regclass('cg_telegram') AS t").fetchone()["t"]:
                 raise RuntimeError("Run deploy/telegram-migration.sql before enabling Telegram")
-        store.on_add = self.enqueue
+        self.changed = set()  # incidents whose sent messages need updating
+        store.on_add, store.on_respond = self.enqueue, self.responded
         self.threads = [threading.Thread(target=self._loop, args=(step,), daemon=True)
                         for step in (self.listen, self.deliver)]
 
@@ -102,7 +105,7 @@ class Telegram:
     def close(self):
         self.stopped.set()
         self.wake.set()
-        self.store.on_add = None
+        self.store.on_add = self.store.on_respond = None
         # The long poll may still be waiting. It is a daemon thread and holds no lock.
         self.threads[1].join(timeout=6)
 
@@ -166,9 +169,12 @@ class Telegram:
 
     def listen(self, offset):
         updates = self.call("getUpdates", dict(offset=offset, limit=20, timeout=25,
-                                               allowed_updates=["message"]), wait=35)
+                                               allowed_updates=["message", "callback_query"]), wait=35)
         for update in updates:
             offset = update["update_id"] + 1
+            if "callback_query" in update:
+                self.pressed(update["callback_query"])
+                continue
             message = update.get("message") or {}
             chat = message.get("chat") or {}
             if chat.get("type") == "private" and isinstance(message.get("text"), str):
@@ -192,6 +198,34 @@ class Telegram:
         self.link(username, chat)
         return (f"Connected to ClassGuard as {username}. Alerts will arrive here. "
                 "Send /stop to disconnect.")
+
+    def pressed(self, query):
+        """A button under an alert. Uses the same access checks as the dashboard."""
+        match = re.fullmatch(r"(go|no):(\d{1,18})", query.get("data") or "")
+        with self.store._tx() as db:
+            actor = db.execute("""SELECT u.username,u.role,u.school_id,u.status,s.status AS school_status
+                FROM cg_telegram t JOIN cg_users u USING(username) LEFT JOIN cg_schools s ON s.id=u.school_id
+                WHERE t.chat_id=%s""", (query["from"]["id"],)).fetchone()
+        text, loud = "This alert is no longer available to you.", True
+        if match and actor and may_see_alerts(actor):
+            going, note_id = match[1] == "go", int(match[2])
+            try:
+                told = self.store.respond(note_id, actor["username"], going, actor["school_id"], own_rooms_only(actor))
+                if going:
+                    text, loud = "Thank you. Other staff can see that you are responding.", False
+                else:
+                    text = (f"{told} other staff have been told." if told else
+                            "Nobody else is connected to Telegram. Please tell a colleague now.")
+                self.feed.publish({"type": "refresh"})
+            except KeyError:
+                pass
+            except AlreadyResponding as exc:
+                text, loud = f"{exc} is already responding.", False
+                self.refresh_messages(note_id)
+        try:
+            self.call("answerCallbackQuery", dict(callback_query_id=query["id"], text=text, show_alert=loud))
+        except (Refused, OSError):
+            pass  # the answer itself is already saved
 
     def link(self, username, chat):
         with self.store._tx() as db:
@@ -228,9 +262,14 @@ class Telegram:
             mode = db.execute(self.MODE, (username,)).fetchone()["mode"]
             connected = db.execute("SELECT 1 FROM cg_telegram WHERE username=%s", (username,)).fetchone()
             last = db.execute("""SELECT note_id,state,extract(epoch FROM created_at)::double precision AS at
-                FROM cg_telegram_queue WHERE username=%s ORDER BY created_at DESC LIMIT 1""", (username,)).fetchone()
+                FROM cg_telegram_queue WHERE username=%s AND kind='alert'
+                ORDER BY created_at DESC LIMIT 1""", (username,)).fetchone()
+            principal = db.execute("""SELECT 1 FROM cg_telegram t JOIN cg_users u USING(username)
+                WHERE u.role IN ('principal','admin') AND u.status='active' AND u.school_id IS NOT DISTINCT FROM
+                (SELECT school_id FROM cg_users WHERE username=%s) LIMIT 1""", (username,)).fetchone()
         return {"available": True, "bot": self.username, "error": next(iter(list(self.errors.values())), None),
-                "connected": bool(connected), "last": last, "mode": mode}
+                "connected": bool(connected), "last": last, "mode": mode,
+                "principal_connected": bool(principal)}
 
     def test(self, username):
         """Send a test message. Returns False when the account is not connected."""
@@ -262,17 +301,87 @@ class Telegram:
             return
         self.wake.set()
 
-    def due(self, state):
-        with self.store._tx() as db:
-            return db.execute(f"""SELECT q.note_id,q.username,t.chat_id,q.body FROM cg_telegram_queue q
-                JOIN cg_telegram t USING(username) JOIN cg_users u USING(username)
-                JOIN cg_notes n ON n.id=q.note_id
-                WHERE q.state=%s AND {ALLOWED} ORDER BY q.created_at LIMIT 50""", (state,)).fetchall()
+    @staticmethod
+    def describe(db, note_id):
+        row = db.execute("""SELECT n.category,n.level,n.happened_at,n.device,b.name || ', ' || r.name AS place
+            FROM cg_notes n LEFT JOIN cg_rooms r ON r.id=n.room_id LEFT JOIN cg_buildings b ON b.id=r.building_id
+            WHERE n.id=%s""", (note_id,)).fetchone()
+        return "\n".join(alert_text(row, row["happened_at"], row["device"], row["place"]).split("\n")[1:3])
 
-    def mark(self, row, state):
+    def responded(self, note_id, actor, going):
+        """After someone presses a button here or on the dashboard."""
+        told = 0
+        if not going:
+            with self.store._tx() as db:
+                name = db.execute("SELECT coalesce(nullif(full_name,''),username) AS name FROM cg_users WHERE username=%s",
+                                  (actor,)).fetchone()["name"]
+                body = (f"⏰ ClassGuard: help needed\n{self.describe(db, note_id)}\n\n"
+                        f"{name} can no longer go, and nobody else is responding.")
+                told = db.execute(f"""INSERT INTO cg_telegram_queue(note_id,username,kind,body)
+                    SELECT n.id,u.username,'reminder',%s FROM cg_telegram t JOIN cg_users u USING(username)
+                    JOIN cg_notes n ON n.id=%s WHERE {ALLOWED} AND u.username <> %s
+                    ON CONFLICT (note_id,username,kind) DO UPDATE
+                    SET body=EXCLUDED.body,state='waiting',created_at=now(),message_id=NULL""",
+                                  (body, note_id, actor)).rowcount
+        self.refresh_messages(note_id)
+        return told
+
+    def refresh_messages(self, note_id):
+        with self.lock:
+            self.changed.add(note_id)
+        self.wake.set()
+
+    def remind(self):
+        """Tell principals about a high priority alert that nobody has answered."""
         with self.store._tx() as db:
-            db.execute("UPDATE cg_telegram_queue SET state=%s WHERE note_id=%s AND username=%s",
-                       (state, row["note_id"], row["username"]))
+            rows = db.execute(f"""SELECT DISTINCT ON (u.username,n.device) n.id,u.username
+                FROM cg_notes n CROSS JOIN cg_telegram t JOIN cg_users u USING(username)
+                WHERE n.level='high' AND n.outcome IS NULL AND n.expires_at > now()
+                AND n.happened_at BETWEEN extract(epoch FROM now())-%s AND extract(epoch FROM now())-%s
+                AND u.role IN ('principal','admin') AND {ALLOWED}
+                AND NOT EXISTS (SELECT 1 FROM cg_notes o WHERE o.device=n.device AND o.responder IS NOT NULL
+                    AND abs(o.happened_at-n.happened_at) < %s)
+                AND NOT EXISTS (SELECT 1 FROM cg_telegram_queue q JOIN cg_notes o ON o.id=q.note_id
+                    WHERE q.username=u.username AND q.kind='reminder' AND o.device=n.device
+                    AND q.created_at > now() - %s * interval '1 second')
+                ORDER BY u.username,n.device,n.happened_at DESC""",
+                              (GIVE_UP, REMIND_AFTER, SAME_EVENT, SAME_EVENT)).fetchall()
+            for row in rows:
+                body = (f"⏰ ClassGuard: nobody has responded\n{self.describe(db, row['id'])}\n\n"
+                        f"No one has said they are going after {REMIND_AFTER // 60} minutes. Please check the room.")
+                db.execute("""INSERT INTO cg_telegram_queue(note_id,username,kind,body)
+                              VALUES (%s,%s,'reminder',%s) ON CONFLICT DO NOTHING""", (row["id"], row["username"], body))
+
+    def queued(self, where, *values):
+        with self.store._tx() as db:
+            return db.execute(f"""SELECT q.note_id,q.username,q.kind,q.message_id,t.chat_id,q.body,
+                n.responder,n.responded_at,coalesce(nullif(p.full_name,''),n.responder) AS responder_name
+                FROM cg_telegram_queue q
+                JOIN cg_telegram t USING(username) JOIN cg_users u USING(username)
+                JOIN cg_notes n ON n.id=q.note_id LEFT JOIN cg_users p ON p.username=n.responder
+                WHERE {where} AND {ALLOWED} ORDER BY q.created_at LIMIT 50""", values).fetchall()
+
+    @staticmethod
+    def render(row):
+        text, button = row["body"], None
+        if row["responder"] is None:
+            button = ("I'm responding", "go")
+        elif row["responder"] == row["username"]:
+            text, button = text + "\n\n✅ You are responding.", ("I can't go", "no")
+        else:
+            clock = time.strftime("%I:%M %p", time.localtime(row["responded_at"])).lstrip("0")
+            text += f"\n\n✅ {row['responder_name']} is responding ({clock})."
+        message = dict(chat_id=row["chat_id"], text=text)
+        if button:
+            message["reply_markup"] = {"inline_keyboard": [[
+                {"text": button[0], "callback_data": f"{button[1]}:{row['note_id']}"}]]}
+        return message
+
+    def mark(self, row, state, message_id=None):
+        with self.store._tx() as db:
+            db.execute("""UPDATE cg_telegram_queue SET state=%s,message_id=coalesce(%s,message_id)
+                          WHERE note_id=%s AND username=%s AND kind=%s""",
+                       (state, message_id, row["note_id"], row["username"], row["kind"]))
 
     def recordings_on(self, username):
         with self.store._tx() as db:
@@ -286,24 +395,50 @@ class Telegram:
             db.execute("""UPDATE cg_telegram_queue SET state=CASE state WHEN 'clip' THEN 'sent' ELSE 'failed' END
                           WHERE state IN ('waiting','clip')
                           AND created_at < now() - %s * interval '1 second'""", (GIVE_UP,))
-        for row in self.due("waiting"):
-            state = "clip" if self.recordings_on(row["username"]) else "sent"
+        self.remind()
+        for row in self.queued("q.state='waiting'"):
+            if row["kind"] == "reminder" and row["responder"]:  # someone answered in the meantime
+                with self.store._tx() as db:
+                    db.execute("DELETE FROM cg_telegram_queue WHERE note_id=%s AND username=%s AND kind='reminder'",
+                               (row["note_id"], row["username"]))
+                continue
+            state = "clip" if row["kind"] == "alert" and self.recordings_on(row["username"]) else "sent"
+            message_id = None
             try:
-                self.call("sendMessage", dict(
-                    chat_id=row["chat_id"], text=row["body"], protect_content=True))
+                message_id = self.call("sendMessage", dict(self.render(row), protect_content=True))["message_id"]
             except Refused as exc:
                 if exc.code not in (400, 403):
                     raise  # busy or a server fault: keep it waiting and try again
                 state = "failed"
                 if exc.code == 403:  # they blocked the bot
                     self.unlink(chat=row["chat_id"])
-            self.mark(row, state)
+            self.mark(row, state, message_id)
+        self.update_messages()
         # Recordings go second, so converting or uploading one never delays an alert.
         # One at a time: a new alert is picked up before the next recording.
-        for row in self.due("clip")[:1]:
+        for row in self.queued("q.state='clip'")[:1]:
             self.send_clip(row)
             self.wake.set()
         return 0
+
+    def update_messages(self):
+        """Show on everyone's message who is responding."""
+        while True:
+            with self.lock:
+                if not self.changed:
+                    return
+                note_id = self.changed.pop()
+            try:
+                for row in self.queued("q.note_id=%s AND q.message_id IS NOT NULL", note_id):
+                    try:
+                        self.call("editMessageText", dict(self.render(row), message_id=row["message_id"]))
+                    except Refused as exc:
+                        if exc.code not in (400, 403):  # 400 also means that nothing changed
+                            raise
+            except Exception:
+                with self.lock:
+                    self.changed.add(note_id)  # try again after the pause
+                raise
 
     def send_clip(self, row):
         if self.recordings_on(row["username"]):  # it may have been turned off since

@@ -55,7 +55,7 @@ function Workspace({user, logout}) {
           <button onClick={() => setNotifications(true)}>View notifications</button></div>}
         {feed.failed && <p role="alert" className="notice">Dashboard data is stale. Reconnecting…</p>}
         {page==="overview" && <Overview version={feed.version} navigate={navigate} mode={mode}/>}
-        {page==="incidents" && <Incidents key={initialFilter} initialFilter={initialFilter} version={feed.version} selected={selected} select={setSelected} admin={admin}/>}
+        {page==="incidents" && <Incidents key={initialFilter} initialFilter={initialFilter} version={feed.version} selected={selected} select={setSelected} admin={admin} username={user.username}/>}
         {page==="analytics" && <Analytics version={feed.version}/>}
         {page==="health" && <Health status={feed.status} online={feed.online && !feed.failed} mode={mode}/>}
         {page==="phone" && <PhoneAlerts version={feed.version} admin={admin}/>}
