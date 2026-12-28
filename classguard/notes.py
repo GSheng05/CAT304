@@ -22,7 +22,7 @@ PHRASES = (
     (r"(?<!you )(?<!you please )\bhelp me\b(?! (?:with|to|on|understand|find|do|check|solve|finish|out with)\b)", "call_for_help", "high"),
     (r"\b(someone help|somebody help|call (an |the )?(ambulance|police)|tolong)\b|救命", "call_for_help", "high"),
     (r"\bi(?:'ll| will|'m going to| am going to|'m gonna) (kill|hurt|beat|stab|punch|hit) (you|him|her|them)\b", "threat", "high"),
-    (r"\b(stop hitting|stop hurting|don't touch me|do not touch me|leave me alone|let go of me|get off me|jangan pukul)\b|别打我|放开我", "bullying", "review"),
+    (r"\b(stop hitting|stop hurting|stop bullying (?:me|him|her|them|us)|don't touch me|do not touch me|leave me alone|let go of me|get off me|jangan pukul)\b|别打我|放开我", "bullying", "review"),
     (r"\b(can't breathe|cannot breathe|is bleeding|passed out|fainted)\b", "medical", "high"),
 )
 SOUND_CATEGORY = {"Screaming": "distress"}

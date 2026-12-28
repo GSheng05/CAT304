@@ -1,6 +1,8 @@
 // Authentication stays in the server's same-origin HttpOnly session cookie.
 export async function api(path, method = "GET", body) {
   const response = await fetch("/api/" + path, {
+    // A stalled monitor read must release the feed's single-flight lock.
+    ...(/^monitor(?:[?]|$)/.test(path) && AbortSignal.timeout && { signal: AbortSignal.timeout(10000) }),
     method, cache: "no-store",
     ...(body && { headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }),
   });

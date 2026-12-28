@@ -2,6 +2,8 @@
 
 Scores are uncalibrated AudioSet scores, not probabilities of danger.
 """
+import re
+
 import numpy as np
 
 from . import notes
@@ -9,6 +11,22 @@ from .listener import CONCERN, HOP, RATE, Moment
 
 BREAKAGE = ("Breaking", "Shatter")
 BREAK_THRESHOLD = 0.15
+# Sounds which may mean distress but are also common in ordinary lessons. Alone
+# they are only ever "review". Every label must already be in CONCERN.
+DISTRESS = ("Crying, sobbing", "Wail, moan", "Whimper", "Groan", "Shout", "Yell", "Bellow",
+            "Children shouting", "Slap, smack", "Bang", "Thump, thud")
+# Provisional. Equal to the default edge trigger; tune on staged recordings.
+DISTRESS_THRESHOLD = 0.2
+# A sound this strong is named next to words that already raised an alert.
+HEARD_WITH_WORDS = 0.1
+# Too ordinary to alert on alone, but worth a higher priority next to a distress sound.
+DISTRESS_WORDS = re.compile(
+    r"\bi need help\b(?! (?:with|on|to|in|for|finding|understanding|solving)\b)"
+    r"|(?:^|[.!?,] *)(?:please,? )?help(?: us)?(?=[.!?,]|$)"
+    r"|\b(?:stop it|please stop|go away|get away from me|get off)\b"
+    r"|\b(?:it hurts|you(?:'re| are) hurting (?:me|him|her|them)|don't hurt|do not hurt)\b"
+    r"|\bi(?:'m| am) (?:so |really )?(?:scared|hurt)\b"
+)
 
 
 def acoustic_trigger(scores, threshold):
@@ -29,7 +47,52 @@ def acoustic_note(moment):
                     summary="Possible breakage; listen before drawing conclusions.",
                     reason=f"Breakage sound score {score:.2f}; uncalibrated acoustic proxy.",
                     source="YAMNet breakage rule")
+    label, score = distress_sound(moment.sounds)
+    if score >= DISTRESS_THRESHOLD:
+        return dict(level="review", category=notes.CATEGORIES["distress"], quote="",
+                    summary=f"Possible distress sound ({label}); listen before drawing conclusions.",
+                    reason=f"{label} sound score {score:.2f}; uncalibrated acoustic proxy.",
+                    source="YAMNet distress rule")
     return None
+
+
+def distress_sound(sounds):
+    """Return the strongest (label, score) among the ambiguous distress sounds."""
+    return max(((k, sounds.get(k, 0)) for k in DISTRESS), key=lambda item: item[1])
+
+
+def name_sound(note, sounds):
+    """Say in a phrase alert which concerning sound was heard with the words."""
+    label, score = max(sounds.items(), key=lambda item: item[1], default=("", 0))
+    if score < HEARD_WITH_WORDS:
+        return note
+    return dict(note, summary=f"{note['summary']} Also heard: {label}.",
+                reason=note["reason"] + f"\nSound: {label} scored {score:.2f} near the words.")
+
+
+def raise_with_words(note, text, sounds):
+    """Raise to high when a distress sound and concerning words occur together.
+
+    note is the phrase-rule result, or None. Ordinary words never raise anything.
+    """
+    if note:
+        note = name_sound(note, sounds)
+    label, score = distress_sound(sounds)
+    if score < DISTRESS_THRESHOLD:
+        return note
+    if note:
+        if note["level"] == "high":
+            return note
+        return dict(note, level="high",
+                    reason=note["reason"] + f"\nRaised to high: {label} scored {score:.2f} at the same time.")
+    match = DISTRESS_WORDS.search(text.lower().replace("\u2019", "'"))
+    if not match:
+        return None
+    phrase = match.group(0).strip(" .!?,")
+    return dict(level="high", category=notes.CATEGORIES["distress"], quote="",
+                summary=f'Possible distress. {label} with the words "{phrase}".',
+                reason=f'Rule: {label} scored {score:.2f} and the phrase "{phrase}" was heard.',
+                source="YAMNet distress rule and words")
 
 
 class Utterances:
@@ -69,17 +132,21 @@ class Utterances:
         return clip
 
 
-def speech_candidate(pcm, transcriber):
+def speech_candidate(pcm, transcriber, sounds=None):
     """Return a speech candidate only for a local phrase match; discard text.
+
+    sounds are the YAMNet peaks around the words. They travel with the candidate,
+    and let milder words count when a distress sound was heard with them.
 
     For authorised opt-in operation, ordinary speech is processed on edge RAM,
     never transmitted simply because it is speech. The server rechecks audio.
     """
     audio = np.frombuffer(pcm, "<i2").astype(np.float32) / 32768
     text = transcriber.transcribe(audio)
-    if notes.check_rules(text, {}):
+    sounds = sounds or {}
+    if notes.check_rules(text, {}) or raise_with_words(None, text, sounds):
         from .listener import dbfs
-        return dict(context_blocks=len(pcm) // (2 * HOP), sounds={}, speech=1.,
+        return dict(context_blocks=len(pcm) // (2 * HOP), sounds=sounds, speech=1.,
                     db=float(dbfs(audio)), screen_ms=0., path="speech"), pcm
     return None
 
@@ -103,9 +170,11 @@ def semantic_snapshot(ring, clip):
 
 
 def speech_factory(model, threads, device="cpu"):
-    from functools import partial
     from .transcriber import Transcriber
     transcriber = Transcriber(model, threads=threads, device=device)
-    run = partial(speech_candidate, transcriber=transcriber)
+
+    def run(pcm, sounds=None):
+        return speech_candidate(pcm, transcriber, sounds)
+
     run.backend = transcriber.backend
     return run
