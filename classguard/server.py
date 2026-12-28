@@ -55,6 +55,9 @@ def create_app(store, feed, status, dist=DIST):
         response = await call_next(request)
         if request.url.path.startswith("/api/"):
             response.headers["Cache-Control"] = "no-store"
+        # Identify only the loopback simulation without minting a staff identity.
+        if request.url.path == "/api/me" and response.status_code == 404:
+            response.headers["X-ClassGuard-Mode"] = "laptop"
         return response
 
     def found(action, *args):

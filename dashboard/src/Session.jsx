@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import Laptop from "./Laptop";
+import { accessMessage } from "./access";
 import { Shield } from "lucide-react";
 import { api } from "./api";
 
@@ -48,11 +50,11 @@ export default function Session({ children }) {
     const channel = "BroadcastChannel" in window ? new BroadcastChannel("classguard-session") : null;
     if (channel) channel.onmessage = () => location.reload();
     api("me").then(account => {
-      if (active) setUser(account);
+      if (active) setUser(account || {});
     }).catch(e => {
       if (!active) return;
-      if (e.status === 404 && ["localhost", "127.0.0.1"].includes(location.hostname)) {
-        setUser({ role: "legacy" });
+      if (e.laptop) {
+        setState("laptop");
       } else setState(e.status === 401 ? "login" : "offline");
     });
     return () => {
@@ -84,6 +86,15 @@ export default function Session({ children }) {
     setState("login");
   }
 
+  if (state === "laptop") return <Laptop />;
+  const restriction = user && accessMessage(user);
+  if (restriction) return <main className="auth"><section className="panel">
+    <Brand />
+    <div role="status"><h1>{restriction}</h1>
+      <p>Classroom data is unavailable for this session. Check with your administrator before signing in again.</p>
+    </div>
+    <button className="primary" onClick={logout}>Sign out</button>
+  </section></main>;
   if (user) return children(user, logout);
   return <main className="auth"><section className="panel">
     <Brand />
@@ -93,7 +104,7 @@ export default function Session({ children }) {
     {state === "retry" && <><p role="alert">Sign out could not be confirmed. Your session may still be active.</p>
       <button className="primary" onClick={logout}>Retry sign out</button></>}
     {["expired", "login"].includes(state) && <Login expired={state === "expired"} onSuccess={account => {
-      setUser(account);
+      setUser(account || {});
       notifyTabs();
     }} />}
   </section></main>;
