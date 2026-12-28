@@ -1,0 +1,74 @@
+# Product architecture and data boundaries
+
+Read [engineering architecture](../../ARCHITECTURE.md), [security](../SECURITY.md), [hardware](../../HARDWARE-HANDOFF.md) and [engineering decisions](../../DECISIONS.md) alongside this delta. Baseline is recorded in [progress](PROGRESS.md).
+
+## Existing system · DET-01, SEC-01, DAT-01, REL-01
+
+```mermaid
+flowchart TD
+  A[Mic or approved WAV] --> B[Jetson edge: volatile PCM ring]
+  B --> C[Acoustic gate]
+  B --> D[Optional speech gate]
+  C --> E[Private mTLS MQTT]
+  D --> E
+  E <--> F[Laptop verifier and policy]
+  F --> G[(Local PostgreSQL)]
+  G <--> H[FastAPI and WebSocket]
+  H <--> I[Authenticated staff browser]
+  F --> J[Evidence request via broker]
+  J --> B
+```
+
+The diagram shows logical flows. All network traffic between edge and verifier uses the paired broker. A matching request releases the frozen context via the broker. Candidate rejection or expiry releases pending memory. The broker terminates TLS and must be trusted. Maintain the 30–60 second ring, bounded queues, loss counters, worker deadlines, reconnect and event deduplication. Protect against swap and dumps. No routine classroom audio upload or persistent transcript stream.
+
+Silero ONNX CPU and YAMNet LiteRT CPU screen 16 kHz mono PCM16. Optional local Whisper screens bounded speech. The laptop rechecks candidates with Whisper Small and rules in operational local mode. Keep CPU default and existing auto/cuda safeguards. Distress ≥0.20 can trigger review, while nearby sound ≥0.10 may be shown with a phrase. These uncalibrated scores serve different purposes. Preserve stronger rules and the possibility of a later high alert following an early review. Evaluate correlation before introducing merge logic. Never collapse separate rooms or suppress escalation.
+
+## Physical schema today
+
+| Entity | Relationships and constraints |
+|---|---|
+| cg_users | username PK, salt/hash and role restricted to teacher/admin |
+| cg_sessions | digest PK, user FK with cascading deletion, expiry |
+| cg_settings | singleton retention, level and key check |
+| cg_seen | event ID PK retained separately for replay suppression |
+| cg_notes | identity PK, unique seen event FK, time, device, expiry, level, category, outcome, reviewer, review time, revision, separately sealed details and WAV |
+| cg_audit | identity PK, time, username, action and optional numeric note reference retained after deletion, mutation trigger |
+
+See [schema](../../classguard/schema.sql) and [store](../../classguard/secure.py). Metadata remains queryable. AES-256-GCM binds ciphertext to record and payload purpose using an externally held key. Logical expiry does not establish erasure of backups. Restrict runtime grants, run owner migrations separately and verify the key marker before service. Keep existing dashboard migration and category backfill instructions.
+
+## Proposed evolution · ORG-01, API-01
+
+Candidate model for review only. School → Building → Classroom → Sensor is mandatory. Floor is an optional grouping within a building. Campus denotes the school explorer. Propose time-bounded device assignments. A staff identity has explicit memberships with role, scope, validity and revocation. Bind each incident to its trusted source and scope at event time. Reassignment must not retroactively expose past evidence. Scope policy, audit, monitors, analytics, notifications, subscriptions, caches and background work together. Preserve historical review authorship. Choose tenancy and identity keys before DDL.
+
+The current literal room1 in wire.py, verification_server.py and broker ACLs, one paired certificate identity per side, singleton settings and process-wide status cannot establish multi-school isolation. Plan trusted certificate-to-device binding, least-privilege topics, per-source health and scope-aware replay keys together. Reject unmapped sources. Document how the edge and laptop handle mixed versions. No public site should proxy private evidence or broker traffic.
+
+Before migration inventory rows and grants, obtain a protected backup, stage additive schema changes, backfill only verified mappings, quarantine ambiguous records, reconcile counts and decryption, test isolation and restore, then cut over with a documented rollback. Avoid changing existing ciphertext bindings without an explicit key migration. No tenancy scheme, infrastructure service or schema change is approved here.
+
+## Target logical ERD · proposed implementation of mandatory relationships
+
+```mermaid
+erDiagram
+  SCHOOL ||--o{ BUILDING : contains
+  BUILDING ||--o{ CLASSROOM : contains
+  SCHOOL ||--o{ MEMBERSHIP : scopes
+  USER ||--o{ MEMBERSHIP : holds
+  USER ||--o{ SESSION : starts
+  SCHOOL ||--o{ INVITATION : issues
+  MEMBERSHIP ||--o{ STAFF_ASSIGNMENT : receives
+  CLASSROOM ||--o{ STAFF_ASSIGNMENT : authorises
+  CLASSROOM ||--o{ SENSOR_REQUEST : requests
+  SENSOR_REQUEST ||--o{ REQUEST_EVENT : records
+  SENSOR_REQUEST ||--o| INSTALLATION : fulfils
+  SENSOR ||--o{ INSTALLATION : binds
+  CLASSROOM ||--o{ INSTALLATION : hosts
+  SENSOR ||--o{ HEALTH_SAMPLE : reports
+  INSTALLATION ||--o{ INCIDENT : locates
+  INCIDENT ||--o{ CASE_EVENT : tracks
+  INCIDENT ||--o| EVIDENCE : protects
+  USER ||--o{ NOTIFICATION : receives
+```
+
+- School application links pending school and principal. Keep decision, actor, timestamp and reason. Membership and school states are independent. Invitation holds school, inviter, intended recipient, token hash, expiry and redemption time. Consume once transactionally. Rate-limit issue and acceptance. Enforce password hashing and authenticated changes.
+- Validate parentage server-side with tenant-consistent keys. Unique device identity and one active installation per device. Record installation time, operator, location, verified device identity and request. Separate inventory/maintenance from observed connectivity. Record fresh/unknown explicitly. Never infer availability from assignment.
+- Preserve candidate and verification timestamps separately from staff actions. Rejected audio remains volatile. Give accepted cases a revision, assignee and status. Timeline links actor, action, time, reason, outcome and protected notes. Keep private content out of general audit and logs. Protect sensitive note text and define its deletion policy before writing it.
+- Scope audit and policy records explicitly. Notification uniqueness per recipient, event and type. Store read state separately. Enforce authorisation on opening a target after reassignment. Reports and exports use the same permitted population as lists. Minimise export contents and protect temporary files. External delivery stays disabled unless configured and tested.

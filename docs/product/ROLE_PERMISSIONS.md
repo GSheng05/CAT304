@@ -1,0 +1,46 @@
+# Role and permission contract
+
+Current [schema](../../classguard/schema.sql) supports teacher and admin. Both use the same single-room scope for monitoring, incidents, history, audio, review and analytics. Admin alone accesses global audit/settings and deletion. Provisioning is by terminal. There is no safe implicit mapping from admin to Operator or Principal.
+
+## Target authorisation matrix · SEC-01, ORG-01
+
+Apply on the server and reflect in UI. A = active account for self, O = authorised platform operations with minimal metadata, S = own school only, C = current authorised classrooms only, R = own requests, T = valid token only, G = separate explicit restricted grant and audit required, ? = unresolved and denied until approved, — = deny. Public includes users without a session. Public information and sign-in remain reachable to all. A separate grant never expands the actor’s school/class scope except a specific authorised Operator exception. This matrix defines the future minimum. No existing API starts accepting new roles in Phase 0.
+
+| Action | Public | Operator | Principal | Teacher |
+|---|---|---|---|---|
+| Public information, contact, sign-in | Yes | Yes | Yes | Yes |
+| Register pending school + principal | Yes | — | — | — |
+| Check application status / principal activation | T | O status only | A status | — |
+| Accept teacher invitation | T | — | — | — |
+| First Operator bootstrap | — | — | — | — |
+| Profile edit, password change, sign out | — | A | A | A |
+| List/manage registered schools, approve/reject applications | — | O | — | — |
+| Edit school information and settings | — | — | S | — |
+| View campus hierarchy | — | O installation only | S | C |
+| Create/edit buildings and classrooms | — | — | S | — |
+| Invite, manage, activate/deactivate teachers | — | — | S | — |
+| Assign staff to classrooms | — | — | S | — |
+| Submit sensor request | — | — | — | C |
+| Read requests, decisions and history | — | O approved deployments | S | R within C |
+| Approve or reject sensor requests | — | — | S | — |
+| Inventory, register, install, assign sensors | — | O | — | — |
+| Read sensor status | — | O | S | C |
+| Platform diagnostics and operational statistics | — | O | — | — |
+| Incident list, detail, location, timeline and alerts | — | G | S | C |
+| Sensitive audio, quotes, transcripts, waveform | — | G | S + G | C + G |
+| Acknowledge and review, classify false positive | — | — | S | C |
+| Add notes, resolve | — | — | S | C + G |
+| Assign, escalate to authorised staff | — | — | S | ? |
+| Dismiss, reopen, permanently delete | — | — | ? | ? |
+| Incident analytics, export and school reports | — | — | S | — |
+| Platform audit / school audit | — | O platform | S school | — |
+| Notification history and read/unread | — | A within O | A within S | A within C or R |
+| Change retention and detection thresholds | — | ? | ? | — |
+| Provision new Operator after bootstrap / suspend school | — | ? | — | — |
+| Broker and evidence keys, raw device publishing | — | — | — | — |
+
+First Operator is provisioned only through a controlled terminal command with audited attribution. Never offer a public role picker. Keep existing admin-only destructive and policy operations restricted until migration authority is approved. School administration alone does not imply key custody.
+
+**Decision order.** Validate origin/session, current account and school state, active role, resource ancestry and assignment, permitted action, evidence grant and expiry, then revision. Recheck on linked resources, aggregates, exports, notification targets and WebSocket delivery. Revoke stale sessions and clear cached content on deactivation or loss of scope. Pending, rejected, suspended and deactivated identities receive only appropriate status/help and sign-out, never protected data. Return non-disclosing errors. Restrict eligibility checks to verified applicants. Unknown roles deny by default.
+
+Operator sensitive access requires separately approved purpose, named individual, school/incident, permitted fields, expiry, revocation and audit of grant/use. Do not log content. Approval authority and credential delivery remain [open](DECISIONS.md). Service principals have no staff permissions. Edge publishes only its own approved candidate, evidence and heartbeat, server alone requests and completes them.

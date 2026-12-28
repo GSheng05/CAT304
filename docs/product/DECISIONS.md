@@ -1,0 +1,34 @@
+# Product decision record
+
+28 December 2026 · supersession is scoped. Preserve the [engineering record](../../DECISIONS.md). “Mandated” refers to the user’s product brief P, premium brief U and Phase 0 instructions. No preview, future schema or new runtime permission has been approved by this record.
+
+| ID | Status and authority | Decision and consequence |
+|---|---|---|
+| D01 | Mandated · Phase 0 | Upstream GSheng05/CAT304, only selina writable. Main was eight commits ahead with selina as ancestor. Fast-forward preserves all commits with no merge edits. Never write main or force-push. |
+| D02 | Mandated · Phase 0 over P17/P20 | Use phases 0–7 and stop after consolidation. Insert preview phase before implementation. Existing historical phase names stay intact. |
+| D03 | Mandated · U1–9 over P3 | Two-level horizontal top navigation replaces the persistent global sidebar. Allow local panels and focused split panes. Forest green on white/off-white with role-specific workflows. Exact typography/tokens await design review. |
+| D04 | Mandated · U8 and Phase 0 | Require six desktop and six mobile previews and explicit design approval. Sensor Deployment is included within portal designs. No frontend rewrite authorised. |
+| D05 | Mandated · P2, P5, P14 | Multi-tenant server enforcement. Only Operator, Principal and Teacher as target primary roles. No automatic promotion of legacy admin. Bootstrap Operator from terminal. Explicit, restricted and audited Operator evidence access. |
+| D06 | Mandated · P2 | Person 2 account routes in classguard/accounts.py, registered inside create_app before app.mount(). Preserve other owners’ changes and agree contracts first. |
+| D07 | Mandated · P2, P10–14 | Preserve Jetson edge, private MQTT, independent local Whisper verification, PostgreSQL, external keys and staff judgement. No unsolicited model rewrite or student surveillance. |
+| D08 | Mandated · P10, U5 | School → Building → Classroom → Sensor. Use floor as a navigable grouping where supplied. Use a room grid without real plan data. No invented campus maps. |
+| D09 | Mandated · P12–16 | Real backend data in normal operation. Separate labelled demos. In-app notifications first. External delivery and PDF conditional. Do not claim safety, compliance or field performance without evidence. |
+
+## Open decisions
+
+Until resolved, keep new privileges denied, unsupported operations unavailable and existing single-room deployment unchanged.
+
+| ID | Decide with | Required before |
+|---|---|---|
+| Q01 | Persons 1–3 confirm path/contract owners, secure.py registration reviewer, schema migration and release sequence. No inferred name mapping. | Shared edits in Phase 2 |
+| Q02 | Product/design reviewer confirms layout variants, type, focus/contrast, mobile navigation, floor metadata and approved public copy/contact. | UX-02 |
+| Q03 | Account and database owners decide identity uniqueness, tenancy strategy, admin migration, activation proof, invite channel/expiry, recovery, rate limits, subsequent Operator governance and school suspension. | ORG-01, ACC-01 |
+| Q04 | School and privacy owners define evidence grants, Operator exception approval, reviewer notes, dismissal/reopening, teacher escalation, export fields, deletion rights, policy owners, backup/audit retention. | Protected workflows |
+| Q05 | Device and backend owners agree certificate/device binding, reassignment, offline thresholds, maintenance rules, broker compatibility and fleet health roll-up. | SNS-01, TEL-01 |
+| Q06 | Incident owners decide legacy outcome mapping, escalation semantics and linking early review with later high alerts. Preserve both until reviewed. | CASE-01 |
+| Q07 | Analytics owners agree school timezone, coverage and availability denominators, clock origins, small samples, PDF feasibility, external notifications and performance budgets. | Reporting and release |
+| Q08 | Deployment owners approve public/private hosting separation, access boundaries, operational load targets, integration evidence, consent and field fallback. | Public launch or physical pilot |
+
+## Design approval gate
+
+Status **closed to implementation**. Reviewer, date, decision, 12 artifact links with revision, outstanding changes and affected requirement IDs are unrecorded. Add an explicit approval or rejection here with evidence. Later changes require an appended supersession record with source, rationale, impact, owner and effective revision.
