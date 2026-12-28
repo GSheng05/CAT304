@@ -103,3 +103,17 @@ Linux regression at this baseline passed 138 tests (.venv/bin/python -m pytest -
 At 1047ff5, fetched software, software-accounts and software-database for comparison only. Reproduce with git fetch origin b8b507ec8685bf0a35a685395ea841109a213274 then .venv/bin/python -m evaluation.school_rehearsal (Linux pgserver with bundled pg_dump, pg_restore and psql). The pinned candidate SQL ran twice against temporary synthetic PostgreSQL. [Results](../../evaluation/school-rehearsal.json) show one deliberately unmapped device record, one role conversion and one surviving session. Both encrypted notes, five audit rows, replay keys, settings and credential bytes survived. Restored to a separate database, compared original roles, invalidated restored sessions and read both notes and audio with the original temporary key. No live data. The SQL is unapproved for deployment. Require verified mappings, quarantine and session invalidation before rollout.
 
 Separately, git archive b8b507e classguard tests deploy into a temporary directory and run python -m pytest -q tests/test_accounts.py tests/test_schema.py tests/test_schools.py tests/test_secure.py there. 26 passed in 22.66 s on the candidate only. No changes to the team branch. This does not establish that selina has these routes.
+
+### API-01 · candidate account journey
+
+6fddbe4 contains the rollback rehearsal. A separate synthetic journey tested all 21 Draft v1 operations plus room assignment on the b8b507e candidate using a static mount, temporary database, local test server and random credentials. [Field inventory](../../evaluation/account-journey.json) excludes response values. Early reporting normalised literal path segments and included optional operations. Corrected the reporter to check the exact Draft table, then reran successfully. To reproduce on Linux from the selina root after fetching the pinned object, run the following.
+
+```sh
+set -e
+root="$PWD"
+archive="$(mktemp -d)"
+git archive b8b507ec8685bf0a35a685395ea841109a213274 classguard tests deploy | tar -x -C "$archive"
+(cd "$archive" && PYTHONPATH="$archive" "$root/.venv/bin/python" "$root/evaluation/account_journey.py")
+```
+
+Never run this candidate-only script against deployed services. It does not promote the team implementation to an approved API.
