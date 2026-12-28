@@ -54,7 +54,7 @@ For each, present normal and relevant loading, empty, denied, stale, partial, un
 
 ## Approval record
 
-Current status **submitted for review, awaiting approval**. Open [the six paired previews](phase1/README.md). Before broad frontend implementation attach all 12 high-fidelity layouts, viewport and state inventory, requirement mapping, reviewer, explicit decision, date, artifact revision and change requests to [decisions](DECISIONS.md). Re-submit changed or rejected surfaces. No previews or production UI changes belong in Phase 0.
+Current status **authorised to proceed under D12**. Open [the six paired previews](phase1/README.md). Before broad frontend implementation attach all 12 high-fidelity layouts, viewport and state inventory, requirement mapping, reviewer, explicit decision, date, artifact revision and change requests to [decisions](DECISIONS.md). Re-submit changed or rejected surfaces. No previews or production UI changes belong in Phase 0.
 
 
 ## Shared components and signature interactions

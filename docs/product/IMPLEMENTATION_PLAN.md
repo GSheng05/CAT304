@@ -1,6 +1,6 @@
 # Delivery phases
 
-[IDs, priorities and immediate dependencies](PRODUCT_SPEC.md) apply across this plan. P0 = blocker, P1 = core, P2 = conditional. Phase gates also apply to every row. The current assignment stops at the Phase 1 design approval gate. Historical detection “Phase 3” results refer to the old engineering cycle.
+[IDs, priorities and immediate dependencies](PRODUCT_SPEC.md) apply across this plan. P0 = blocker, P1 = core, P2 = conditional. Phase gates also apply to every row. D12 authorises sequential implementation with the premium design direction. Contract and ownership gates still apply. Historical detection “Phase 3” results refer to the old engineering cycle.
 
 | Phase | Work in dependency order | Required exit evidence |
 |---|---|---|

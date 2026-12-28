@@ -1,4 +1,4 @@
-# Phase 1 · [Preview evidence](#preview-evidence) · Approval pending
+# Phase 1 · [Preview evidence](#preview-evidence) · See D12 and latest progress below
 
 # Phase 0 audit and changelog · 28 December 2026
 
@@ -91,3 +91,9 @@ Local selina base faed1d9, upstream selina 7ed26f1, upstream main 2eaa990 alread
 - Linux x86-64, .venv/bin/python -m pytest -q passed 138 tests in 21.95 s with a Starlette deprecation warning. System Chromium launcher lacked its binary. Used temporary Chromium 158.0.8127.0 from @sparticuz/chromium 158.0.1. .venv/bin/python -m tests.dashboard_acceptance --chromium /tmp/chromium passed nine existing checks.
 - Ran [preview commands](phase1/README.md) with CHROMIUM_PATH=/tmp/chromium and the Review02 export. Source and standalone passed six views at five widths plus interaction tests. Inspected phone captures for activation, no assigned rooms and missing heartbeat. Synthetic UI only. No new server, hardware, full accessibility or real tenant validation. Legacy smoke issue unchanged.
 - UX-02 awaits human design approval. API-01 and dependent work await Q09 and relevant owners. Next action is review only.
+
+## 29 December 2026 · integration before Phase 2
+
+Clean selina at e605cf5c1bd6930559b6ee4a4cd299d07110ba76 preserved in a local bundle. Fetched origin selina 7ed26f121d85a2f4def02ea58f407d6d35378311 and main 2eaa990a740c33b3bdc561df845b41fb1e5c5bab. Both merges in that order reported already up to date. Verified all three ancestors with git merge-base --is-ancestor. No conflicts, no pending work to restore, no main edits. No open PRs returned. The active software branch b8b507ec8685bf0a35a685395ea841109a213274 contains additional unmerged work. Its schema, account routes, dashboard changes, local test setup and Telegram integration remain separate.
+
+Linux regression at this baseline passed 138 tests (.venv/bin/python -m pytest -q, 13.65 s), npm --prefix dashboard run lint and build, python -m tests.dashboard_acceptance --chromium /tmp/chromium (nine checks), and PYTHONPATH="$PWD" CHROMIUM_PATH=/tmp/chromium python dashboard/tests/live_health.py. TestClient deprecation and runtime-directory warnings. D12 allows Phase 2 independent work on SEC-01, ORG-01 and API-01.

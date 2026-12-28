@@ -85,3 +85,7 @@ The [draft inventory](API_CONTRACT.md) describes a future boundary within the ex
 | Request and installation | Enforce one open request per room and unique active device binding under concurrency. Preserve decision and installation events independently. Resolve device_name against trusted inventory. A new binding starts with unknown connectivity until a relevant fresh heartbeat. Never reuse prior placement health. |
 
 Account workflows emit scoped administrative audit and notification events only on successful changes, with stable event IDs for retry. Coordinate failure logging separately. The audit owner sets query and retention policy. The notification owner handles deduplication and read state. Device/MQTT supplies real identity and health. Incident owners retain actions and evidence. Reporting owns aggregates and exports. Share only validated scope and necessary identifiers. Confirm these boundaries before allocating work. No new service or migration is authorised.
+
+## Migration review · software b8b507e, outside selina
+
+The candidate schools migration assumes one default school, a Main Building and room1, recasts admin as principal and assigns legacy teachers to the default room. Those assumptions require an explicit owner-reviewed mapping before cutover. Reconcile unmapped devices and sessions, preserve encrypted data and test rollback on disposable copies. Keep external messaging and the fixed-password test launcher outside normal operation. No approval for external audio transfer.

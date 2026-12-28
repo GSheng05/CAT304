@@ -90,3 +90,13 @@ Paths include /api. Braces in paths are parameters. Outputs list v1 keys. Collec
 | Optional search, filter and pagination | Preserve default named collections. The earlier items,total,limit,offset proposal with stable ordering and cap 100 needs opt-in or negotiated versioning. Never silently truncate v1 lists. |
 
 No P1 spelling, payload or status is final. Require v2 success and failure examples, nullable fields, scope, validation, time conventions, audit and migration rules per operation, plus matching Person 3 fixtures. See [delivery sequence](IMPLEMENTATION_PLAN.md).
+
+## 29 December · upstream compatibility observations
+
+Read-only comparison with software at b8b507e. The live selina contract above remains unchanged. The team branch already registers Person 2’s router before the static mount, includes the draft families, school detail, staff room replacement and device unlink. Reconcile that implementation with the owners before writing any overlapping handlers. These observations do not approve v2.
+
+| Area | Observed on software | Integration requirement |
+|---|---|---|
+| Identity | Actor adds status, school_id and school_status. Principal replaces admin. Operator has no incident feed. School activation also activates its pending Principal. | Keep legacy two-field sessions distinct. Do not map an Operator to Teacher or promote a local admin. Clarify activation policy before wiring registration. |
+| Staff and invitations | disabled instead of inactive, expiration 1–720 hours, expired invite 410, optional preferences, room_id null on acceptance. Invite ID derived from digest, unused invite deleted on revoke. | Agree opaque IDs, audit redaction and revocation history. Do not expose digests in new clients. Preserve legacy status-only errors and allow for detail.error on that branch. |
+| Sensors | requested, approved, rejected and installed. Principal creation supported. Operator list broader than deployment subset. List uses stored decision actor and update reports acting user. | Resolve self-approval, assignment loss, device binding history, actor semantics and scope with Q09. Never infer health or installation actor from list status. |
