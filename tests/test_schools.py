@@ -18,7 +18,7 @@ def make_school(store, name, device, password):
     building = new("INSERT INTO cg_buildings(school_id,name) VALUES (%s,'Block A')", school)
     room = new("INSERT INTO cg_rooms(building_id,name) VALUES (%s,'Room')", building)
     new("INSERT INTO cg_devices(name,room_id) VALUES (%s,%s)", device, room)
-    store.create_user(device, password, "admin")
+    store.create_user(device, password, "principal")
     store.db.execute("UPDATE cg_users SET school_id=%s WHERE username=%s", (school, device))
     note = store.add(device, {"level": "high", "summary": name}, time.time(), device, b"made up")
     return school, note["id"]

@@ -8,7 +8,7 @@ GRANT SELECT, INSERT ON cg_audit TO cg_service;
 GRANT SELECT, INSERT ON cg_schools, cg_buildings, cg_rooms, cg_devices, cg_sensor_requests TO cg_service;
 GRANT UPDATE(name,address,status,retention_days,min_level) ON cg_schools TO cg_service;
 GRANT UPDATE(name) ON cg_buildings TO cg_service;
-GRANT UPDATE(name,floor) ON cg_rooms TO cg_service;
+GRANT UPDATE(building_id,name,floor) ON cg_rooms TO cg_service;
 GRANT UPDATE(room_id,status,last_seen) ON cg_devices TO cg_service;
 GRANT UPDATE(status,decided_by,decided_at,installed_at) ON cg_sensor_requests TO cg_service;
 GRANT INSERT ON cg_users TO cg_service;

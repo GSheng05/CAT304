@@ -23,7 +23,7 @@ function Workspace({user, logout}) {
   const [selected,setSelected] = useState(null), [notifications,setNotifications] = useState(false);
   const [permission,setPermission] = useState(() => "Notification" in window ? Notification.permission : "unsupported");
   const feed = useFeed();
-  const admin = user.role === "admin";
+  const admin = user.role === "principal";
   const navigate = (p,id=null,filter="all") => { setInitialFilter(filter); setPage(p); setSelected(id); setMenu(false); setNotifications(false); };
   const mode = !feed.online || feed.failed ? "Disconnected" : feed.status?.mode || "Unknown — Insufficient Status Information";
   return <div className="workspace">
@@ -41,7 +41,7 @@ function Workspace({user, logout}) {
         <span className="crumb">ClassGuard <span>/</span> {sections.find(([id]) => id===page)?.[1]}</span>
         <div className="bar-actions">
           <button className="icon-button" aria-label="Notifications" aria-expanded={notifications} onClick={() => setNotifications(!notifications)}><Bell size={20}/>{feed.alerts.length > 0 && <b>{feed.alerts.length}</b>}</button>
-          <span className="identity">{user.username} · {admin ? "Administrator" : "Teacher"}</span>
+          <span className="identity">{user.username} · {admin ? "Principal" : "Teacher"}</span>
           <button onClick={logout}>Sign out</button>
         </div>
         {notifications && <section className="notification-panel"><h2>Notifications</h2>
