@@ -142,3 +142,21 @@ def test_live_status_stays_with_the_sensor_school(secured):  # noqa: F811
         )
         check("principal_a", none)
         check("principal_b", full)
+
+
+def test_only_operator_can_unlink_a_sensor(secured):  # noqa: F811
+    password = secrets.token_urlsafe(20)
+    school, _ = make_school(secured, "School A", "room1", password)
+    secured.create_user("operator1", password, "operator")
+    app = create_app(secured, Feed(), {}, ORIGIN)
+    with TestClient(app, base_url=ORIGIN, headers={"origin": ORIGIN}) as client:
+        client.post("/api/login", json={"username": "room1", "password": password})
+        assert client.delete("/api/devices/room1/room").status_code == 403
+        client.post("/api/login", json={"username": "operator1", "password": password})
+        assert client.delete("/api/devices/missing/room").status_code == 404
+        assert client.delete("/api/devices/room1/room").status_code == 200
+        assert client.delete("/api/devices/room1/room").status_code == 409
+    one = lambda sql: secured.db.execute(sql).fetchone()
+    assert one("SELECT room_id FROM cg_devices WHERE name='room1'")["room_id"] is None
+    entry = one("SELECT username, school_id FROM cg_audit WHERE action='unlinked device room1'")
+    assert (entry["username"], entry["school_id"]) == ("operator1", school)
