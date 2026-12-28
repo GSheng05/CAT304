@@ -20,6 +20,11 @@ INSERT INTO cg_devices(name,room_id)
     WHERE b.school_id=1 AND b.name='Main Building' AND r.name='Room 1'
     ON CONFLICT DO NOTHING;
 UPDATE cg_users SET school_id=1 WHERE school_id IS NULL AND role <> 'operator';
+-- Existing teachers keep seeing room1. Skipped once any room has been assigned.
+INSERT INTO cg_teacher_rooms(username,room_id)
+    SELECT u.username,d.room_id FROM cg_users u JOIN cg_devices d ON d.name='room1'
+    WHERE u.role='teacher' AND u.school_id=1 AND d.room_id IS NOT NULL
+    AND NOT EXISTS (SELECT FROM cg_teacher_rooms);
 UPDATE cg_notes n SET school_id=1, room_id=d.room_id
     FROM cg_devices d WHERE d.name=n.device AND n.school_id IS NULL;
 COMMIT;
