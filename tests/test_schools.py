@@ -90,3 +90,18 @@ def test_teacher_sees_only_own_rooms(secured):  # noqa: F811
         assert client.get("/api/monitor").json()["ids"] == [mine]
         assert client.get("/api/monitor?after=0").json()["ids"] == [mine]
         assert sum(g["n"] for g in client.get("/api/analytics").json()["groups"]) == 1
+
+
+def test_principal_manages_school_and_operator_cannot(secured):  # noqa: F811
+    password = secrets.token_urlsafe(20)
+    school, _ = make_school(secured, "School A", "room1", password)
+    secured.create_user("principal1", password, "principal")
+    secured.db.execute("UPDATE cg_users SET school_id=%s WHERE username='principal1'", (school,))
+    secured.create_user("operator1", password, "operator")
+
+    app = create_app(secured, Feed(), {}, ORIGIN)
+    with TestClient(app, base_url=ORIGIN, headers={"origin": ORIGIN}) as client:
+        for username, expected in (("principal1", 200), ("operator1", 403)):
+            client.post("/api/login", json={"username": username, "password": password})
+            assert client.get("/api/settings").status_code == expected
+            assert client.get("/api/audit").status_code == expected
