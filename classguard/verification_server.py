@@ -307,6 +307,7 @@ def main():
     p = argparse.ArgumentParser()
     p.add_argument("--create-user")
     p.add_argument("--role", choices=("teacher", "principal", "admin", "operator"), default="teacher")
+    p.add_argument("--school", type=int, help="school id for the new user; not for operator")
     p.add_argument(
         "--verifier", choices=("local", "acoustic", "mizar", "rules", "whisper-rules", "ai", "hybrid"), default=os.getenv("CG_VERIFIER", "local")
     )
@@ -314,7 +315,7 @@ def main():
     store = Store(local_dsn(os.environ["CG_DSN"]), os.environ["CG_KEY"])
     try:
         if args.create_user:
-            store.create_user(args.create_user, getpass.getpass("New password: "), args.role)
+            store.create_user(args.create_user, getpass.getpass("New password: "), args.role, args.school)
             return
         origin = os.environ.get("CG_ORIGIN", "http://127.0.0.1:8000")
         site = urlsplit(origin)
