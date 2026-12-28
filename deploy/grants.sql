@@ -5,3 +5,4 @@ GRANT UPDATE(retention_days,min_level) ON cg_settings TO cg_service;
 GRANT SELECT, INSERT, DELETE ON cg_sessions, cg_seen, cg_notes TO cg_service;
 GRANT UPDATE(outcome,expires_at,review_by,reviewed_at,revision) ON cg_notes TO cg_service;
 GRANT SELECT, INSERT ON cg_audit TO cg_service;
+GRANT SELECT, INSERT, UPDATE, DELETE ON cg_telegram, cg_telegram_queue TO cg_service;

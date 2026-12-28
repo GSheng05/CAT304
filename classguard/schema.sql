@@ -50,3 +50,17 @@ ALTER TABLE cg_notes ADD COLUMN IF NOT EXISTS review_by text;
 ALTER TABLE cg_notes ADD COLUMN IF NOT EXISTS reviewed_at double precision;
 ALTER TABLE cg_notes ADD COLUMN IF NOT EXISTS revision integer NOT NULL DEFAULT 0;
 CREATE INDEX IF NOT EXISTS cg_notes_time ON cg_notes(happened_at DESC,id DESC);
+-- Optional Telegram alerts. body holds only the alert type, room and time.
+CREATE TABLE IF NOT EXISTS cg_telegram (
+    username text PRIMARY KEY REFERENCES cg_users ON DELETE CASCADE,
+    chat_id bigint UNIQUE NOT NULL,
+    linked_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS cg_telegram_queue (
+    note_id bigint NOT NULL REFERENCES cg_notes ON DELETE CASCADE,
+    username text NOT NULL REFERENCES cg_telegram ON DELETE CASCADE,
+    body text NOT NULL,
+    state text NOT NULL DEFAULT 'waiting' CHECK (state IN ('waiting','sent','failed')),
+    created_at timestamptz NOT NULL DEFAULT now(),
+    PRIMARY KEY (note_id, username)
+);

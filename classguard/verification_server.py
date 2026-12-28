@@ -345,7 +345,12 @@ def main():
             if args.verifier == "local" else "YAMNet rules" if args.verifier == "acoustic"
             else "Historical comparison · " + args.verifier
         )
-        app = create_app(store, feed, worker.status, origin)
+        telegram = None
+        if token_file := os.environ.get("CG_TELEGRAM_TOKEN_FILE"):
+            from .telegram import Telegram, read_token
+            telegram = Telegram(store, feed, read_token(token_file))
+            telegram.start()
+        app = create_app(store, feed, worker.status, origin, telegram=telegram)
         link = Link("server", worker.receive)
         thread = threading.Thread(target=worker.run, args=(link,), daemon=True)
         thread.start()
@@ -361,6 +366,8 @@ def main():
         finally:
             worker.stopped.set()
             link.close()
+            if telegram:
+                telegram.close()
             thread.join(timeout=35)
             if not thread.is_alive():
                 verifier.close()
