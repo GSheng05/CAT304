@@ -786,6 +786,9 @@ def create_app(store, feed, status, origin, dist=DIST, telegram=None):
             receive.cancel()
             pending.cancel()
             await asyncio.gather(receive, pending, return_exceptions=True)
+    
+    from .accounts import create_accounts_router
+    app.include_router(create_accounts_router(store, cookie))
 
     if Path(dist).is_dir():
         app.mount("/", StaticFiles(directory=dist, html=True))
