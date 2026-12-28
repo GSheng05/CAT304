@@ -381,7 +381,17 @@ class Store:
             return db.execute("""SELECT extract(epoch FROM at)::double precision AS at,
                 username,action,note_id FROM cg_audit ORDER BY id DESC LIMIT 200""").fetchall()
 
-    def create_user(self, username, password, role):
+    def live_status(self, school, status):
+        """Sensor health is only for the school that the room1 sensor is linked to."""
+        with self._tx() as db:
+            if _placement(db, "room1")["school_id"] == school:
+                return dict(status)
+        shared = {key: status[key] for key in ("verifier", "database") if key in status}
+        return {"mode": "No Sensor Installed", **shared}
+
+    def create_user(self, username, password, role, school=None):
+        if role == "operator" and school is not None:
+            raise ValueError("An operator account has no school")
         if (
             not re.fullmatch(USERNAME, username)
             or username == "system"
@@ -393,11 +403,15 @@ class Store:
         salt = os.urandom(16)
         derived = _derive(password, salt)
         with self._tx() as db:
+            if school is not None and not db.execute(
+                "SELECT 1 FROM cg_schools WHERE id=%s", (school,)
+            ).fetchone():
+                raise ValueError("No school has that id")
             db.execute(
-                "INSERT INTO cg_users(username,role,salt,password_hash) VALUES (%s,%s,%s,%s)",
-                (username, role, salt, derived),
+                "INSERT INTO cg_users(username,role,salt,password_hash,school_id) VALUES (%s,%s,%s,%s,%s)",
+                (username, role, salt, derived, school),
             )
-            _audit(db, "system", f"provisioned {role} {username}")
+            _audit(db, "system", f"provisioned {role} {username}", school=school)
 
     def login(self, username, password, old_token):
         with self._tx() as db:
@@ -615,7 +629,7 @@ def create_app(store, feed, status, origin, dist=DIST, telegram=None):
     def monitor(after: int | None = Query(None, ge=0), actor=Depends(staff)):
         school = actor["school_id"]
         ids, more = (store.recent_ids(school, own_rooms_only(actor)), False) if after is None else store.ids_after(after, school, own_rooms_only(actor))
-        return {"ids": ids, "more": more, "status": dict(status)}
+        return {"ids": ids, "more": more, "status": store.live_status(school, status)}
 
     @app.get("/api/analytics")
     def analytics(start: float = Query(0, ge=0), end: float = Query(1e12, gt=0), actor=Depends(staff)):
@@ -652,7 +666,8 @@ def create_app(store, feed, status, origin, dist=DIST, telegram=None):
 
     @app.get("/api/notes")
     def notes(actor=Depends(staff)):
-        return {"notes": store.recent(actor["school_id"], own_rooms_only(actor)), "status": dict(status)}
+        school = actor["school_id"]
+        return {"notes": store.recent(school, own_rooms_only(actor)), "status": store.live_status(school, status)}
 
     def found(action, *args):
         try:
@@ -683,7 +698,7 @@ def create_app(store, feed, status, origin, dist=DIST, telegram=None):
 
     def watching(token):
         actor = store.user(token)
-        return bool(actor) and may_see_alerts(actor)
+        return actor if actor and may_see_alerts(actor) else None
 
     @app.websocket("/ws")
     async def live(socket: WebSocket):
@@ -709,11 +724,16 @@ def create_app(store, feed, status, origin, dist=DIST, telegram=None):
                 if receive in done:
                     receive.result()
                     receive = asyncio.create_task(socket.receive_text())
-                if not await asyncio.to_thread(watching, token):
+                actor = await asyncio.to_thread(watching, token)
+                if not actor:
                     await socket.close(1008)
                     return
                 if pending in done:
-                    await socket.send_json(pending.result())
+                    message = pending.result()
+                    if "status" in message:
+                        own = await asyncio.to_thread(store.live_status, actor["school_id"], message["status"])
+                        message = {**message, "status": own}
+                    await socket.send_json(message)
                     pending = asyncio.create_task(messages.get())
         except WebSocketDisconnect:
             pass

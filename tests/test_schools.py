@@ -2,6 +2,7 @@
 import secrets
 import time
 
+import pytest
 from fastapi.testclient import TestClient
 
 from classguard.secure import create_app
@@ -105,3 +106,39 @@ def test_principal_manages_school_and_operator_cannot(secured):  # noqa: F811
             client.post("/api/login", json={"username": username, "password": password})
             assert client.get("/api/settings").status_code == expected
             assert client.get("/api/audit").status_code == expected
+
+
+def test_live_status_stays_with_the_sensor_school(secured):  # noqa: F811
+    password = secrets.token_urlsafe(20)
+    a, _ = make_school(secured, "School A", "room1", password)
+    b, _ = make_school(secured, "School B", "room2", password)
+    secured.create_user("principal_a", password, "principal", a)
+    secured.create_user("principal_b", password, "principal", b)
+    with pytest.raises(ValueError):
+        secured.create_user("operator1", password, "operator", a)
+    with pytest.raises(ValueError):
+        secured.create_user("nobody", password, "teacher", b + 1000)
+
+    full = {"mode": "Live Mode", "verifier": "local", "database": "connected",
+            "edge": {"capture_ok": True}, "missed": 1, "error": "made up", "last_stored_at": 1.0}
+    none = {"mode": "No Sensor Installed", "verifier": "local", "database": "connected"}
+    feed = Feed()
+    app = create_app(secured, feed, full, ORIGIN)
+    with TestClient(app, base_url=ORIGIN, headers={"origin": ORIGIN}) as client:
+        def check(username, expected):
+            client.post("/api/login", json={"username": username, "password": password})
+            for path in ("/api/monitor", "/api/monitor?after=0", "/api/notes"):
+                assert client.get(path).json()["status"] == expected
+            with client.websocket_connect("wss://classguard.test/ws") as socket:
+                feed.publish({"type": "status", "status": full})
+                assert socket.receive_json() == {"type": "status", "status": expected}
+
+        check("principal_a", full)
+        check("principal_b", none)
+        # Move the sensor: its status follows it to the other school.
+        secured.db.execute(
+            """UPDATE cg_devices SET room_id=(SELECT room_id FROM cg_devices WHERE name='room2')
+               WHERE name='room1'"""
+        )
+        check("principal_a", none)
+        check("principal_b", full)
