@@ -17,11 +17,22 @@ from pathlib import Path
 
 import psycopg
 
+from .secure import _audit
+
 API = "https://api.telegram.org"
 CODE_SECONDS = 600
 GIVE_UP = 600  # an older alert would only mislead someone who is away
 QUIET = 120  # after any alert, seconds without another review-level message
 ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"  # no look-alike characters, for typing on a phone
+
+# The same rules as the dashboard (may_see_alerts and SEEN in secure.py), for note n and user u.
+# Checked when an alert is queued and again when it is sent. Keep them in step.
+ALLOWED = """u.status='active' AND u.role <> 'operator'
+    AND u.school_id IS NOT DISTINCT FROM n.school_id
+    AND (u.school_id IS NULL OR EXISTS (
+        SELECT 1 FROM cg_schools s WHERE s.id=u.school_id AND s.status='active'))
+    AND (u.role <> 'teacher' OR u.school_id IS NULL OR EXISTS (
+        SELECT 1 FROM cg_teacher_rooms r WHERE r.username=u.username AND r.room_id=n.room_id))"""
 
 
 def read_token(path):
@@ -34,8 +45,8 @@ def read_token(path):
     return token
 
 
-def alert_text(note, happened_at, device):
-    room = re.sub(r"^room(\d+)$", r"Room \1", device)
+def alert_text(note, happened_at, device, place=None):
+    room = place or re.sub(r"^room(\d+)$", r"Room \1", device)
     clock = time.strftime("%I:%M %p, %d %b", time.localtime(happened_at)).lstrip("0")
     head = "🔴 ClassGuard: high priority" if note["level"] == "high" else "🟡 ClassGuard: please review"
     # The category is a fixed label. The summary can quote a student, so it stays here.
@@ -160,7 +171,7 @@ class Telegram:
             # One Telegram account belongs to one staff account, and the newest link wins.
             db.execute("DELETE FROM cg_telegram WHERE chat_id=%s OR username=%s", (chat, username))
             db.execute("INSERT INTO cg_telegram(username,chat_id) VALUES (%s,%s)", (username, chat))
-            self._audit(db, username, "telegram connected")
+            _audit(db, username, "telegram connected")
         self.feed.publish({"type": "refresh"})
 
     def unlink(self, username=None, chat=None):
@@ -168,14 +179,10 @@ class Telegram:
             row = db.execute("DELETE FROM cg_telegram WHERE username=%s OR chat_id=%s RETURNING username",
                              (username, chat)).fetchone()
             if row:
-                self._audit(db, row["username"], "telegram disconnected")
+                _audit(db, row["username"], "telegram disconnected")
         if row:
             self.feed.publish({"type": "refresh"})
         return bool(row)
-
-    @staticmethod
-    def _audit(db, username, action):
-        db.execute("INSERT INTO cg_audit(username,action) VALUES (%s,%s)", (username, action))
 
     def state(self, username):
         with self.store._tx() as db:
@@ -200,11 +207,15 @@ class Telegram:
         """Called inside the transaction that saves the alert."""
         try:
             with db.transaction():  # a savepoint, so a fault here cannot undo the alert
-                db.execute("""INSERT INTO cg_telegram_queue(note_id,username,body)
-                    SELECT %s,username,%s FROM cg_telegram t WHERE %s OR NOT EXISTS (
-                        SELECT 1 FROM cg_telegram_queue q WHERE q.username=t.username
-                        AND q.created_at > now() - %s * interval '1 second')""",
-                           (row["id"], alert_text(note, row["happened_at"], row["device"]),
+                place = db.execute("""SELECT b.name || ', ' || r.name AS place FROM cg_notes n
+                    JOIN cg_rooms r ON r.id=n.room_id JOIN cg_buildings b ON b.id=r.building_id
+                    WHERE n.id=%s""", (row["id"],)).fetchone()
+                db.execute(f"""INSERT INTO cg_telegram_queue(note_id,username,body)
+                    SELECT n.id,u.username,%s FROM cg_telegram t JOIN cg_users u USING(username)
+                    JOIN cg_notes n ON n.id=%s WHERE {ALLOWED} AND (%s OR NOT EXISTS (
+                        SELECT 1 FROM cg_telegram_queue q WHERE q.username=u.username
+                        AND q.created_at > now() - %s * interval '1 second'))""",
+                           (alert_text(note, row["happened_at"], row["device"], place and place["place"]), row["id"],
                             note["level"] == "high", QUIET))
         except psycopg.Error as exc:
             logging.error("ClassGuard could not queue a Telegram alert (%s)", type(exc).__name__)
@@ -217,8 +228,10 @@ class Telegram:
         with self.store._tx() as db:
             db.execute("""UPDATE cg_telegram_queue SET state='failed' WHERE state='waiting'
                           AND created_at < now() - %s * interval '1 second'""", (GIVE_UP,))
-            rows = db.execute("""SELECT note_id,username,chat_id,body FROM cg_telegram_queue
-                JOIN cg_telegram USING(username) WHERE state='waiting' ORDER BY created_at LIMIT 50""").fetchall()
+            rows = db.execute(f"""SELECT q.note_id,q.username,t.chat_id,q.body FROM cg_telegram_queue q
+                JOIN cg_telegram t USING(username) JOIN cg_users u USING(username)
+                JOIN cg_notes n ON n.id=q.note_id
+                WHERE q.state='waiting' AND {ALLOWED} ORDER BY q.created_at LIMIT 50""").fetchall()
         for row in rows:
             state = "sent"
             try:

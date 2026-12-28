@@ -7,7 +7,7 @@ Messages contain only the alert type, room and time. Phone numbers are not used.
 
 1. In Telegram, open **@BotFather**, send `/newbot` and follow the steps. It gives you a bot token.
 2. Save the token in a file on the server that only the service can read (`chmod 600`). Never commit it.
-3. On an existing database, run once as the owner: `psql "$OWNER_DSN" -f deploy/telegram-migration.sql`
+3. On an existing database, run once as the owner: `deploy/schools-migration.sql`, then `deploy/telegram-migration.sql`, then `deploy/grants.sql`.
 4. Set `CG_TELEGRAM_TOKEN_FILE` to that file and restart the server.
 5. The server needs outgoing HTTPS to `api.telegram.org`. It needs no public address and no open port.
 
@@ -24,5 +24,5 @@ A code works once, for 10 minutes. `/stop` in Telegram or **Disconnect** in Clas
 - Failed messages are retried for 10 minutes, then marked Not delivered.
 - A Telegram fault never stops an incident from being saved.
 - One server may use a bot token at a time.
-- Everyone who connects gets every alert, because there are no room assignments yet.
+- People get the same alerts they can open on the dashboard: principals get their school, teachers get their own rooms, operators get none. This is checked again just before sending.
 - Not built yet: "I'm responding", escalation to an administrator, and a link that opens the dashboard.

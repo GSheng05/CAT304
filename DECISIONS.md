@@ -79,3 +79,4 @@ One event can still make two alerts: a quick review alert for the sound, then a 
 - Staff connect with a one-time code from their signed-in session. A bot cannot start a chat from a phone number.
 - Alerts are queued in the same database transaction as the incident, inside a savepoint, so a restart does not lose a message and a Telegram fault does not lose an incident.
 - The server polls Telegram instead of receiving a webhook, so the laptop needs no public address.
+- Telegram follows the dashboard's access rules: same school, active account, and a teacher's own rooms. They are checked when an alert is queued and again when it is sent. If the rules in `secure.py` change, change `ALLOWED` in `telegram.py` too.

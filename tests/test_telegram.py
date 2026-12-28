@@ -214,7 +214,7 @@ def test_migration_upgrades_an_older_database_and_service_role_can_use_it(secure
     sql = Path("deploy/telegram-migration.sql").read_text().replace("\\set ON_ERROR_STOP on", "")
     db.execute(sql)
     schema = db.execute("SELECT current_schema() AS s").fetchone()["s"]
-    db.execute(f"GRANT USAGE ON SCHEMA {schema} TO cg_service; GRANT SELECT ON cg_users,cg_settings TO cg_service;"
+    db.execute(f"GRANT USAGE ON SCHEMA {schema} TO cg_service; GRANT SELECT ON cg_users,cg_settings,cg_schools,cg_buildings,cg_rooms,cg_devices,cg_teacher_rooms TO cg_service;"
                "GRANT SELECT,INSERT,DELETE ON cg_seen,cg_notes TO cg_service; GRANT UPDATE(outcome) ON cg_notes TO cg_service;"
                "GRANT SELECT,INSERT ON cg_audit TO cg_service; GRANT UPDATE(min_level) ON cg_settings TO cg_service")
     secured.create_user("teacher", "a long test password", "teacher")
@@ -241,3 +241,53 @@ def test_token_file_and_text(tmp_path):
     with pytest.raises(ValueError):
         read_token(path)
     assert "please review" in alert_text({"level": "review"}, time.time(), "lab-2")
+
+
+def test_alerts_stay_inside_the_school_and_the_teachers_rooms(secured):  # noqa: F811
+    from tests.test_schools import make_school
+    password = "a long test password"
+    a, _ = make_school(secured, "School A", "room1", password)
+    b, _ = make_school(secured, "School B", "room2", password)
+    db = secured.db
+    room = {d["name"]: d["room_id"] for d in db.execute("SELECT name,room_id FROM cg_devices")}
+    people = [("principal_a", "principal", a, "active", None), ("teacher_a", "teacher", a, "active", "room1"),
+              ("no_room_a", "teacher", a, "active", None), ("pending_a", "teacher", a, "pending", "room1"),
+              ("left_a", "teacher", a, "disabled", "room1"), ("principal_b", "principal", b, "active", None),
+              ("teacher_b", "teacher", b, "active", "room2"), ("operator", "operator", None, "active", None),
+              ("no_school", "teacher", None, "active", None)]
+    bot = Telegram(secured, Feed(), TOKEN, "http://127.0.0.1:1")  # not started: only the rules are tested
+    for chat, (name, role, school, status, own) in enumerate(people, 1):
+        secured.create_user(name, password, role)
+        db.execute("UPDATE cg_users SET school_id=%s,status=%s WHERE username=%s", (school, status, name))
+        if own:
+            db.execute("INSERT INTO cg_teacher_rooms(username,room_id) VALUES (%s,%s)", (name, room[own]))
+        bot.link(name, chat)
+
+    def told(event, device="room1"):
+        note = secured.add(event, {"level": "high", "category": "Call for help"}, time.time(), device, b"x")
+        return {r["username"] for r in db.execute(
+            "SELECT username FROM cg_telegram_queue WHERE note_id=%s", (note["id"],))}
+
+    assert told("a1") == {"principal_a", "teacher_a"}
+    assert "Block A, Room" in db.execute("SELECT body FROM cg_telegram_queue LIMIT 1").fetchone()["body"]
+    assert told("b1", "room2") == {"principal_b", "teacher_b"}
+    assert told("unplaced", "room9") == {"no_school"}
+    # Access removed after queueing but before sending.
+    sent = []
+    bot.call = lambda method, data, wait=5: sent.append(data["chat_id"])
+    db.execute("DELETE FROM cg_teacher_rooms WHERE username='teacher_a'")
+    db.execute("UPDATE cg_schools SET status='suspended' WHERE id=%s", (b,))
+    bot.deliver(0)
+    assert sorted(sent) == [1, 9]
+    assert told("b2", "room2") == set()
+    # The person's own school sees the connection in its audit log.
+    assert "telegram connected" in {e["action"] for e in secured.audit_page(school=a)["entries"]}
+
+
+def test_operator_cannot_use_phone_alerts(setup):
+    from fastapi.testclient import TestClient
+    store, _, bot = setup
+    store.create_user("ops", "a long test password", "operator")
+    with TestClient(create_app(store, Feed(), {}, ORIGIN, telegram=bot), base_url=ORIGIN, headers={"origin": ORIGIN}) as c:
+        c.post("/api/login", json={"username": "ops", "password": "a long test password"})
+        assert c.get("/api/telegram").status_code == c.post("/api/telegram").status_code == 403
