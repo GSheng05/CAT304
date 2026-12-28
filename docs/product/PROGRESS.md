@@ -82,3 +82,12 @@ Revision 2caf274ddaa7c8be6baef3154992b8ad6ae16563 adds [six responsive previews 
 The standalone mobile run initially timed out because a transient review confirmation intercepted the next tap. The non-interactive message now ignores pointer events. Both suites passed on rerun. Distinct from the Phase 0 legacy smoke issue, which remains open and was not rerun here.
 
 Checks cover simulated interactions and existing software only. No new real authentication, tenant enforcement, assistive technology certification, physical phones, WSL2, microphones, Jetson or classroom testing. Next action is review under D10. Re-submit any changed surfaces. Phase 2 has not started.
+
+## Phase 1 · Review 02 · 28 December 2026
+
+Local selina base faed1d9, upstream selina 7ed26f1, upstream main 2eaa990 already included. No open upstream PRs found at inspection. Commit 1c0793d7ff9aa297e3b8b6bdb6827689fa0a1c5e updates docs/product/{API_CONTRACT,ROLE_PERMISSIONS,ARCHITECTURE,IMPLEMENTATION_PLAN,ACCEPTANCE_CRITERIA,PRODUCT_SPEC,DESIGN_SYSTEM}.md and phase1/{README.md,preview.js,check.py}. Follow-up records D11 and progress in this directory. Resolve its SHA with git log -1 --format=%H --grep='Record Review 02 evidence'.
+
+- All 21 Draft v1 method/path pairs matched exactly once against the inventory. Relative file targets, paired fences and git diff --cached --check passed. Read classguard/secure.py, schema.sql and dashboard/src/api.js. No production edits.
+- Linux x86-64, .venv/bin/python -m pytest -q passed 138 tests in 21.95 s with a Starlette deprecation warning. System Chromium launcher lacked its binary. Used temporary Chromium 158.0.8127.0 from @sparticuz/chromium 158.0.1. .venv/bin/python -m tests.dashboard_acceptance --chromium /tmp/chromium passed nine existing checks.
+- Ran [preview commands](phase1/README.md) with CHROMIUM_PATH=/tmp/chromium and the Review02 export. Source and standalone passed six views at five widths plus interaction tests. Inspected phone captures for activation, no assigned rooms and missing heartbeat. Synthetic UI only. No new server, hardware, full accessibility or real tenant validation. Legacy smoke issue unchanged.
+- UX-02 awaits human design approval. API-01 and dependent work await Q09 and relevant owners. Next action is review only.

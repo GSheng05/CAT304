@@ -40,3 +40,9 @@ The user authorised Phase 1 only. [Review 01](phase1/README.md) at 2caf274ddaa7c
 - Propose Inter, two horizontal levels, a menu at 760 px and below, a 1216 px content limit, compact operator rows, principal drill-downs and a teacher alert-first view. The dark review toolbar is excluded from product navigation.
 - Propose #51645A for supporting text. Calculated sRGB contrast against #F5F7F5 is 5.87 to 1. White on brand is 12.03 to 1. Red, amber and green labels on their respective preview tints measure 6.55, 6.75 and 6.73 to 1. This samples colours only.
 - Use room groups and a list when geometry is unavailable. Preserve unknown levels. Pair playback with a waveform derived from generated samples, separate from the illustrative transcript. Keep restricted media absent. All state is disposable and isolated from the production application.
+
+## D11 · Review 02 submitted, decisions pending · 28 December 2026
+
+The user authorised reconciliation of Person 2’s Stage 1 Draft v1 and the revision requirements during Phase 1. [Review 02](phase1/README.md) at 1c0793d7ff9aa297e3b8b6bdb6827689fa0a1c5e updates D10’s review artifact. Reviewer, approval, decision date and changes remain pending. No backend authorisation.
+
+**Q09 · Awaiting team API Contract v2.** Confirm exact paths, field compatibility, client errors, rate windows, proof and activation, assignments, school transitions, Principal request creation and self-approval, Operator visibility, request history and device identity. Use the [draft inventory](API_CONTRACT.md) and [role exceptions](ROLE_PERMISSIONS.md). Receipt requires comparison, fixture review and explicit owner confirmation. Neither design approval nor the arrival of a file silently changes production permissions. Q01–Q08 remain open where applicable.
