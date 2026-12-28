@@ -53,3 +53,55 @@ def test_two_schools_are_separate(secured):  # noqa: F811
     days = "SELECT round((extract(epoch FROM expires_at)-happened_at)/86400) AS d FROM cg_notes WHERE id=%s"
     assert secured.db.execute(days, (note_a,)).fetchone()["d"] == 5
     assert secured.db.execute(days, (note_b,)).fetchone()["d"] == 30
+
+
+def test_teacher_sees_only_own_rooms(secured):  # noqa: F811
+    password = secrets.token_urlsafe(20)
+    school, mine = make_school(secured, "School A", "room1", password)
+    db = secured.db
+    building = db.execute("SELECT id FROM cg_buildings").fetchone()["id"]
+    room = db.execute(
+        "INSERT INTO cg_rooms(building_id,name) VALUES (%s,'Other') RETURNING id", (building,)
+    ).fetchone()["id"]
+    db.execute("INSERT INTO cg_devices(name,room_id) VALUES ('room2',%s)", (room,))
+    other_id = secured.add("other", {"level": "high"}, time.time(), "room2", b"made up")["id"]
+    secured.create_user("teacher1", password, "teacher")
+    db.execute("UPDATE cg_users SET school_id=%s WHERE username='teacher1'", (school,))
+
+    app = create_app(secured, Feed(), {}, ORIGIN)
+    with TestClient(app, base_url=ORIGIN, headers={"origin": ORIGIN}) as client:
+        client.post("/api/login", json={"username": "teacher1", "password": password})
+        # No room assigned yet: nothing is visible.
+        assert client.get("/api/notes").json()["notes"] == []
+        assert client.get(f"/api/notes/{mine}").status_code == 404
+
+        db.execute(
+            """INSERT INTO cg_teacher_rooms(username,room_id)
+               SELECT 'teacher1',room_id FROM cg_devices WHERE name='room1'"""
+        )
+        assert client.get(f"/api/notes/{mine}").status_code == 200
+        other = f"/api/notes/{other_id}"
+        for path in (other, other + "/audio", other + "/history"):
+            assert client.get(path).status_code == 404
+        assert client.put(other + "/review/real").status_code == 404
+        assert client.put(other + "/review/real?revision=0").status_code == 404
+        assert [n["id"] for n in client.get("/api/notes").json()["notes"]] == [mine]
+        assert client.get("/api/incidents").json()["total"] == 1
+        assert client.get("/api/monitor").json()["ids"] == [mine]
+        assert client.get("/api/monitor?after=0").json()["ids"] == [mine]
+        assert sum(g["n"] for g in client.get("/api/analytics").json()["groups"]) == 1
+
+
+def test_principal_manages_school_and_operator_cannot(secured):  # noqa: F811
+    password = secrets.token_urlsafe(20)
+    school, _ = make_school(secured, "School A", "room1", password)
+    secured.create_user("principal1", password, "principal")
+    secured.db.execute("UPDATE cg_users SET school_id=%s WHERE username='principal1'", (school,))
+    secured.create_user("operator1", password, "operator")
+
+    app = create_app(secured, Feed(), {}, ORIGIN)
+    with TestClient(app, base_url=ORIGIN, headers={"origin": ORIGIN}) as client:
+        for username, expected in (("principal1", 200), ("operator1", 403)):
+            client.post("/api/login", json={"username": username, "password": password})
+            assert client.get("/api/settings").status_code == expected
+            assert client.get("/api/audit").status_code == expected

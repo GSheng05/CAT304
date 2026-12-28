@@ -63,7 +63,19 @@ def may_see_alerts(actor):
 
 # A row belongs to the caller's school. No school matches only rows without one.
 MINE = "school_id IS NOT DISTINCT FROM %s::integer"
+# Alerts are also limited to a teacher's own rooms. No teacher means no room limit.
+SEEN = MINE + (
+    " AND (%s::text IS NULL OR room_id IN"
+    " (SELECT room_id FROM cg_teacher_rooms WHERE username=%s))"
+)
 FROM_DEVICE = object()
+
+
+def own_rooms_only(actor):
+    """The username to limit by, or None for principals and accounts without a school."""
+    if actor["role"] == "teacher" and actor["school_id"] is not None:
+        return actor["username"]
+    return None
 
 
 def _audit(db, username, action, note_id=None, school=None):
@@ -240,34 +252,34 @@ class Store:
             _audit(db, "system", "verified", row["id"], school)
             return self._public(row)
 
-    def recent(self, school=None):
+    def recent(self, school=None, teacher=None):
         with self._tx() as db:
             return [
                 self._public(r)
                 for r in db.execute(f"""SELECT {PUBLIC_FIELDS} FROM cg_notes
-                    WHERE expires_at > now() AND {MINE}
-                    ORDER BY happened_at DESC,id DESC LIMIT 100""", (school,))
+                    WHERE expires_at > now() AND {SEEN}
+                    ORDER BY happened_at DESC,id DESC LIMIT 100""", (school, teacher, teacher))
             ]
 
-    def detail(self, note_id, school=None):
+    def detail(self, note_id, school=None, teacher=None):
         with self._tx() as db:
-            row = db.execute(f"SELECT {PUBLIC_FIELDS} FROM cg_notes WHERE id=%s AND expires_at > now() AND {MINE}", (note_id, school)).fetchone()
+            row = db.execute(f"SELECT {PUBLIC_FIELDS} FROM cg_notes WHERE id=%s AND expires_at > now() AND {SEEN}", (note_id, school, teacher, teacher)).fetchone()
             if not row:
                 raise KeyError(note_id)
             return self._public(row)
 
-    def recent_ids(self, school=None):
+    def recent_ids(self, school=None, teacher=None):
         with self._tx() as db:
             return [r["id"] for r in db.execute(
-                f"SELECT id FROM cg_notes WHERE expires_at > now() AND {MINE} ORDER BY id DESC LIMIT 100", (school,))]
+                f"SELECT id FROM cg_notes WHERE expires_at > now() AND {SEEN} ORDER BY id DESC LIMIT 100", (school, teacher, teacher))]
 
-    def ids_after(self, after, school=None):
+    def ids_after(self, after, school=None, teacher=None):
         with self._tx() as db:
-            rows = db.execute(f"""SELECT id FROM cg_notes WHERE expires_at > now() AND id > %s AND {MINE}
-                ORDER BY id ASC LIMIT 101""", (after, school)).fetchall()
+            rows = db.execute(f"""SELECT id FROM cg_notes WHERE expires_at > now() AND id > %s AND {SEEN}
+                ORDER BY id ASC LIMIT 101""", (after, school, teacher, teacher)).fetchall()
             return [r["id"] for r in rows[:100]], len(rows) > 100
 
-    def search(self, *, q="", category="", level="", outcome="", start=0., end=1e12, sort="newest", limit=25, offset=0, school=None):
+    def search(self, *, q="", category="", level="", outcome="", start=0., end=1e12, sort="newest", limit=25, offset=0, school=None, teacher=None):
         # Search only explicitly indexed metadata. Transcripts remain encrypted.
         order = {"newest": "happened_at DESC,id DESC", "oldest": "happened_at ASC,id ASC",
                  "priority": "CASE WHEN outcome IS NULL OR outcome='unsure' THEN 0 ELSE 1 END,CASE WHEN level='high' THEN 0 ELSE 1 END,happened_at DESC,id DESC"}[sort]
@@ -276,52 +288,52 @@ class Store:
             AND (%s='' OR category=%s) AND (%s='' OR level=%s)
             AND (%s='' OR coalesce(outcome,'pending')=%s
                 OR (%s='unresolved' AND (outcome IS NULL OR outcome='unsure'))
-                OR (%s='reviewed' AND outcome IN ('real','harmless'))) AND """ + MINE
-        args = (start,end,q,q,category,category,level,level,outcome,outcome,outcome,outcome,school)
+                OR (%s='reviewed' AND outcome IN ('real','harmless'))) AND """ + SEEN
+        args = (start,end,q,q,category,category,level,level,outcome,outcome,outcome,outcome,school,teacher,teacher)
         with self._tx() as db:
             total = db.execute("SELECT count(*) AS n FROM cg_notes WHERE " + where,args).fetchone()["n"]
             rows = db.execute(f"SELECT {PUBLIC_FIELDS} FROM cg_notes WHERE {where} ORDER BY {order} LIMIT %s OFFSET %s",
                               (*args,limit,offset)).fetchall()
             return dict(notes=[self._public(r) for r in rows], total=total)
 
-    def analytics(self, start, end, school=None):
+    def analytics(self, start, end, school=None, teacher=None):
         with self._tx() as db:
             rows = db.execute(f"""SELECT category,level,coalesce(outcome,'pending') AS outcome,
                 floor(happened_at/86400)*86400 AS day,count(*) AS n FROM cg_notes
-                WHERE expires_at > now() AND happened_at >= %s AND happened_at < %s AND {MINE}
-                GROUP BY 1,2,3,4 ORDER BY 4""",(start,end,school)).fetchall()
+                WHERE expires_at > now() AND happened_at >= %s AND happened_at < %s AND {SEEN}
+                GROUP BY 1,2,3,4 ORDER BY 4""",(start,end,school,teacher,teacher)).fetchall()
             return {"start":start,"end":end,"groups":rows}
 
-    def history(self, note_id, school=None):
+    def history(self, note_id, school=None, teacher=None):
         with self._tx() as db:
-            if not db.execute(f"SELECT 1 FROM cg_notes WHERE id=%s AND expires_at > now() AND {MINE}", (note_id, school)).fetchone():
+            if not db.execute(f"SELECT 1 FROM cg_notes WHERE id=%s AND expires_at > now() AND {SEEN}", (note_id, school, teacher, teacher)).fetchone():
                 raise KeyError(note_id)
             return db.execute("""SELECT extract(epoch FROM at)::double precision AS at, username,action
                 FROM cg_audit WHERE note_id=%s AND action LIKE 'reviewed as %%'
                 ORDER BY id DESC LIMIT 50""", (note_id,)).fetchall()
 
-    def audio(self, note_id, actor, school=None):
+    def audio(self, note_id, actor, school=None, teacher=None):
         with self._tx() as db:
             row = db.execute(
-                f"SELECT event_id,audio FROM cg_notes WHERE id=%s AND expires_at > now() AND {MINE}",
-                (note_id, school),
+                f"SELECT event_id,audio FROM cg_notes WHERE id=%s AND expires_at > now() AND {SEEN}",
+                (note_id, school, teacher, teacher),
             ).fetchone()
             if not row:
                 raise KeyError(note_id)
             _audit(db, actor, "played", note_id)
             return self._open(row["audio"], b"wav:" + row["event_id"].encode())
 
-    def review(self, note_id, outcome, actor, revision=None, school=None):
+    def review(self, note_id, outcome, actor, revision=None, school=None, teacher=None):
         with self._tx() as db:
             row = db.execute(
                 f"""UPDATE cg_notes SET outcome=%s, review_by=%s,
                               reviewed_at=extract(epoch FROM clock_timestamp()), revision=revision+1 WHERE id=%s
-                              AND (%s::integer IS NULL OR revision=%s) AND expires_at > now() AND {MINE}
+                              AND (%s::integer IS NULL OR revision=%s) AND expires_at > now() AND {SEEN}
                               RETURNING {PUBLIC_FIELDS}""",
-                (outcome, actor, note_id, revision, revision, school),
+                (outcome, actor, note_id, revision, revision, school, teacher, teacher),
             ).fetchone()
             if not row:
-                if revision is not None and db.execute(f"SELECT 1 FROM cg_notes WHERE id=%s AND expires_at > now() AND {MINE}", (note_id, school)).fetchone():
+                if revision is not None and db.execute(f"SELECT 1 FROM cg_notes WHERE id=%s AND expires_at > now() AND {SEEN}", (note_id, school, teacher, teacher)).fetchone():
                     raise ValueError("Review changed")
                 raise KeyError(note_id)
             _audit(db, actor, "reviewed as " + outcome, note_id)
@@ -370,7 +382,7 @@ class Store:
         if (
             not re.fullmatch(USERNAME, username)
             or username == "system"
-            or role not in ("teacher", "admin")
+            or role not in ("teacher", "principal", "admin", "operator")
         ):
             raise ValueError("Invalid username or role")
         if not 12 <= len(password) <= 256:
@@ -519,7 +531,7 @@ def create_app(store, feed, status, origin, dist=DIST):
         return actor
 
     def admin(actor=Depends(staff)):
-        if actor["role"] != "admin":
+        if actor["role"] not in ("principal", "admin"):
             raise HTTPException(403, "Administrator required")
         return actor
 
@@ -570,14 +582,14 @@ def create_app(store, feed, status, origin, dist=DIST):
     @app.get("/api/monitor")
     def monitor(after: int | None = Query(None, ge=0), actor=Depends(staff)):
         school = actor["school_id"]
-        ids, more = (store.recent_ids(school), False) if after is None else store.ids_after(after, school)
+        ids, more = (store.recent_ids(school, own_rooms_only(actor)), False) if after is None else store.ids_after(after, school, own_rooms_only(actor))
         return {"ids": ids, "more": more, "status": dict(status)}
 
     @app.get("/api/analytics")
     def analytics(start: float = Query(0, ge=0), end: float = Query(1e12, gt=0), actor=Depends(staff)):
         if end <= start:
             raise HTTPException(422, "Invalid date range")
-        return store.analytics(start, end, actor["school_id"])
+        return store.analytics(start, end, actor["school_id"], own_rooms_only(actor))
 
     @app.get("/api/incidents")
     def incidents(q: str = Query("", max_length=100), category: str = Query("", max_length=100),
@@ -588,7 +600,8 @@ def create_app(store, feed, status, origin, dist=DIST):
         if end <= start:
             raise HTTPException(422, "Invalid date range")
         return store.search(q=q, category=category, level=level, outcome=outcome, start=start, end=end,
-                            sort=sort, limit=limit, offset=offset, school=actor["school_id"])
+                            sort=sort, limit=limit, offset=offset, school=actor["school_id"],
+                            teacher=own_rooms_only(actor))
 
     @app.get("/api/audit")
     def audit(q: str = Query("", max_length=100), actor_name: str = Query("", max_length=64),
@@ -599,15 +612,15 @@ def create_app(store, feed, status, origin, dist=DIST):
 
     @app.get("/api/notes/{note_id}")
     def detail(note_id: int, actor=Depends(staff)):
-        return found(store.detail, note_id, actor["school_id"])
+        return found(store.detail, note_id, actor["school_id"], own_rooms_only(actor))
 
     @app.get("/api/notes/{note_id}/history")
     def history(note_id: int, actor=Depends(staff)):
-        return {"entries": found(store.history, note_id, actor["school_id"])}
+        return {"entries": found(store.history, note_id, actor["school_id"], own_rooms_only(actor))}
 
     @app.get("/api/notes")
     def notes(actor=Depends(staff)):
-        return {"notes": store.recent(actor["school_id"]), "status": dict(status)}
+        return {"notes": store.recent(actor["school_id"], own_rooms_only(actor)), "status": dict(status)}
 
     def found(action, *args):
         try:
@@ -617,13 +630,14 @@ def create_app(store, feed, status, origin, dist=DIST):
 
     @app.get("/api/notes/{note_id}/audio")
     def audio(note_id: int, actor=Depends(staff)):
-        return Response(found(store.audio, note_id, actor["username"], actor["school_id"]), media_type="audio/wav")
+        return Response(found(store.audio, note_id, actor["username"], actor["school_id"], own_rooms_only(actor)), media_type="audio/wav")
 
     @app.put("/api/notes/{note_id}/review/{outcome}")
     def review(note_id: int, outcome: Literal["real", "harmless", "unsure"],
                revision: int | None = Query(None, ge=0), actor=Depends(staff)):
         try:
-            record = found(store.review, note_id, outcome, actor["username"], revision, actor["school_id"])
+            record = found(store.review, note_id, outcome, actor["username"], revision,
+                           actor["school_id"], own_rooms_only(actor))
         except ValueError:
             raise HTTPException(409, "Another staff member updated this review") from None
         refresh()
