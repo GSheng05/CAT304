@@ -25,6 +25,7 @@ export default function PhoneAlerts({version, admin}) {
       {!data ? !error && <LoadState/> : !data.available ? <p>Telegram alerts are not set up on this server. Ask your administrator.</p> : <>
         <h2>{data.connected ? "Telegram is connected" : "Telegram is not connected"}</h2>
         {data.error && <p className="notice" role="alert">{data.error} Phone alerts may be delayed. The dashboard still works.</p>}
+        {data.principal_connected===false && <p className="notice">No principal has connected Telegram. If nobody responds to an alert, there is no one to tell.</p>}
         {data.connected ? <>
           {last && <p>Last alert · note #{last.note_id} · {when(last.at)} · {{sent:"Sent",waiting:"Sending",clip:"Sent, recording on its way",failed:"Not delivered"}[last.state]}</p>}
           <div className="phone-actions"><button className="primary" disabled={busy} onClick={()=>run(()=>api("telegram/test","POST"),"Test message sent.")}>Send test message</button>
