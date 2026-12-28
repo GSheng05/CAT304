@@ -704,4 +704,24 @@ def create_accounts_router(store, cookie_name: str) -> APIRouter:
             "decided_by": actor["username"],
         }
 
+    # 6. Devices ------------------------------------------------------------
+    @router.delete("/devices/{device_name}/room")
+    def unlink_device(device_name: str, actor: dict = Depends(require_roles("operator"))):
+        with store._tx() as db:
+            dev = db.execute(
+                "SELECT id, room_id FROM cg_devices WHERE name=%s FOR UPDATE", (device_name,)
+            ).fetchone()
+            if not dev:
+                _err("NOT_FOUND", "Device not found", 404)
+            if dev["room_id"] is None:
+                _err("CONFLICT", "Device is not linked to a room", 409)
+            school_id = db.execute(
+                """SELECT b.school_id FROM cg_rooms r
+                   JOIN cg_buildings b ON b.id = r.building_id WHERE r.id=%s""",
+                (dev["room_id"],),
+            ).fetchone()["school_id"]
+            db.execute("UPDATE cg_devices SET room_id=NULL WHERE id=%s", (dev["id"],))
+            _audit_scoped(db, actor["username"], f"unlinked device {device_name}", school_id)
+        return {"device_name": device_name, "room_id": None}
+
     return router
