@@ -50,3 +50,74 @@ ALTER TABLE cg_notes ADD COLUMN IF NOT EXISTS review_by text;
 ALTER TABLE cg_notes ADD COLUMN IF NOT EXISTS reviewed_at double precision;
 ALTER TABLE cg_notes ADD COLUMN IF NOT EXISTS revision integer NOT NULL DEFAULT 0;
 CREATE INDEX IF NOT EXISTS cg_notes_time ON cg_notes(happened_at DESC,id DESC);
+
+-- Schools, rooms and sensors. Every statement here is safe to run again.
+CREATE TABLE IF NOT EXISTS cg_schools (
+    id integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    name text NOT NULL,
+    kind text NOT NULL DEFAULT 'school' CHECK (kind IN ('school','university')),
+    address text NOT NULL DEFAULT '',
+    status text NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','active','suspended','rejected')),
+    retention_days integer NOT NULL DEFAULT 30 CHECK (retention_days BETWEEN 1 AND 365),
+    min_level text NOT NULL DEFAULT 'review' CHECK (min_level IN ('review','high')),
+    created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS cg_buildings (
+    id integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    school_id integer NOT NULL REFERENCES cg_schools,
+    name text NOT NULL,
+    UNIQUE (school_id, name)
+);
+CREATE TABLE IF NOT EXISTS cg_rooms (
+    id integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    building_id integer NOT NULL REFERENCES cg_buildings,
+    name text NOT NULL,
+    floor text NOT NULL DEFAULT '',
+    UNIQUE (building_id, name)
+);
+ALTER TABLE cg_users ADD COLUMN IF NOT EXISTS school_id integer REFERENCES cg_schools;
+ALTER TABLE cg_users ADD COLUMN IF NOT EXISTS full_name text NOT NULL DEFAULT '';
+ALTER TABLE cg_users ADD COLUMN IF NOT EXISTS email text;
+ALTER TABLE cg_users ADD COLUMN IF NOT EXISTS status text NOT NULL DEFAULT 'active'
+    CHECK (status IN ('pending','active','disabled'));
+CREATE UNIQUE INDEX IF NOT EXISTS cg_users_email ON cg_users (lower(email));
+-- 'admin' stays allowed until the code and website switch to 'principal'.
+ALTER TABLE cg_users DROP CONSTRAINT IF EXISTS cg_users_role_check;
+ALTER TABLE cg_users ADD CONSTRAINT cg_users_role_check
+    CHECK (role IN ('admin','principal','teacher','operator'));
+CREATE TABLE IF NOT EXISTS cg_teacher_rooms (
+    username text NOT NULL REFERENCES cg_users ON DELETE CASCADE,
+    room_id integer NOT NULL REFERENCES cg_rooms,
+    PRIMARY KEY (username, room_id)
+);
+CREATE TABLE IF NOT EXISTS cg_invites (
+    token_digest bytea PRIMARY KEY,
+    school_id integer NOT NULL REFERENCES cg_schools,
+    email text NOT NULL,
+    role text NOT NULL DEFAULT 'teacher' CHECK (role = 'teacher'),
+    expires_at timestamptz NOT NULL,
+    used_at timestamptz
+);
+CREATE TABLE IF NOT EXISTS cg_sensor_requests (
+    id integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    room_id integer NOT NULL REFERENCES cg_rooms,
+    requested_by text NOT NULL REFERENCES cg_users,
+    status text NOT NULL DEFAULT 'requested'
+        CHECK (status IN ('requested','approved','installed','rejected')),
+    decided_by text REFERENCES cg_users,
+    requested_at timestamptz NOT NULL DEFAULT now(),
+    decided_at timestamptz,
+    installed_at timestamptz
+);
+CREATE TABLE IF NOT EXISTS cg_devices (
+    id integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    name text NOT NULL UNIQUE,
+    room_id integer REFERENCES cg_rooms,
+    status text NOT NULL DEFAULT 'active' CHECK (status IN ('active','disabled')),
+    last_seen timestamptz
+);
+ALTER TABLE cg_notes ADD COLUMN IF NOT EXISTS school_id integer REFERENCES cg_schools;
+ALTER TABLE cg_notes ADD COLUMN IF NOT EXISTS room_id integer REFERENCES cg_rooms;
+CREATE INDEX IF NOT EXISTS cg_notes_school ON cg_notes (school_id, happened_at DESC);
+-- No foreign key: audit entries must never depend on other rows.
+ALTER TABLE cg_audit ADD COLUMN IF NOT EXISTS school_id integer;

@@ -52,6 +52,15 @@ def _digest(token):
     return hashlib.sha256(token.encode()).digest()
 
 
+def may_see_alerts(actor):
+    # school_status is None for accounts without a school yet. Stage 2 will refuse those.
+    return (
+        actor["role"] != "operator"
+        and actor["status"] == "active"
+        and actor["school_status"] in (None, "active")
+    )
+
+
 def _audit(db, username, action, note_id=None):
     db.execute(
         "INSERT INTO cg_audit(username,action,note_id) VALUES (%s,%s,%s)",
@@ -342,6 +351,8 @@ class Store:
         derived = _derive(password, row["salt"] if row else bytes(16))
         if not row or not hmac.compare_digest(row["password_hash"], derived):
             return None
+        if row["status"] == "disabled":
+            return None
         token = secrets.token_urlsafe(32)
         with self._tx() as db:
             db.execute("DELETE FROM cg_sessions WHERE digest=%s", (_digest(old_token),))
@@ -351,15 +362,17 @@ class Store:
                 (_digest(token), username, SESSION_SECONDS),
             )
             _audit(db, username, "login")
-        return token, {"username": username, "role": row["role"]}
+        return token, self.user(token)
 
     def user(self, token):
         if not token:
             return None
         with self._tx() as db:
             return db.execute(
-                """SELECT username,role FROM cg_sessions JOIN cg_users USING(username)
-                              WHERE digest=%s AND expires_at > now()""",
+                """SELECT u.username, u.role, u.school_id, u.status, s.status AS school_status
+                              FROM cg_sessions c JOIN cg_users u USING(username)
+                              LEFT JOIN cg_schools s ON s.id=u.school_id
+                              WHERE c.digest=%s AND c.expires_at > now() AND u.status <> 'disabled'""",
                 (_digest(token),),
             ).fetchone()
 
@@ -461,7 +474,12 @@ def create_app(store, feed, status, origin, dist=DIST):
             raise HTTPException(401, "Sign in")
         return actor
 
-    def admin(actor=Depends(user)):
+    def staff(actor=Depends(user)):
+        if not may_see_alerts(actor):
+            raise HTTPException(403, "Account cannot access alerts")
+        return actor
+
+    def admin(actor=Depends(staff)):
         if actor["role"] != "admin":
             raise HTTPException(403, "Administrator required")
         return actor
@@ -511,12 +529,12 @@ def create_app(store, feed, status, origin, dist=DIST):
         return store.settings()
 
     @app.get("/api/monitor")
-    def monitor(after: int | None = Query(None, ge=0), actor=Depends(user)):
+    def monitor(after: int | None = Query(None, ge=0), actor=Depends(staff)):
         ids, more = (store.recent_ids(), False) if after is None else store.ids_after(after)
         return {"ids": ids, "more": more, "status": dict(status)}
 
     @app.get("/api/analytics")
-    def analytics(start: float = Query(0, ge=0), end: float = Query(1e12, gt=0), actor=Depends(user)):
+    def analytics(start: float = Query(0, ge=0), end: float = Query(1e12, gt=0), actor=Depends(staff)):
         if end <= start:
             raise HTTPException(422, "Invalid date range")
         return store.analytics(start, end)
@@ -526,7 +544,7 @@ def create_app(store, feed, status, origin, dist=DIST):
                   level: Literal["", "review", "high"] = "", outcome: Literal["", "pending", "real", "harmless", "unsure", "unresolved", "reviewed"] = "",
                   start: float = Query(0, ge=0), end: float = Query(1e12, gt=0),
                   sort: Literal["newest", "oldest", "priority"] = "newest",
-                  limit: int = Query(25, ge=1, le=100), offset: int = Query(0, ge=0), actor=Depends(user)):
+                  limit: int = Query(25, ge=1, le=100), offset: int = Query(0, ge=0), actor=Depends(staff)):
         if end <= start:
             raise HTTPException(422, "Invalid date range")
         return store.search(q=q, category=category, level=level, outcome=outcome, start=start, end=end,
@@ -540,15 +558,15 @@ def create_app(store, feed, status, origin, dist=DIST):
         return store.audit_page(q=q, actor=actor_name, action=action, start=start, end=end, limit=limit, offset=offset)
 
     @app.get("/api/notes/{note_id}")
-    def detail(note_id: int, actor=Depends(user)):
+    def detail(note_id: int, actor=Depends(staff)):
         return found(store.detail, note_id)
 
     @app.get("/api/notes/{note_id}/history")
-    def history(note_id: int, actor=Depends(user)):
+    def history(note_id: int, actor=Depends(staff)):
         return {"entries": found(store.history, note_id)}
 
     @app.get("/api/notes")
-    def notes(actor=Depends(user)):
+    def notes(actor=Depends(staff)):
         return {"notes": store.recent(), "status": dict(status)}
 
     def found(action, *args):
@@ -558,12 +576,12 @@ def create_app(store, feed, status, origin, dist=DIST):
             raise HTTPException(404, "Incident unavailable") from None
 
     @app.get("/api/notes/{note_id}/audio")
-    def audio(note_id: int, actor=Depends(user)):
+    def audio(note_id: int, actor=Depends(staff)):
         return Response(found(store.audio, note_id, actor["username"]), media_type="audio/wav")
 
     @app.put("/api/notes/{note_id}/review/{outcome}")
     def review(note_id: int, outcome: Literal["real", "harmless", "unsure"],
-               revision: int | None = Query(None, ge=0), actor=Depends(user)):
+               revision: int | None = Query(None, ge=0), actor=Depends(staff)):
         try:
             record = found(store.review, note_id, outcome, actor["username"], revision)
         except ValueError:
@@ -577,6 +595,10 @@ def create_app(store, feed, status, origin, dist=DIST):
         refresh()
         return Response(status_code=204)
 
+    def watching(token):
+        actor = store.user(token)
+        return bool(actor) and may_see_alerts(actor)
+
     @app.websocket("/ws")
     async def live(socket: WebSocket):
         token = socket.cookies.get(cookie)
@@ -584,7 +606,7 @@ def create_app(store, feed, status, origin, dist=DIST):
             socket.headers.get("host") != site.netloc
             or socket.headers.get("origin") != origin
             or socket.url.scheme != ("wss" if tls else "ws")
-            or not await asyncio.to_thread(store.user, token)
+            or not await asyncio.to_thread(watching, token)
         ):
             await socket.close(1008)
             return
@@ -601,7 +623,7 @@ def create_app(store, feed, status, origin, dist=DIST):
                 if receive in done:
                     receive.result()
                     receive = asyncio.create_task(socket.receive_text())
-                if not await asyncio.to_thread(store.user, token):
+                if not await asyncio.to_thread(watching, token):
                     await socket.close(1008)
                     return
                 if pending in done:
