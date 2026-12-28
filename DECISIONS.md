@@ -76,3 +76,7 @@ One event can still make two alerts: a quick review alert for the sound, then a 
 ## Product Phase 1 · 28 December 2026
 
 [Design submission D10](docs/product/DECISIONS.md) records proposals only. Human approval is pending.
+
+## Product implementation · 29 December 2026
+
+[Decisions D12 and D13](docs/product/DECISIONS.md) record design authority and separate session boundaries. Preserve the production school integration gate.

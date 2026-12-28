@@ -59,3 +59,7 @@ Use the [21-operation inventory](API_CONTRACT.md) alongside this matrix. Keep th
 | School active versus Principal active | Approval updates the school. The Principal still needs separate activation. | Confirm activation interface with authentication owner. |
 
 A Teacher loses visibility of a request when the associated room leaves their scope, even if they submitted it. Filter building parents, counts and search results accordingly. Principals may reactivate their own school’s teachers under the target policy, without restoring prior sessions. All protected operations require both current membership and an eligible school where applicable.
+
+## Phase 2 transitional UI · D13
+
+Only current unscoped teacher/admin sessions enter the existing production workspace. Unsupported roles, pending, inactive, rejected or suspended accounts and school-scoped responses receive a status and sign-out screen. This is a client compatibility guard. It adds no server permissions. The loopback simulation is separate and has no staff identity. Keep it confined to disposable local demonstrations.

@@ -31,7 +31,7 @@ Until resolved, keep new privileges denied, unsupported operations unavailable a
 
 ## Design approval gate
 
-Status **closed to implementation**. Reviewer, date, decision, 12 artifact links with revision, outstanding changes and affected requirement IDs are unrecorded. Add an explicit approval or rejection here with evidence. Later changes require an appended supersession record with source, rationale, impact, owner and effective revision.
+Status **authorised under D12** for the premium direction. D10 and D11 preserve historical submissions. Contract approval remains separate.
 
 ## D10 · Phase 1 design submission · 28 December 2026
 
@@ -50,3 +50,7 @@ The user authorised reconciliation of Person 2’s Stage 1 Draft v1 and the revi
 ## D12 · 29 December 2026 · User authorisation
 
 The user explicitly authorised autonomous progression beyond the design gate conditional on following the premium direction, and integration of main into selina. This supersedes the stop instructions in D02, D04 and D11 for Review 02 (1c0793d). UX-02 may proceed on this authority. Keep horizontal navigation, distinct role contexts, responsive validation and privacy requirements. No claim of separate usability sign-off. Q02 contact details remain open. Q01, Q03 and Q09 are independent contract and ownership decisions. The team software branch was inspected only. Neither importing it nor changing its owners’ interfaces is implied.
+
+## D13 · 29 December 2026 · Preserve separate session contracts
+
+While Q09 is unresolved, allow the existing unscoped teacher/admin clients to continue. Status-bearing or tenant-bound identities must wait for the appropriate portal rather than inheriting the legacy workspace. The local simulation must carry an explicit server marker in addition to loopback and 404. This client behaviour never substitutes for server checks. Do not deploy this client on software without resolving scoped portal dispatch first. The candidate’s implicit admin conversion, default room, retained sessions, inventory creation and invitation ID scheme require owner review. Neither the candidate nor external messaging is enabled on selina.

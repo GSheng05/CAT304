@@ -104,3 +104,7 @@ Read-only comparison with software at b8b507e. The live selina contract above re
 ### Executed comparison · b8b507e only
 
 [Candidate results](../../evaluation/account-journey.json) record response keys from a synthetic PostgreSQL journey using an isolated archive. All 21 draft operations and PUT staff room replacement were exercised. This is path and example coverage, not complete equivalence. The installed request list omitted device_name and returned the Principal as decided_by while the PUT returned the Operator. Do not replace either history field with the other. The candidate created a device on installation with no heartbeat. Confirm inventory validation and installer attribution before enabling controls. Expired invitations return 410. The client must distinguish current-password failure from session expiry before integrating profile/password. Keep the approved production contract unchanged until Q09.
+
+### Local compatibility · d70ee9d
+
+The separate loopback simulation now identifies its existing GET /api/me 404 with X-ClassGuard-Mode set to laptop. A 404 alone shows a connection problem. The secure service is unchanged. Rebuild the simulation server and frontend together. Only the laptop view uses the limited local notes, review, delete, audio and socket interfaces. Session, monitor and local feed reads use a ten-second timeout when supported. An authenticated session carrying new school fields stays on a status screen pending an approved scoped workspace.

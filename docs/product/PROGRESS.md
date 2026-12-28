@@ -117,3 +117,19 @@ git archive b8b507ec8685bf0a35a685395ea841109a213274 classguard tests deploy | t
 ```
 
 Never run this candidate-only script against deployed services. It does not promote the team implementation to an approved API.
+
+### SEC-01 · current continuation point · 29 December 2026
+
+aa71b1e adds evaluation/account_journey.py and evaluation/account-journey.json. d70ee9d changes classguard/server.py, dashboard/src/{Session.jsx,api.js,Laptop.jsx,access.js,session.css} and dashboard/tests/browser_smoke.py. The earlier smoke failure is resolved. The secure fixture correctly shows unknown when mode is absent. Fixed obsolete selectors, including an ambiguous Harmless option/button. Restored a separate local laptop view with playback, review, confirmed deletion, socket refresh and a bounded fallback refresh. Unmarked 404 no longer selects the simulator.
+
+Final Linux x86-64, Python 3.12, Chromium 158.0.8127.0 regression commands from the repository root with .venv active and CHROMIUM_PATH=/tmp/chromium:
+
+| Command | Observed result |
+|---|---|
+| python -m pytest -q | 138 passed in 13.48 s, one TestClient deprecation warning |
+| npm --prefix dashboard run lint and npm --prefix dashboard run build | Both passed |
+| python -m tests.dashboard_acceptance --chromium /tmp/chromium --screenshots /tmp/latest | Nine checks passed |
+| PYTHONPATH="$PWD" python dashboard/tests/live_health.py | Live health, review and stalled read recovery passed |
+| PYTHONPATH="$PWD" CG_SCREENSHOTS=/tmp/newshots python dashboard/tests/browser_smoke.py | Passed. Eight synthetic restricted identities and unmarked 404 without incident reads or socket. Real disposable staff review, retention, audit and deletion. Local simulation playback, review and deletion. Inspected status and laptop renders at 1440, 768 and 360 px. |
+
+**Phase 2 remains open.** The scoped implementation exists outside both requested tips. Next, re-fetch main and selina, confirm the team-approved source and Q01/Q03/Q09 decisions, compare against the candidate JSON and adapt scoped portal routing with Person 3 before deployment. Require confirmed identity migration, invalidation of legacy sessions, quarantine of unmapped data, installer attribution, scoped grants, and server-side isolation including subscriptions. Re-run migration, two-school and client regressions on the actual integrated branch. Do not duplicate Person 2’s router or enable fixed credentials or external clip delivery. No Phase 3–7 completion, hardware or live classroom results. Resolve this log revision with git log -1 --format=%H --grep='Document Phase 2 compatibility checks'.
