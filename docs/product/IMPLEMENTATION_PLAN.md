@@ -1,6 +1,6 @@
 # Delivery phases
 
-[IDs, priorities and immediate dependencies](PRODUCT_SPEC.md) apply across this plan. P0 = blocker, P1 = core, P2 = conditional. Phase gates also apply to every row. The current assignment ends after Phase 0. Historical detection “Phase 3” results refer to the old engineering cycle.
+[IDs, priorities and immediate dependencies](PRODUCT_SPEC.md) apply across this plan. P0 = blocker, P1 = core, P2 = conditional. Phase gates also apply to every row. The current assignment stops at the Phase 1 design approval gate. Historical detection “Phase 3” results refer to the old engineering cycle.
 
 | Phase | Work in dependency order | Required exit evidence |
 |---|---|---|
@@ -20,3 +20,10 @@ Design notification events and audit attribution in Phase 2. Emit them with each
 1. Before any shared code, resolve the [decision queue](DECISIONS.md). Agree a change owner, path list, request/response fixtures, fallback and paired test plan. Fetch active branches again. Never import another feature branch on assumption.
 2. Deliver small vertical changes on selina. For account work use Person 2’s router and a single reviewed registration hunk. Sequence owner-run schema migration, backward-compatible server, edge/client adoption and retirement. Keep previous client support until verified.
 3. Follow [AGENTS.md](../../AGENTS.md) after every phase. Attach [acceptance results](ACCEPTANCE_CRITERIA.md), exact changed paths and commit references in [progress](PROGRESS.md). Reopen a decision or requirement if evidence changes. No next phase is implied by completion of this document.
+
+## Contract checkpoints · Review 02
+
+1. **Phase 1 now, UX-01/02.** Review the [revised screens](phase1/README.md) and [exceptions](ROLE_PERMISSIONS.md). Keep the design decision and contract decision separate. Neither implies implementation permission.
+2. **P0 before shared work, SEC-01, ORG-01, API-01.** Await Person 2’s actual v2. Diff each operation against v1, the live client and [pending corrections](API_CONTRACT.md). Obtain Person 1 agreement on schema, security, session, CSRF, rates, migration and rollback. Person 3 reviews frontend success/error fixtures, lifecycle labels, nulls and version compatibility. Secure.py owner reviews registration. Confirm other integration owners and document decisions. Block incompatible work until all affected parties confirm.
+3. **Later authorised phases only.** Phase 2 establishes scoped identity and compatibility tests. Phase 3 covers school approval, activation, invitation, self profile and password flows. Phase 4 supplies authoritative room assignment, request decisions, installation and telemetry. Schedule P1 details, lists and summaries alongside the corresponding owners. Phase 5 integrates incident and report projections. Phase 6 validates notification and audit continuity. Phase 7 rehearses the entire journey.
+4. **P2 deferred.** Bulk assignments, invitation resend/reissue, safe building or room archival, device reassignment, maintenance and advanced filters follow core acceptance. Define permissions, revocation, historical integrity and rollback before bulk or destructive actions.

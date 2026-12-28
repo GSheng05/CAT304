@@ -22,24 +22,71 @@ Authority is [secure.py](../../classguard/secure.py) and the [React client](../.
 
 Unix seconds, start inclusive and end exclusive for incidents and analytics. Page limit 1–100, default 25 incidents or 50 audit, offset ≥0. Search/category/action ≤100 chars, actor_name ≤64. Sort newest/oldest/priority. Outcomes pending, real, harmless, unsure, unresolved, reviewed. Unset filter is empty string. Note includes id, happened_at, device, level, category, outcome (nullable), expires_at, review_by, reviewed_at, revision and available details such as summary, reason, source, sounds and transcript. No embedded audio. Status includes mode, broker, database, verifier, edge, last heartbeat, error and counters. Treat absent fields as unknown. Failures include 401 session/login, 403 role/origin, 404 unavailable, 409 conflict, 415 content type, 422 validation, 429 throttle. A failed read must not render empty success.
 
-## Target contract proposals · coordinate before implementation
+## Other modules · earlier design candidates only
 
-Person 2 owns account handlers in **classguard/accounts.py**. Register the router inside create_app **before app.mount()**. Agree the integration hunk with the secure.py owner. Reuse cookie, actor, validation and transaction primitives. Keep existing routes until clients migrate. These /api/v2 examples are proposals, not implemented URLs. All require [server permission checks](ROLE_PERMISSIONS.md).
+These relative examples belong to the incident, notification and reporting owners. The proposed /api/v2 namespace has no approval. Existing routes above remain authoritative. Confirm any paging and error changes separately.
 
-| Resource and example operations | Request fields → response |
+| Candidate operation | Proposed interface |
 |---|---|
-| POST /school-applications, scoped GET /school-applications/{id}/status | school and principal contact → opaque receipt, pending, created_at. Require applicant proof |
-| GET /schools, POST /school-applications/{id}/decision, POST /activations | decision, reason, revision or activation proof → scoped status, effective_at. Approval precedes activation |
-| POST /invitations, POST /invitations/accept | recipient, expiry or secret + registration details → invitation metadata or teacher. Never return digest or expose token in logs |
-| GET/PATCH /me, POST /me/password, PATCH /people/{id}/state | allowed profile fields, current/new password or state + revision → safe actor/status. Revoke sessions on deactivation |
-| GET/POST/PATCH /buildings, /classrooms, /assignments | scoped parent, name, optional floor, staff and validity → ID, scope and revision. Mutations of existing records use /{id} |
-| GET/POST /sensor-requests, POST /sensor-requests/{id}/decision or /installation | classroom, decision/reason or device and installation details → request, state, history, device binding |
-| GET/POST/PATCH /devices, GET /devices/{id}/health | inventory identity, location and revision → assignment, telemetry timestamp, source and state |
 | GET /incidents, GET /incidents/{id}, GET /incidents/{id}/audio | authorised filters → minimal summary page, separately gated detail and WAV |
 | POST /incidents/{id}/actions | action, expected_revision, optional assignee, note, outcome → updated case, timeline and revision |
 | GET /notifications, PATCH /notifications/{id} | cursor or read flag → scoped entries, unread count and safe target |
 | GET /analytics, /reports, /exports, /audit, /system | range, scope, filters, permitted format → dated groups, report, CSV/optional PDF, event page or diagnostics |
 
-Proposed list shape {items,total,limit,offset} with stable tie-breaks and maximum 100. Use consistent ID types and documented timezones. New error shape {code,message,field_errors,request_id} excludes secrets and sensitive values. 201 create, 200 read/update, 204 no body. Use 409 for stale or invalid transitions, 422 for invalid relationships, 429 for rate limits, 503 for unavailable services. On conflict reload and ask for a fresh decision. Deny or conceal out-of-scope IDs consistently.
-
 Derive scope from trusted session and source bindings, including WebSocket routing, monitor cursors and report queries. Use atomic transitions, idempotent delivery keys and audited mutations. Never put raw invitation secrets in analytics, URL query logs or audit. Preserve MQTT payload limits and backward compatibility. Approve namespace, ownership, payload fixtures, migration order and typed client error cases before shared edits.
+
+## Accounts and campus reconciliation · pending team confirmation
+
+**Review 02 is not API Contract v2.** Inputs are Person 2’s `classguard_accounts_schools_api_contract.md` (Draft v1, Stage 1) and `ClassGuard_API_Contract_Revision_Requirements.md` (§§1–7). Neither is an approved server contract. Use this inventory for design review only. Reconcile the returned v2 with Persons 1–3 and record approval before integration. Versioning a document does not create a URL prefix.
+
+At faed1d9, no accounts.py, school tables, matching account routes or corresponding production client calls were found. The 21 operations below are **draft only**. Keep the live /api/me, login, logout, monitor, incident, settings and WebSocket interfaces intact. Retire earlier speculative school-applications, invitations, people, classrooms, PATCH /me and separate decision/installation paths from active planning. Do not create parallel resources. Activation, status proof, inventory registration and any extra endpoints need explicit decisions.
+
+### Draft v1 compatibility inventory
+
+Paths include /api. Braces in paths are parameters. Outputs list v1 keys. Collections retain their named array. O = authorised Operator administration, S = active Principal in own active school, C = active Teacher in currently assigned rooms of active school, A = active signed-in user for self. Apply [role restrictions and unresolved exceptions](ROLE_PERMISSIONS.md) before projecting data. All writes require attributed, redacted audit events including actor or application identity, action, target, time and result. Read permissions include filters, counts and linked records.
+
+| Draft operation | Scope and input | Success shape to preserve |
+|---|---|---|
+| POST /api/schools | Public · school_name, kind, address, principal_username, principal_name, principal_email, password | 201 school{id,name,kind,status}, principal{username,role,status}, both pending |
+| GET /api/schools | O · optional status, propose adding rejected to pending/active/suspended | 200 schools[{id,name,kind,address,status,created_at}] |
+| PUT /api/schools/{id}/status | O · status, suspension unresolved | 200 id,status |
+| POST /api/invites | S · email, expires_in_hours (default 168) | 201 id,email,role,expires_at,invite_token,invite_path once |
+| GET /api/invites | S | 200 invites[{id,email,role,expires_at,used_at}] |
+| DELETE /api/invites/{id} | S · revoke, preserve history | 200 deleted,id |
+| POST /api/invites/accept | Valid invitation · token, username, full_name, password, building_name, room_name, floor | 201 username,role,school_id,status,room_id · unassigned representation open |
+| GET /api/profile | A | 200 username,role,school_id,full_name,email,status · Operator school nullability open |
+| PUT /api/profile | A · full_name,email only | 200 updated,full_name,email |
+| PUT /api/profile/password | A · current_password,new_password | 200 updated |
+| GET /api/staff | S · own teachers | 200 staff[{username,full_name,email,role,status,rooms:[{id,building_name,name}]}] |
+| PUT /api/staff/{username}/status | S · own teacher status | 200 username,status |
+| GET /api/buildings | S or C · relevant parents only | 200 buildings[{id,name}] |
+| POST /api/buildings | S · name | 201 id,name |
+| PUT /api/buildings/{id} | S · name | 200 id,name |
+| GET /api/rooms | S or C | 200 rooms[{id,building_id,building_name,name,floor}] |
+| POST /api/rooms | S · building_id,name,floor | 201 id,building_id,name,floor |
+| PUT /api/rooms/{id} | S · building_id,name,floor | 200 id,building_id,name,floor |
+| POST /api/sensor-requests | C · room_id, v1 also allows Principal, disputed | 201 id,room_id,status,requested_by |
+| GET /api/sensor-requests | C own within assignment, S school, O deployment subset pending agreement | 200 requests[{id,school_id,school_name,room_id,building_name,room_name,requested_by,status,device_name,decided_by}] |
+| PUT /api/sensor-requests/{id} | S · status approved/rejected, O · installed with device_name | 200 id,status,device_name,decided_by |
+
+### P0 decisions required before binding a client
+
+- **Identity.** Derive role and tenant from server session and current membership. Never trust browser role or school. Validate the entire target chain. Preserve current 12–256 character provisioning policy and password storage. Verify current password before changing it. Agree password-change revocation policy, first Operator CLI, login throttling per account and address, registration and invite issue/redemption limits, retry interval and CSRF controls with Person 1. Retain existing same-origin protections. Registration status requires narrow proof or an approved receipt. No public ID lookup.
+- **Schools.** Proposed pending → active or rejected. Active school approval still requires Principal activation before access. Proposed active → suspended → active requires express authority. Rejected has no onward transition pending policy. Record created_at and decision actor/time/reason. Propose requiring a reason for rejection and suspension, optional for approval, subject to v1 status-only client migration. Deny invalid transitions atomically. Suspension invalidates sessions and blocks operations, including invitations. Reactivation requires fresh authentication.
+- **Invitations.** Browser fragment `/#/invite/<token>` is distinct from the acceptance API. Clear the fragment promptly. Send token only in JSON to acceptance. Return the raw value only at creation, persist hash only. Never log tokens, passwords or evidence. Bound positive expiry with team-approved maximum. Represent pending, expired, revoked and used, with expiry, nullable use/revocation times. Check recipient, school and validity while atomically creating the account and consuming the invite. Names are preferences at most. Confirm preference versus Principal preassignment and nullable room_id before modifying fixtures. Never create a grant from typed names.
+- **Staff.** Preserve username routes while agreeing stable identity keys. Principal may deactivate or reactivate own teachers only. Inactive invalidates all sessions and sockets immediately. Active again never restores them. Validate every proposed room before replacing assignments as one transaction. Re-evaluate subscriptions and permissions immediately.
+- **Requests.** No deployed enum exists here. Keep Draft v1 `requested` displayed as Pending. Proposed requested → approved → installed or requested → rejected. Rejection is terminal. Prevent duplicate open requests per room and conflicting bindings. Validate approved request, inventory identity, tenant and location together. Write binding, transition, history and audit atomically. Retain decided_by as v1’s decision actor (installer on installed response). Preserve requested_by/requested_at, approved_by/approved_at or rejected_by/rejected_at, reason, installed_by/installed_at and stable device ID separately. Preserve device_name. Future events are null until they occur. Use UTC ISO 8601 for new timestamps, retain existing Unix seconds on live routes.
+- **Failures.** Current FastAPI HTTP errors can return detail, validation returns empty 422 and origin checks can return empty 403. React uses status, including session-ended handling on 401. Keep these behaviours. Draft v1 uses 400 input/weak password/expired invitation, 401 absent or inactive session, 403 wrong role or blocked school with valid identity, 404 missing or outside scope, 409 duplicate or used invitation, 429 throttled. Propose 400 invalid/revoked token, 409 stale or invalid transition, Retry-After on 429 and a sanitised `{"error":{"code":"INVALID_INPUT","message":"Invalid input","fields":{}}}` where agreed. Resolve 400 versus 422 and the earlier flat code/message/field_errors/request_id proposal. Support bodyless failures. No global error conversion.
+
+### P1 extensions for v2 review
+
+| Candidate | Scope and boundary |
+|---|---|
+| GET /api/schools/{id}, GET/PUT /api/school | O metadata only for plural detail. S own details and allowlisted edits for singular form. No policy or status edit via profile. |
+| GET /api/staff/{username}, PUT /api/staff/{username}/rooms | S school teacher detail and atomic room_ids replacement. Resolve empty list and conflicts. |
+| GET /api/buildings/{id}, GET /api/rooms/{id} | S or C with same list scope. Room summary or separate campus projection may include authorised device and incident summaries. Unknown floor remains unspecified. |
+| GET /api/sensor-requests/{id} | Same scope as list. Include separate decisions and installation history. |
+| GET /api/devices and /api/devices/{id} | O inventory, S school and C assigned status projections only. Confirm registration with device owner and reuse installation mutation. Include stable ID, assignment, last_seen and observed state. |
+| Optional search, filter and pagination | Preserve default named collections. The earlier items,total,limit,offset proposal with stable ordering and cap 100 needs opt-in or negotiated versioning. Never silently truncate v1 lists. |
+
+No P1 spelling, payload or status is final. Require v2 success and failure examples, nullable fields, scope, validation, time conventions, audit and migration rules per operation, plus matching Person 3 fixtures. See [delivery sequence](IMPLEMENTATION_PLAN.md).

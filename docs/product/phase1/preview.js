@@ -238,7 +238,7 @@ const installed = (r) =>
         ? "Offline"
         : r === 4
           ? "Degraded"
-          : r === 9
+          : (r === 9 || requests.some(x => x.r === r))
             ? "Unknown"
             : "Online",
   badge = (r) =>
@@ -247,7 +247,7 @@ const installed = (r) =>
       { Offline: "bad", Online: "good", Degraded: "warn" }[health(r)],
     ),
   last = (r) =>
-    !installed(r) || r === 9
+    !installed(r) || (r === 9 || requests.some(x => x.r === r))
       ? "No contact"
       : r === 1
         ? "Last seen 08:14"
@@ -278,6 +278,7 @@ function requestLine(x) {
     ),
   );
 }
+const exceptions = () => rooms.map((_, r) => r).filter(r => installed(r) && health(r) !== "Online");
 function operator() {
   let entries = schools
     .map((x, j) => ({ ...x, j, type: "School" }))
@@ -301,7 +302,7 @@ function operator() {
       "Platform workspace · " + date,
       btn("nav:Devices", "Device inventory", "outline", "Radio"),
     ) +
-    `<div class="columns"><div class="stack">${panel("Service exceptions", [1, 4, 9].map((r) => line("sensor:" + r, "Radio", device(r) + " · " + room(r), school + " · " + last(r), badge(r))).join(""), tag("3 to check", "warn"))}
+    `<div class="columns"><div class="stack">${panel("Service exceptions", exceptions().map((r) => line("sensor:" + r, "Radio", device(r) + " · " + room(r), school + " · " + last(r), badge(r))).join(""), tag(exceptions().length + " to check", "warn"))}
 ${panel("School & installation queue", `<div class="cluster head">${search("Search queue") + sel("filter", "Request type", ["All", "School", "Install"], filter)}</div><div class="line oprow listhead"><span>School / room</span><span>Request</span><span>Status</span><span>Details</span></div>` + (entries.map((x) => btn(x.type === "School" ? "school:" + x.j : "request:" + x.id, `<strong>${x.name}</strong><span>${x.type === "School" ? "Registration" : "Install #" + x.id}</span>${tag(x.status, x.status === "Pending" ? "warn" : "")}<span class="link">View →</span>`, "line oprow")).join("") || none()))}</div><aside class="stack">${
       panel(
         "Platform services",
@@ -370,7 +371,7 @@ function principal() {
           },
         ).join("")}</div></div>`,
       )
-    }</div><aside class="stack">${panel("Campus coverage", `<div class="pad"><div class="eyebrow">Sensors installed · Now</div><span class="big">${count} / 10</span> rooms<div class="track"><div style="width:${count * 10}%"></div></div><p>${count - 3} online · 1 offline · 1 degraded · 1 unknown</p><div class="sep">${btn("nav:Campus", "Explore campus " + i("ArrowRight"), "primary")}</div></div>`) + panel("Sensor requests", requests.map(requestLine).join(""))}</aside></div>`
+    }</div><aside class="stack">${panel("Campus coverage", `<div class="pad"><div class="eyebrow">Sensors installed · Now</div><span class="big">${count} / 10</span> rooms<div class="track"><div style="width:${count * 10}%"></div></div><p>${count - exceptions().length} online · 1 offline · 1 degraded · ${exceptions().length - 2} unknown</p><div class="sep">${btn("nav:Campus", "Explore campus " + i("ArrowRight"), "primary")}</div></div>`) + panel("Sensor requests", requests.map(requestLine).join(""))}</aside></div>`
   );
 }
 function teacher() {
@@ -381,7 +382,7 @@ function teacher() {
       "Assigned classrooms · " + date,
       btn("nav:Requests", "Sensor requests", "outline", "Radio"),
     ) +
-    `<div class="columns"><div class="stack">${list.length ? `<section class="alert">${tag(list[0].high ? "High priority" : "Needs review", list[0].high ? "bad" : "warn")}<h2>${list[0].name}</h2><p>${room(list[0].r)} · ${stamp(list[0])} · ${list[0].status}</p>${btn("case:" + list[0].j, "Review incident " + i("ArrowRight"), "primary")}</section>` : empty("No outstanding reviews")}${panel("Other open incidents", list.slice(1).map(caseLine).join("") || empty("No other open cases"), btn("nav:Incidents", "All incidents →", "link"))}</div>${panel("My classrooms", assigned.map((r) => line("sensor:" + r, "School", room(r), installed(r) ? "Live · Listening" : "Sensor request", badge(r))).join(""))}</div>`
+    `<div class="columns"><div class="stack">${list.length ? `<section class="alert">${tag(list[0].high ? "High priority" : "Needs review", list[0].high ? "bad" : "warn")}<h2>${list[0].name}</h2><p>${room(list[0].r)} · ${stamp(list[0])} · ${list[0].status}</p>${btn("case:" + list[0].j, "Review incident " + i("ArrowRight"), "primary")}</section>` : empty("No outstanding reviews")}${panel("Other open incidents", list.slice(1).map(caseLine).join("") || empty("No other open cases"), btn("nav:Incidents", "All incidents →", "link"))}</div>${panel("My classrooms", assigned.map((r) => line("sensor:" + r, "School", room(r), installed(r) ? last(r) : "Sensor request", badge(r))).join(""))}</div>`
   );
 }
 function campus() {
@@ -676,7 +677,7 @@ function showNav(t) {
     System:
       "<p>Last check · " +
       date +
-      "</p><p>MQTT connected · PostgreSQL responding · Whisper Small on CPU · 0 queued</p><p>Investigate 3 classroom devices. No school evidence is visible here.</p>",
+      "</p><p>MQTT connected · PostgreSQL responding · Whisper Small on CPU · 0 queued</p><p>Investigate " + exceptions().length + " classroom devices. No school evidence is visible here.</p>",
     Audit: audit
       .filter((t) =>
         role === "operator"
@@ -708,9 +709,10 @@ function request(id) {
         : [];
   pop(
     "Installation #" + id,
-    `<p>${school} / ${building(x.r)} / ${room(x.r)}</p>${tag(x.status)}<p>18 Nov 2026 · MYT</p><p>${x.id === 40 ? "J. Wong" : "A. Tan"} · Requested at 08:45</p>${x.status !== "Pending" ? "<p>N. Lim · " + (x.status === "Rejected" ? "Rejected" : "Approved") + (x.id === 40 ? " at 09:10" : " at 10:30") + "</p>" : ""}${installed(x.r) ? "<p>S. Koh · Installed " + device(x.r) + " at 10:30</p>" : ""}${actions.map((t, j) => btn("decide:" + id + ":" + t, { Approved: "Approve", Rejected: "Reject", Installed: "Assign " + device(x.r) + " and install" }[t], j ? "outline" : "primary")).join("")}`,
+    `<p>${school} / ${building(x.r)} / ${room(x.r)}</p>${tag(x.status)}<p>18 Nov 2026 · MYT</p><p>${x.id === 40 ? "J. Wong" : "A. Tan"} · Requested at 08:45</p>${x.reason ? escapeText(x.reason) : ""}${x.status !== "Pending" ? "<p>N. Lim · " + (x.status === "Rejected" ? "Rejected" : "Approved") + (x.id === 40 ? " at 09:10" : " at 10:30") + "</p>" : ""}${installed(x.r) ? "<p>S. Koh · Installed " + device(x.r) + " at 10:30</p><p>Connectivity unknown · Awaiting first heartbeat</p>" : ""}${actions.map((t, j) => btn("decide:" + id + ":" + t, { Approved: "Approve", Rejected: "Reject", Installed: "Assign " + device(x.r) + " and install" }[t], j ? "outline" : "primary")).join("")}`,
   );
 }
+const rejectionField = '<label>Demo reason<select name="input"><option>Incomplete information</option><option>Duplicate request</option></select></label>';
 function dispatch(a) {
   let [k, v, w] = a.split(":"),
     r = Number(v);
@@ -743,11 +745,14 @@ function dispatch(a) {
           btn("invite", "View invitation"),
       );
       break;
+    case "accepted":
+      pop("Registration complete", "<p>Your teacher account is active. No rooms are assigned yet. Your principal must confirm classroom access.</p>" + btn("close", "Done", "primary"));
+      break;
     case "invite":
       pop(
         "Teacher invitation",
         "<p>Meranti School · Valid until 20 Nov 2026</p>" +
-          btn("go:teacher", "Accept demo invitation", "primary"),
+          btn("accepted", "Accept demo invitation", "primary"),
       );
       break;
     case "register":
@@ -818,17 +823,18 @@ function dispatch(a) {
       let s = schools[r];
       pop(
         s.name,
-        `<p>Registration · 18 Nov 2026</p>${tag(s.status)}<div class="cluster space">${s.status === "Pending" ? btn("schoolDecision:" + r + ":Approved", "Approve", "primary") + btn("schoolDecision:" + r + ":Rejected", "Reject", "outline") : "Decision recorded"}</div>`,
+        `<p>Registration · 18 Nov 2026</p>${s.reason ? escapeText(s.reason) : ""}${tag(s.status)}<div class="cluster space">${s.status === "Pending" ? btn("schoolDecision:" + r + ":Approved", "Approve", "primary") + btn("schoolDecision:" + r + ":Rejected", "Reject", "outline") : s.status === "Active" ? "School active · Principal activation pending" : "Rejected · Access closed"}</div>`,
       );
       break;
     }
     case "schoolDecision":
       confirmTask(
         w === "Approved" ? "Approve school?" : "Reject school?",
-        "<p>" + schools[r].name + "</p>",
+        "<p>" + schools[r].name + "</p>" + (w === "Approved" ? "<p>Principal activation is a separate step.</p>" : rejectionField),
         "Confirm",
-        () => {
-          schools[r].status = w;
+        (value) => {
+          schools[r].reason = value;
+          schools[r].status = w === "Approved" ? "Active" : "Rejected";
           audit.unshift("10:30 · S. Koh · " + w + " " + schools[r].name);
           finish("School decision recorded");
         },
@@ -840,10 +846,12 @@ function dispatch(a) {
     case "decide":
       confirmTask(
         "Confirm change",
-        "<p>Request #" + r + " → " + w + "</p>",
+        "<p>Request #" + r + " → " + w + "</p>" + (w === "Rejected" ? rejectionField : ""),
         "Confirm",
-        () => {
-          requests.find((x) => x.id === r).status = w;
+        (value) => {
+          const requestRow = requests.find((x) => x.id === r);
+          requestRow.reason = value;
+          requestRow.status = w;
           audit.unshift(
             "10:30 · " +
               (role === "operator" ? "S. Koh" : "N. Lim") +

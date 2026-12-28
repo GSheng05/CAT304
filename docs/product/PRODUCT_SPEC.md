@@ -104,3 +104,7 @@ P = Product-Level Transformation & Full-Stack System Upgrade. U = Premium Produc
 | P18 | VAL-01, HW-01, acceptance register | | |
 | P19 | DOC-01, GOV-01, SRC-01 | | |
 | P20 | GOV-01, AUD-01 | | |
+
+## Phase 1 clarification · pending v2
+
+For API-01, ACC-01, INVITE-01, BLD-01 and SNS-01, use the [Draft v1 comparison](API_CONTRACT.md) and [permission exceptions](ROLE_PERMISSIONS.md) for design review. Pending is a presentation label for requested sensor work. No draft field, route or role expansion is approved. The [delivery checkpoints](IMPLEMENTATION_PLAN.md) govern confirmation.

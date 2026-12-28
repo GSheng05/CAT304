@@ -44,3 +44,18 @@ First Operator is provisioned only through a controlled terminal command with au
 **Decision order.** Validate origin/session, current account and school state, active role, resource ancestry and assignment, permitted action, evidence grant and expiry, then revision. Recheck on linked resources, aggregates, exports, notification targets and WebSocket delivery. Revoke stale sessions and clear cached content on deactivation or loss of scope. Pending, rejected, suspended and deactivated identities receive only appropriate status/help and sign-out, never protected data. Return non-disclosing errors. Restrict eligibility checks to verified applicants. Unknown roles deny by default.
 
 Operator sensitive access requires separately approved purpose, named individual, school/incident, permitted fields, expiry, revocation and audit of grant/use. Do not log content. Approval authority and credential delivery remain [open](DECISIONS.md). Service principals have no staff permissions. Edge publishes only its own approved candidate, evidence and heartbeat, server alone requests and completes them.
+
+## Draft v1 exceptions · pending v2
+
+Use the [21-operation inventory](API_CONTRACT.md) alongside this matrix. Keep the narrower product scope for prototypes. No new grants are effective.
+
+| Disagreement or ambiguity | Review 02 boundary | Decision required |
+|---|---|---|
+| Draft principal or teacher request creation | Assigned Teacher only, Principal decides. Prevent self-approval. | Confirm Principal submission and independent approver if allowed. |
+| Draft Operator lists all schools’ requests | Only authorised deployment metadata for approved requests and installed history. No pending/rejected cases, teacher contact, incident content or audio. | Confirm history, requester identity redaction and any wider administrative visibility. |
+| Draft Operator can suspend | No suspension or restoration control. Reject protected access while suspended. | Confirm actor, transitions, reasons and Principal activation proof. |
+| Acceptance returns active Teacher and room_id | Registration alone grants zero rooms. Only a validated Principal assignment grants access. | Confirm preassignment or preference, nullability and assignment revocation behaviour. |
+| Signed-in profile versus blocked account | Active self only. Status-only proof confers no profile, monitoring or school listing access. | Agree status channel, expiry and Operator school representation. |
+| School active versus Principal active | Approval updates the school. The Principal still needs separate activation. | Confirm activation interface with authentication owner. |
+
+A Teacher loses visibility of a request when the associated room leaves their scope, even if they submitted it. Filter building parents, counts and search results accordingly. Principals may reactivate their own school’s teachers under the target policy, without restoring prior sessions. All protected operations require both current membership and an eligible school where applicable.

@@ -59,3 +59,18 @@ For each phase run relevant tests plus existing regression suites after integrat
 12. Generate and reconcile the school safety report.
 
 Repeat rejection and recovery branches separately. Keep disposable accounts, seeded data, storage and device identities isolated from live operation. Label seeded UI, generated inference and physical input distinctly.
+
+## Review 02 contract checks
+
+Only the UX preview checks can be exercised now. The following are proposed future integration tests pending team-confirmed v2. Use two schools, two teachers with disjoint room memberships, an Operator, inactive identities and separate sessions. Run against a disposable database. Never treat simulated UI states as server evidence.
+
+| Parent ID | Required evidence |
+|---|---|
+| API-01 | Compare each of 21 v1 operations and any approved additions with Person 3 fixtures. Verify method, path, fields, nullable IDs, timestamps, named collections, paging defaults and error cases. Demonstrate existing /me, 204, detail, empty 403/422 and 401 expiry handling. Test any approved migration in both client generations. |
+| SEC-01, ORG-01 | For every protected operation test allowed role, absent/revoked session, wrong role, blocked school and foreign ID. Expect agreed 401/403 and indistinguishable 404 for foreign/missing IDs. Confirm no cross-scope rows, counts, events, audio or writes, including forged role/tenant fields and linked resources. Test CSRF and agreed login, registration and invitation limits with 429 feedback and recovery. |
+| ACC-01 | Register pending school and Principal. Verify narrow status proof, rejected list filter, no public ID access, approval before activation and denial while pending/rejected/suspended. Test valid and forbidden school transitions, reason validation, attribution, rollback and session invalidation. |
+| INVITE-01 | Check expiry bounds, hash-only persistence, no token in logs/list, revoked/expired/used failures and concurrent redemption yielding one account. Verify password minimum and current-password check. Deactivate with active HTTP and WebSocket sessions, reactivate and require fresh login. |
+| BLD-01, CAM-01 | Names alone confer no access. Replace assignments with a mixed-tenant room set and verify zero partial writes. Remove a room and verify its parents, telemetry, history and notifications disappear from Teacher scope where no other access remains. |
+| SNS-01, TEL-01 | Reject unassigned requests, duplicate open requests, self-approval, rejected installation, invalid device and wrong-room binding. Race two installs for one device. Require one success and no partial change on failure. Check separate approver and installer times and actors, decided_by compatibility, unknown before heartbeat and correct offline recovery. |
+| VAL-01 | Register → approve → activate → create building and room → invite → accept → assign → Teacher requests → Principal approves → Operator installs. Reconcile list/detail, audit, scoped notifications and redacted logs at each step. Repeat with rejection and retries. |
+| UX-01, UX-02 | Simulate acceptance without rooms, active school awaiting Principal activation, rejection reason, installation without heartbeat and unchanged online count. Re-submit affected previews for explicit review. |

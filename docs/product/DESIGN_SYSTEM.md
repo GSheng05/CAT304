@@ -66,3 +66,7 @@ Use consistent Lucide icons with accessible names. Reuse headers, local panels, 
 - **Investigation** — split filtered list and detail with location, severity, AI evidence and verification, authorised waveform derived from real audio with playback and seek, transcript when available, staff, notes, activity timeline, acknowledgement, escalation and resolution. Handle denied, unsupported and expired media without synthetic traces.
 - **Sensor Deployment** — show the same request in a searchable table and a workflow detail. Reflect actual decisions, responsible staff, dates, installation progress and device binding. Rejected requests cannot show as installed. Cover within portal previews. No seventh mandatory preview.
 - Use realistic synthetic structures only in isolated previews. Preserve application contracts during incremental implementation after approval. Capture actual browser screenshots of every major page at desktop, tablet and phone sizes and inspect spacing, density, alignment and journeys.
+
+## Review 02 · proposed state labels
+
+Use [the revised walkthrough](phase1/README.md). Pending on a sensor request represents Draft v1 requested. School Active and Principal activation pending can coexist. Registration complete may have zero classrooms. An installed sensor with no heartbeat shows Unknown. Show decision and installation as separate timeline entries. These labels and states remain under review with the [contract](API_CONTRACT.md).

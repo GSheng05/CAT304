@@ -1,4 +1,4 @@
-# ClassGuard · Design review 01
+# ClassGuard · Design review 02
 
 Open [index.html](index.html) in a browser with JavaScript enabled. The dark strip is a review tool outside the product. Switch screen and state independently. The circular arrow resets all changes. Resize to compare desktop with phone. The exported single file also works offline. Use fictional inputs only.
 
@@ -34,3 +34,7 @@ python docs/product/phase1/check.py
 ```
 
 Review the paired layouts, information hierarchy, action wording, evidence boundaries, status colours and mobile navigation. Record the reviewer, decision, date, exact revision and any requested changes in [decisions](../DECISIONS.md). Approval cannot be inferred from testing.
+
+## Review 02 · pending contract and layout decisions
+
+Use Sign in → View invitation → Accept demo invitation to see registration without room access. The separate Teacher preview uses an already assigned account. Approve a school in Operator and reopen the row to see the separate activation step. Approve #41 in Principal, then install as Operator and compare coverage with the original five online devices. A new installation stays unknown. Reset and reject #41 to inspect the reason and absence from the Operator queue. Reason options and required fields are illustrative. See [contract questions](../ROLE_PERMISSIONS.md#draft-v1-exceptions--pending-v2).

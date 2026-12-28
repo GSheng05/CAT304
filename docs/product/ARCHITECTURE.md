@@ -72,3 +72,16 @@ erDiagram
 - Validate parentage server-side with tenant-consistent keys. Unique device identity and one active installation per device. Record installation time, operator, location, verified device identity and request. Separate inventory/maintenance from observed connectivity. Record fresh/unknown explicitly. Never infer availability from assignment.
 - Preserve candidate and verification timestamps separately from staff actions. Rejected audio remains volatile. Give accepted cases a revision, assignee and status. Timeline links actor, action, time, reason, outcome and protected notes. Keep private content out of general audit and logs. Protect sensitive note text and define its deletion policy before writing it.
 - Scope audit and policy records explicitly. Notification uniqueness per recipient, event and type. Store read state separately. Enforce authorisation on opening a target after reassignment. Reports and exports use the same permitted population as lists. Minimise export contents and protect temporary files. External delivery stays disabled unless configured and tested.
+
+## Accounts integration review · pending v2
+
+The [draft inventory](API_CONTRACT.md) describes a future boundary within the existing application. Person 2 owns accounts.py. Coordinate the single pre-mount registration and shared session dependency with the secure.py owner, schema and grants with Person 1, and fixtures with Person 3. Keep cg_users usernames and audit attribution readable across any stable-ID migration. A draft room maps to the logical CLASSROOM, and device to SENSOR. No second classroom, device, authentication or incident store.
+
+| Transaction boundary | Invariant and producer |
+|---|---|
+| School and Principal | Create both pending together. Keep a decision history linked to the Operator, timestamp and reason. Track Principal activation separately. Invalidate users’ sessions and stop scoped delivery on suspension. |
+| Invitation and membership | Bind school, intended recipient and expiry to a unique hash. Recheck revocation and school eligibility on consumption. Account creation and single use succeed together. Resolve authorised room membership independently. |
+| Staff and rooms | Tenant-consistent foreign keys, stable staff identity and distinct assignment intervals. Replace all validated room_ids or none. Re-evaluate sessions, caches, subscriptions and notification targets. |
+| Request and installation | Enforce one open request per room and unique active device binding under concurrency. Preserve decision and installation events independently. Resolve device_name against trusted inventory. A new binding starts with unknown connectivity until a relevant fresh heartbeat. Never reuse prior placement health. |
+
+Account workflows emit scoped administrative audit and notification events only on successful changes, with stable event IDs for retry. Coordinate failure logging separately. The audit owner sets query and retention policy. The notification owner handles deduplication and read state. Device/MQTT supplies real identity and health. Incident owners retain actions and evidence. Reporting owns aggregates and exports. Share only validated scope and necessary identifiers. Confirm these boundaries before allocating work. No new service or migration is authorised.
