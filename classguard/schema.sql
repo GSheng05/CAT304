@@ -121,3 +121,18 @@ ALTER TABLE cg_notes ADD COLUMN IF NOT EXISTS room_id integer REFERENCES cg_room
 CREATE INDEX IF NOT EXISTS cg_notes_school ON cg_notes (school_id, happened_at DESC);
 -- No foreign key: audit entries must never depend on other rows.
 ALTER TABLE cg_audit ADD COLUMN IF NOT EXISTS school_id integer;
+
+-- Optional Telegram alerts. body holds only the alert type, room and time.
+CREATE TABLE IF NOT EXISTS cg_telegram (
+    username text PRIMARY KEY REFERENCES cg_users ON DELETE CASCADE,
+    chat_id bigint UNIQUE NOT NULL,
+    linked_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS cg_telegram_queue (
+    note_id bigint NOT NULL REFERENCES cg_notes ON DELETE CASCADE,
+    username text NOT NULL REFERENCES cg_telegram ON DELETE CASCADE,
+    body text NOT NULL,
+    state text NOT NULL DEFAULT 'waiting' CHECK (state IN ('waiting','sent','failed')),
+    created_at timestamptz NOT NULL DEFAULT now(),
+    PRIMARY KEY (note_id, username)
+);

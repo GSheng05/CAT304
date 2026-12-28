@@ -15,3 +15,4 @@ GRANT INSERT ON cg_users TO cg_service;
 GRANT UPDATE(full_name,email,status,salt,password_hash) ON cg_users TO cg_service;
 GRANT SELECT, INSERT, DELETE ON cg_teacher_rooms, cg_invites TO cg_service;
 GRANT UPDATE(used_at) ON cg_invites TO cg_service;
+GRANT SELECT, INSERT, UPDATE, DELETE ON cg_telegram, cg_telegram_queue TO cg_service;

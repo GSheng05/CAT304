@@ -1,13 +1,15 @@
 import { useState } from "react";
-import { Activity, BarChart3, Bell, ClipboardList, HeartPulse, LayoutDashboard, Menu, Settings, Shield, X } from "lucide-react";
+import { Activity, BarChart3, Bell, ClipboardList, HeartPulse, LayoutDashboard, Menu, Settings, Shield, Smartphone, X } from "lucide-react";
 import Session, { Brand } from "./Session";
 import Admin from "./Admin";
+import PhoneAlerts from "./PhoneAlerts";
 import { useFeed } from "./useFeed";
 import { Overview, Incidents, Analytics, Health } from "./Pages";
 
 const sections = [
   ["overview","Overview",LayoutDashboard], ["incidents","Incidents",ClipboardList],
   ["analytics","Analytics",BarChart3], ["health","System Health",HeartPulse],
+  ["phone","Phone Alerts",Smartphone],
   ["audit","Audit Log",Shield], ["settings","Settings",Settings]
 ];
 
@@ -56,6 +58,7 @@ function Workspace({user, logout}) {
         {page==="incidents" && <Incidents key={initialFilter} initialFilter={initialFilter} version={feed.version} selected={selected} select={setSelected} admin={admin}/>}
         {page==="analytics" && <Analytics version={feed.version}/>}
         {page==="health" && <Health status={feed.status} online={feed.online && !feed.failed} mode={mode}/>}
+        {page==="phone" && <PhoneAlerts version={feed.version}/>}
         {admin && ["audit","settings"].includes(page) && <Admin key={page} page={page} version={feed.version} verifier={feed.status?.verifier}/>}
       </main>
       <footer><Activity size={14}/> ClassGuard · Staff decision support</footer>

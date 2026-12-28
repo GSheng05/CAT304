@@ -72,3 +72,11 @@ Team testing found that crying while saying "help me" gave a phrase alert with n
 - "Stop bullying me" (him, her, them, us) is a new review phrase.
 
 One event can still make two alerts: a quick review alert for the sound, then a high alert with the words and the sound. The first is kept so that crying without words is not delayed by Whisper.
+
+## Telegram alerts (29 December 2026)
+
+- **Privacy change to review.** The system was fully local. With Telegram on, the alert type, room and time go to Telegram, outside the school. Recordings, transcripts and the matched phrase do not. It is off by default and each person opts in.
+- Staff connect with a one-time code from their signed-in session. A bot cannot start a chat from a phone number.
+- Alerts are queued in the same database transaction as the incident, inside a savepoint, so a restart does not lose a message and a Telegram fault does not lose an incident.
+- The server polls Telegram instead of receiving a webhook, so the laptop needs no public address.
+- Telegram follows the dashboard's access rules: same school, active account, and a teacher's own rooms. They are checked when an alert is queued and again when it is sent. If the rules in `secure.py` change, change `ALLOWED` in `telegram.py` too.

@@ -115,6 +115,7 @@ class Store:
         self.cipher = AESGCM(key)
         self.lock = Lock()
         self.dsn = dsn
+        self.on_add = None  # Telegram, when enabled
         self.db = self._connect()
         try:
             with self._tx() as db:
@@ -250,6 +251,8 @@ class Store:
                 ),
             ).fetchone()
             _audit(db, "system", "verified", row["id"], school)
+            if self.on_add:
+                self.on_add(db, row, note)
             return self._public(row)
 
     def recent(self, school=None, teacher=None):
@@ -446,7 +449,7 @@ class Policy(BaseModel):
     min_level: Literal["review", "high"]
 
 
-def create_app(store, feed, status, origin, dist=DIST):
+def create_app(store, feed, status, origin, dist=DIST, telegram=None):
     site = urlsplit(origin)
     tls = site.scheme == "https"
     if (
@@ -568,6 +571,35 @@ def create_app(store, feed, status, origin, dist=DIST):
     @app.get("/api/me")
     def me(actor=Depends(user)):
         return actor
+
+    def bot(actor=Depends(staff)):
+        if telegram is None or not telegram.username:
+            raise HTTPException(503, "Telegram is not available")
+        return telegram
+
+    @app.get("/api/telegram")
+    def telegram_state(actor=Depends(staff)):
+        return telegram.state(actor["username"]) if telegram else {"available": False}
+
+    @app.post("/api/telegram")
+    def telegram_connect(actor=Depends(staff), bot=Depends(bot)):
+        return bot.offer(actor["username"])
+
+    @app.delete("/api/telegram")
+    def telegram_disconnect(actor=Depends(user)):
+        if telegram:
+            telegram.unlink(username=actor["username"])
+        return Response(status_code=204)
+
+    @app.post("/api/telegram/test")
+    def telegram_test(actor=Depends(staff), bot=Depends(bot)):
+        try:
+            sent = bot.test(actor["username"])
+        except Exception:
+            raise HTTPException(502, "Telegram did not accept the message") from None
+        if not sent:
+            raise HTTPException(409, "Connect Telegram first")
+        return Response(status_code=204)
 
     @app.get("/api/settings")
     def settings(actor=Depends(admin)):
