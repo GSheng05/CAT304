@@ -395,7 +395,7 @@ class Store:
         if (
             not re.fullmatch(USERNAME, username)
             or username == "system"
-            or role not in ("teacher", "principal", "admin", "operator")
+            or role not in ("teacher", "principal", "operator")
         ):
             raise ValueError("Invalid username or role")
         if not 12 <= len(password) <= 256:
@@ -548,7 +548,7 @@ def create_app(store, feed, status, origin, dist=DIST, telegram=None):
         return actor
 
     def admin(actor=Depends(staff)):
-        if actor["role"] not in ("principal", "admin"):
+        if actor["role"] != "principal":
             raise HTTPException(403, "Administrator required")
         return actor
 

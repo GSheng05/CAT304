@@ -27,7 +27,7 @@ def test_upgrade_keeps_data_and_limits_service():
 
         one = lambda sql: db.execute(sql).fetchone()
         assert one("SELECT count(*), min(retention_days) FROM cg_schools") == (1, 14)
-        assert one("SELECT school_id, role FROM cg_users") == (1, "admin")
+        assert one("SELECT school_id, role FROM cg_users") == (1, "principal")
         assert one("SELECT school_id, room_id IS NOT NULL FROM cg_notes") == (1, True)
         assert one("SELECT school_id FROM cg_audit") == (1,)
 

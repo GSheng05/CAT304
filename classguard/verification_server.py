@@ -306,7 +306,7 @@ def main():
 
     p = argparse.ArgumentParser()
     p.add_argument("--create-user")
-    p.add_argument("--role", choices=("teacher", "principal", "admin", "operator"), default="teacher")
+    p.add_argument("--role", choices=("teacher", "principal", "operator"), default="teacher")
     p.add_argument("--school", type=int, help="school id for the new user; not for operator")
     p.add_argument(
         "--verifier", choices=("local", "acoustic", "mizar", "rules", "whisper-rules", "ai", "hybrid"), default=os.getenv("CG_VERIFIER", "local")

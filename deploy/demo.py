@@ -99,7 +99,7 @@ def main():
         key = root / "evidence.key"
         key.write_bytes(secrets.token_bytes(32))
         key.chmod(0o600)
-        passwords = {r: secrets.token_urlsafe(16) for r in ["teacher", "admin"]}
+        passwords = {r: secrets.token_urlsafe(16) for r in ["teacher", "principal"]}
         with closing(Store(dsn, key)) as db:
             for role, password in passwords.items():
                 db.create_user(role, password, role)
@@ -146,7 +146,7 @@ def main():
 
         wait_for(started, timeout=240 if args.probe_verifier or args.semantic_model else 20)
         client.post(
-            "/api/login", json={"username": "admin", "password": passwords["admin"]}
+            "/api/login", json={"username": "principal", "password": passwords["principal"]}
         ).raise_for_status()
 
         def state():

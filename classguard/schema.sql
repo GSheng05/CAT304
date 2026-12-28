@@ -81,10 +81,11 @@ ALTER TABLE cg_users ADD COLUMN IF NOT EXISTS email text;
 ALTER TABLE cg_users ADD COLUMN IF NOT EXISTS status text NOT NULL DEFAULT 'active'
     CHECK (status IN ('pending','active','disabled'));
 CREATE UNIQUE INDEX IF NOT EXISTS cg_users_email ON cg_users (lower(email));
--- 'admin' stays allowed until the code and website switch to 'principal'.
+-- 'admin' was renamed to 'principal'. Existing accounts are moved over.
 ALTER TABLE cg_users DROP CONSTRAINT IF EXISTS cg_users_role_check;
+UPDATE cg_users SET role='principal' WHERE role='admin';
 ALTER TABLE cg_users ADD CONSTRAINT cg_users_role_check
-    CHECK (role IN ('admin','principal','teacher','operator'));
+    CHECK (role IN ('principal','teacher','operator'));
 CREATE TABLE IF NOT EXISTS cg_teacher_rooms (
     username text NOT NULL REFERENCES cg_users ON DELETE CASCADE,
     room_id integer NOT NULL REFERENCES cg_rooms,

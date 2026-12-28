@@ -33,7 +33,7 @@ def main():
     with TemporaryDirectory() as temp, temporary_postgres() as dsn:
         key=Path(temp)/"key"; key.write_bytes(__import__("os").urandom(32)); key.chmod(0o600)
         store=Store(dsn,key)
-        for role in ("teacher","admin"):
+        for role in ("teacher","principal"):
             store.create_user(role,"Synthetic-test-password-42",role)
         now=time.time()
         tone=b"".join(int(2000*math.sin(2*math.pi*440*i/16000)).to_bytes(2,"little",signed=True) for i in range(32000))
@@ -72,7 +72,7 @@ def main():
                     page.get_by_label("Password").fill("Synthetic-test-password-42")
                     page.get_by_role("button",name="Sign in").click()
                     page.get_by_role("heading",name="Overview").wait_for()
-                page.goto(url);shot("01-sign-in");login("admin")
+                page.goto(url);shot("01-sign-in");login("principal")
                 page.get_by_role("button",name="Total incidents").wait_for()
                 assert "125" in page.get_by_role("button",name="Total incidents").inner_text()
                 shot("02-overview");checks.append("aggregate beyond 100")
@@ -90,7 +90,7 @@ def main():
                 shot("03-incidents");checks.append("pagination and severity")
                 page.get_by_role("button",name="Needs further review",exact=True).click()
                 page.get_by_text("Saved.",exact=True).wait_for()
-                page.get_by_text("Last reviewed by admin",exact=False).wait_for()
+                page.get_by_text("Last reviewed by principal",exact=False).wait_for()
                 checks.append("review attribution")
                 nav("Analytics");page.get_by_text("Category distribution").wait_for();shot("04-analytics")
                 nav("System Health");page.get_by_text("Demo Mode — Replay Complete").first.wait_for();shot("05-health")
