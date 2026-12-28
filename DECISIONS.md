@@ -72,3 +72,11 @@ Team testing found that crying while saying "help me" gave a phrase alert with n
 - "Stop bullying me" (him, her, them, us) is a new review phrase.
 
 One event can still make two alerts: a quick review alert for the sound, then a high alert with the words and the sound. The first is kept so that crying without words is not delayed by Whisper.
+
+## Raspberry Pi as a wireless microphone (28 December 2026)
+
+- The Jetson stays the only device that runs detection. A Raspberry Pi 4 with a webcam replaces the microphone plugged into it (`--mic node`, `classguard/node.py`). The local microphone still works.
+- **Privacy change to review.** Decision 3 kept all ordinary speech on the device that heard it. Classroom sound now crosses the network from the Pi to the Jetson all the time. It is encrypted, both devices prove who they are, and the Pi stores nothing. The team, supervisor and school need to accept this.
+- The link has its own certificates, separate from MQTT, so a stolen Pi cannot log in to the broker.
+- A direct TLS connection was chosen over sending this audio through MQTT. The broker runs on the laptop, so all sound would have gone there first.
+- Checked with a simulated Pi on one computer only. Real Wi-Fi, webcam quality and a long run are not tested.
