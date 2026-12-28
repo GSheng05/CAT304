@@ -161,3 +161,28 @@ def test_pending_school_cannot_view_alerts(secured):  # noqa: F811
         _login(client, "principal_p", pw)
         res = client.get("/api/incidents")
         assert res.status_code == 403
+
+
+def test_listing_sensor_requests_does_not_freeze_the_server(secured):  # noqa: F811
+    """The school check must not wait for the database lock that the list already holds."""
+    import threading
+
+    password = "a long test password"
+    school = secured.db.execute(
+        "INSERT INTO cg_schools(name,status) VALUES ('School A','active') RETURNING id").fetchone()["id"]
+    secured.create_user("head", password, "principal", school)
+    secured.create_user("teach", password, "teacher", school)
+    secured.create_user("ops", password, "operator")
+    app = create_app(secured, Feed(), {}, ORIGIN)
+    codes = []
+
+    def visit():
+        with TestClient(app, base_url=ORIGIN, headers={"origin": ORIGIN}) as client:
+            for name in ("ops", "teach", "head"):
+                client.post("/api/login", json={"username": name, "password": password})
+                codes.append(client.get("/api/sensor-requests").status_code)
+
+    thread = threading.Thread(target=visit, daemon=True)
+    thread.start()
+    thread.join(15)
+    assert codes == [200, 200, 200]

@@ -604,6 +604,8 @@ def create_accounts_router(store, cookie_name: str) -> APIRouter:
 
     @router.get("/sensor-requests")
     def list_sensor_requests(actor: dict = Depends(require_roles("teacher", "principal", "admin", "operator"))):
+        # Outside the transaction: this check takes the same lock and would wait for itself.
+        school_id = None if actor["role"] == "operator" else require_active_school(actor)
         with store._tx() as db:
             if actor["role"] == "operator":
                 rows = db.execute(
@@ -617,7 +619,6 @@ def create_accounts_router(store, cookie_name: str) -> APIRouter:
                        ORDER BY sr.id DESC"""
                 ).fetchall()
             elif actor["role"] == "teacher":
-                school_id = require_active_school(actor)
                 rows = db.execute(
                     """SELECT sr.id, b.school_id, s.name AS school_name, sr.room_id,
                               b.name AS building_name, r.name AS room_name,
@@ -630,7 +631,6 @@ def create_accounts_router(store, cookie_name: str) -> APIRouter:
                     (school_id, actor["username"]),
                 ).fetchall()
             else:
-                school_id = require_active_school(actor)
                 rows = db.execute(
                     """SELECT sr.id, b.school_id, s.name AS school_name, sr.room_id,
                               b.name AS building_name, r.name AS room_name,
