@@ -17,3 +17,4 @@ GRANT SELECT, INSERT, DELETE ON cg_teacher_rooms, cg_invites TO cg_service;
 GRANT UPDATE(used_at) ON cg_invites TO cg_service;
 GRANT SELECT, INSERT, UPDATE, DELETE ON cg_telegram, cg_telegram_queue TO cg_service;
 GRANT UPDATE(telegram_mode) ON cg_settings, cg_schools TO cg_service;
+GRANT UPDATE(responder,responded_at) ON cg_notes TO cg_service;

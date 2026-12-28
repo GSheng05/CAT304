@@ -39,7 +39,7 @@ from .server import DIST
 
 SESSION_SECONDS = 8 * 3600
 USERNAME = r"^[A-Za-z0-9_.-]{1,64}$"
-PUBLIC_FIELDS = "id, event_id, happened_at, device, level, outcome, details, category, review_by, reviewed_at, revision, extract(epoch FROM expires_at)::double precision AS expires_at"
+PUBLIC_FIELDS = "id, event_id, happened_at, device, level, outcome, details, category, review_by, reviewed_at, revision, responder, responded_at, extract(epoch FROM expires_at)::double precision AS expires_at"
 
 
 def _derive(password, salt):
@@ -102,6 +102,10 @@ def _policy(db, school, lock=""):
     ).fetchone()
 
 
+class AlreadyResponding(Exception):
+    """Carries the username of the person who is already going."""
+
+
 class Store:
     """One serialised PostgreSQL connection per small, single-worker installation."""
 
@@ -115,7 +119,7 @@ class Store:
         self.cipher = AESGCM(key)
         self.lock = Lock()
         self.dsn = dsn
-        self.on_add = None  # Telegram, when enabled
+        self.on_add = self.on_respond = None  # Telegram, when enabled
         self.db = self._connect()
         try:
             with self._tx() as db:
@@ -341,6 +345,23 @@ class Store:
                 raise KeyError(note_id)
             _audit(db, actor, "reviewed as " + outcome, note_id)
             return self._public(row)
+
+    def respond(self, note_id, actor, going=True, school=None, teacher=None):
+        """Say that this person is, or is no longer, going. Returns how many others were told."""
+        with self._tx() as db:
+            row = db.execute(f"SELECT responder FROM cg_notes WHERE id=%s AND expires_at > now() AND {SEEN} FOR UPDATE",
+                             (note_id, school, teacher, teacher)).fetchone()
+            if not row:
+                raise KeyError(note_id)
+            if going and row["responder"] not in (None, actor):
+                raise AlreadyResponding(row["responder"])
+            if going == (row["responder"] == actor):
+                return 0  # a repeated press changes nothing
+            db.execute("""UPDATE cg_notes SET responder=%s, responded_at=CASE WHEN %s
+                          THEN extract(epoch FROM clock_timestamp()) END WHERE id=%s""",
+                       (actor if going else None, going, note_id))
+            _audit(db, actor, "responding" if going else "cancelled responding", note_id)
+        return self.on_respond(note_id, actor, going) if self.on_respond else 0
 
     def delete(self, note_id, actor, school=None):
         with self._tx() as db:
@@ -696,6 +717,22 @@ def create_app(store, feed, status, origin, dist=DIST, telegram=None):
             raise HTTPException(409, "Another staff member updated this review") from None
         refresh()
         return record
+
+    def answer(note_id, actor, going):
+        try:
+            told = found(store.respond, note_id, actor["username"], going, actor["school_id"], own_rooms_only(actor))
+        except AlreadyResponding:
+            raise HTTPException(409, "Someone else is already responding") from None
+        refresh()
+        return {"told": told}
+
+    @app.put("/api/notes/{note_id}/respond")
+    def respond(note_id: int, actor=Depends(staff)):
+        return answer(note_id, actor, True)
+
+    @app.delete("/api/notes/{note_id}/respond")
+    def cancel_response(note_id: int, actor=Depends(staff)):
+        return answer(note_id, actor, False)
 
     @app.delete("/api/notes/{note_id}")
     def delete(note_id: int, actor=Depends(admin)):
