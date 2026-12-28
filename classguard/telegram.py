@@ -1,9 +1,10 @@
 """Optional Telegram alerts for staff who connect their own account.
 
-Only the alert type, room and time leave the server. Recordings, words and phone
-numbers are never sent. The server asks Telegram for messages, so it needs no
+Only the alert type, room and time leave the server, unless a school's administrator
+turns recordings on. Words and phone numbers are never sent. The server asks Telegram for messages, so it needs no
 public address. A Telegram problem never stops an alert from being saved.
 """
+import io
 import json
 import logging
 import os
@@ -54,6 +55,24 @@ def alert_text(note, happened_at, device, place=None):
             "This is automatic and can be wrong. Sign in to ClassGuard to listen and review.")
 
 
+def voice_note(wav):
+    """Convert to the Opus format that Telegram plays inside the chat."""
+    import av  # installed with faster-whisper
+
+    out = io.BytesIO()
+    with av.open(io.BytesIO(wav)) as source, av.open(out, "w", format="ogg") as target:
+        stream = target.add_stream("libopus", rate=48000, layout="mono")
+        stream.bit_rate = 32000
+        resampler = av.AudioResampler(format="s16", layout="mono", rate=48000)
+        for frame in source.decode(audio=0):
+            for part in resampler.resample(frame):
+                target.mux(stream.encode(part))
+        for part in resampler.resample(None):
+            target.mux(stream.encode(part))
+        target.mux(stream.encode(None))
+    return out.getvalue()
+
+
 class Refused(Exception):
     def __init__(self, code, retry_after=None):
         super().__init__(f"Telegram answered {code}")
@@ -87,9 +106,17 @@ class Telegram:
         # The long poll may still be waiting. It is a daemon thread and holds no lock.
         self.threads[1].join(timeout=6)
 
-    def call(self, method, data, wait=5):
-        request = urllib.request.Request(self._url + method, json.dumps(data).encode(),
-                                         {"Content-Type": "application/json"})
+    def call(self, method, data, wait=5, voice=None):
+        body, kind = json.dumps(data).encode(), "application/json"
+        if voice is not None:
+            edge = secrets.token_hex(16)
+            fields = "".join(f'--{edge}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n'
+                             f'{v if isinstance(v, str) else json.dumps(v)}\r\n' for k, v in data.items())
+            body = (f'{fields}--{edge}\r\nContent-Disposition: form-data; name="voice"; '
+                    'filename="alert.ogg"\r\nContent-Type: audio/ogg\r\n\r\n').encode() + voice + (
+                        f"\r\n--{edge}--\r\n".encode())
+            kind = "multipart/form-data; boundary=" + edge
+        request = urllib.request.Request(self._url + method, body, {"Content-Type": kind})
         try:
             with urllib.request.urlopen(request, timeout=wait) as response:
                 return json.load(response)["result"]
@@ -184,13 +211,26 @@ class Telegram:
             self.feed.publish({"type": "refresh"})
         return bool(row)
 
+    MODE = """SELECT coalesce(s.telegram_mode,g.telegram_mode) AS mode FROM cg_settings g
+        JOIN cg_users u ON u.username=%s LEFT JOIN cg_schools s ON s.id=u.school_id"""
+
+    def set_mode(self, username, mode):
+        """Applies to the administrator's own school."""
+        with self.store._tx() as db:
+            if not db.execute("""UPDATE cg_schools SET telegram_mode=%s
+                    WHERE id=(SELECT school_id FROM cg_users WHERE username=%s)""", (mode, username)).rowcount:
+                db.execute("UPDATE cg_settings SET telegram_mode=%s", (mode,))
+            _audit(db, username, "telegram recordings " + ("on" if mode == "clip" else "off"))
+        self.feed.publish({"type": "refresh"})
+
     def state(self, username):
         with self.store._tx() as db:
+            mode = db.execute(self.MODE, (username,)).fetchone()["mode"]
             connected = db.execute("SELECT 1 FROM cg_telegram WHERE username=%s", (username,)).fetchone()
             last = db.execute("""SELECT note_id,state,extract(epoch FROM created_at)::double precision AS at
                 FROM cg_telegram_queue WHERE username=%s ORDER BY created_at DESC LIMIT 1""", (username,)).fetchone()
         return {"available": True, "bot": self.username, "error": next(iter(list(self.errors.values())), None),
-                "connected": bool(connected), "last": last}
+                "connected": bool(connected), "last": last, "mode": mode}
 
     def test(self, username):
         """Send a test message. Returns False when the account is not connected."""
@@ -222,18 +262,32 @@ class Telegram:
             return
         self.wake.set()
 
+    def due(self, state):
+        with self.store._tx() as db:
+            return db.execute(f"""SELECT q.note_id,q.username,t.chat_id,q.body FROM cg_telegram_queue q
+                JOIN cg_telegram t USING(username) JOIN cg_users u USING(username)
+                JOIN cg_notes n ON n.id=q.note_id
+                WHERE q.state=%s AND {ALLOWED} ORDER BY q.created_at LIMIT 50""", (state,)).fetchall()
+
+    def mark(self, row, state):
+        with self.store._tx() as db:
+            db.execute("UPDATE cg_telegram_queue SET state=%s WHERE note_id=%s AND username=%s",
+                       (state, row["note_id"], row["username"]))
+
+    def recordings_on(self, username):
+        with self.store._tx() as db:
+            return db.execute(self.MODE, (username,)).fetchone()["mode"] == "clip"
+
     def deliver(self, _):
         self.wake.wait(5)
         self.wake.clear()
         with self.store._tx() as db:
-            db.execute("""UPDATE cg_telegram_queue SET state='failed' WHERE state='waiting'
+            # The text has already arrived when only the recording is late.
+            db.execute("""UPDATE cg_telegram_queue SET state=CASE state WHEN 'clip' THEN 'sent' ELSE 'failed' END
+                          WHERE state IN ('waiting','clip')
                           AND created_at < now() - %s * interval '1 second'""", (GIVE_UP,))
-            rows = db.execute(f"""SELECT q.note_id,q.username,t.chat_id,q.body FROM cg_telegram_queue q
-                JOIN cg_telegram t USING(username) JOIN cg_users u USING(username)
-                JOIN cg_notes n ON n.id=q.note_id
-                WHERE q.state='waiting' AND {ALLOWED} ORDER BY q.created_at LIMIT 50""").fetchall()
-        for row in rows:
-            state = "sent"
+        for row in self.due("waiting"):
+            state = "clip" if self.recordings_on(row["username"]) else "sent"
             try:
                 self.call("sendMessage", dict(
                     chat_id=row["chat_id"], text=row["body"], protect_content=True))
@@ -243,7 +297,33 @@ class Telegram:
                 state = "failed"
                 if exc.code == 403:  # they blocked the bot
                     self.unlink(chat=row["chat_id"])
-            with self.store._tx() as db:
-                db.execute("UPDATE cg_telegram_queue SET state=%s WHERE note_id=%s AND username=%s",
-                           (state, row["note_id"], row["username"]))
+            self.mark(row, state)
+        # Recordings go second, so converting or uploading one never delays an alert.
+        # One at a time: a new alert is picked up before the next recording.
+        for row in self.due("clip")[:1]:
+            self.send_clip(row)
+            self.wake.set()
         return 0
+
+    def send_clip(self, row):
+        if self.recordings_on(row["username"]):  # it may have been turned off since
+            with self.store._tx() as db:
+                note = db.execute("SELECT event_id,audio FROM cg_notes WHERE id=%s AND expires_at > now()",
+                                  (row["note_id"],)).fetchone()
+            try:
+                wav = self.store._open(note["audio"], b"wav:" + note["event_id"].encode())
+                voice = voice_note(wav)
+            except Exception as exc:  # a missing converter or unreadable clip will not fix itself
+                logging.error("ClassGuard could not prepare a Telegram recording (%s)", type(exc).__name__)
+                return self.mark(row, "sent")
+            try:
+                self.call("sendVoice", dict(
+                    chat_id=row["chat_id"], caption="\n".join(row["body"].split("\n")[1:3]),
+                    protect_content=True, disable_notification=True), wait=30, voice=voice)
+            except Refused as exc:
+                if exc.code not in (400, 403, 413):
+                    raise
+            else:
+                with self.store._tx() as db:
+                    _audit(db, row["username"], "recording sent to telegram", row["note_id"])
+        self.mark(row, "sent")

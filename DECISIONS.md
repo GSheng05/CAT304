@@ -80,3 +80,4 @@ One event can still make two alerts: a quick review alert for the sound, then a 
 - Alerts are queued in the same database transaction as the incident, inside a savepoint, so a restart does not lose a message and a Telegram fault does not lose an incident.
 - The server polls Telegram instead of receiving a webhook, so the laptop needs no public address.
 - Telegram follows the dashboard's access rules: same school, active account, and a teacher's own rooms. They are checked when an alert is queued and again when it is sent. If the rules in `secure.py` change, change `ALLOWED` in `telegram.py` too.
+- Recordings can also be sent to Telegram, but only when a school's principal turns it on. This is for demos with the team's own voices. It weakens retention and playback logging, so it needs approval before any real use. A **Listen** button that opens the dashboard is the intended long-term option.
