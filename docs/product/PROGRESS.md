@@ -1,6 +1,8 @@
+# Phase 1 · [Preview evidence](#preview-evidence) · Approval pending
+
 # Phase 0 audit and changelog · 28 December 2026
 
-**Scope** Repository audit, source consolidation and integration verification only. No application, test, database, model, UI, README or root history changes authored here. Phase 1 and every subsequent product phase remain unstarted. No design approval.
+**Scope** Repository audit, source consolidation and integration verification only. No application, test, database, model, UI, README or root history changes authored here. At Phase 0 close, later phases were unstarted. No design approval.
 
 ## Branch evidence
 
@@ -61,4 +63,22 @@ No new full semantic model replay, endurance, WSL2, real Jetson, real GPU, priva
 
 Phase 0 authored paths are AGENTS.md and docs/product/{PRODUCT_SPEC,DESIGN_SYSTEM,ARCHITECTURE,ROLE_PERMISSIONS,API_CONTRACT,IMPLEMENTATION_PLAN,ACCEPTANCE_CRITERIA,PROGRESS,DECISIONS}.md. Find the exact delivery commit with git log -1 --format=%H --diff-filter=A -- docs/product/PRODUCT_SPEC.md. Compare upstream and local history before resuming. Never infer publication from a local commit.
 
-Next authorised phase would be Phase 1 only after a new instruction. Review Q01–Q08 and the unresolved smoke test. The frontend gate is closed. For every future phase append date, IDs and status, base and delivery SHAs, owners and paths, commands and environments, evidence, failed/skipped checks, limitations, decisions, pending issues and next phase. Do not mark planned features complete from a design or passing baseline test.
+The subsequent Phase 1 request authorised preview work only. Review Q01–Q08 and the unresolved smoke test. The frontend gate is closed. For every future phase append date, IDs and status, base and delivery SHAs, owners and paths, commands and environments, evidence, failed/skipped checks, limitations, decisions, pending issues and next phase. Do not mark planned features complete from a design or passing baseline test.
+
+## Preview evidence
+
+28 December 2026 · UX-01 preview tested · UX-02 awaiting human decision. Local selina base 52b49b2e40dd62b275d25e145299a5447e86aee6 includes upstream main 2eaa990. Upstream selina at inspection was 7ed26f1. No new integration, product code, schema, shared contract, dashboard or model changes.
+
+Revision 2caf274ddaa7c8be6baef3154992b8ad6ae16563 adds [six responsive previews and review instructions](phase1/README.md), index.html, preview.css, preview.js, icons.js, classroom.webp, inter.woff2, both licences, check.py and pack.py under docs/product/phase1. The follow-up updates product scope, design, progress and decisions plus root progress and decisions. Resolve that commit with `git log -1 --format=%H --grep='Record Phase 1 preview evidence'`.
+
+| Evidence on Linux x86-64 | Result |
+|---|---|
+| .venv/bin/python -m pytest -q | 138 passed in 16.10 s. Starlette test client deprecation warning. |
+| npm --prefix dashboard run lint and npm --prefix dashboard run build | Both passed. npm warned about environment proxy configuration. |
+| .venv/bin/python -m tests.dashboard_acceptance --chromium /tmp/chromium | Nine baseline checks passed including mobile audio, RBAC, recovery and session expiry. |
+| PYTHONPATH="$PWD" CHROMIUM_PATH=/tmp/chromium .venv/bin/python dashboard/tests/live_health.py | Live health and review passed. |
+| [Source and offline export checks](phase1/README.md) with CHROMIUM_PATH=/tmp/chromium, Python 3.12, Chromium 158.0.8127.0 | Both passed. Six views × five sizes, no document overflow. Inspected screenshot sheets. Exercised state recovery, mobile menus, playback, withheld media, conflict reload, filtering, resolution, campus navigation, date range, school registration and approval-to-install handoff. No HTTP requests observed in the preview. |
+
+The standalone mobile run initially timed out because a transient review confirmation intercepted the next tap. The non-interactive message now ignores pointer events. Both suites passed on rerun. Distinct from the Phase 0 legacy smoke issue, which remains open and was not rerun here.
+
+Checks cover simulated interactions and existing software only. No new real authentication, tenant enforcement, assistive technology certification, physical phones, WSL2, microphones, Jetson or classroom testing. Next action is review under D10. Re-submit any changed surfaces. Phase 2 has not started.

@@ -32,3 +32,11 @@ Until resolved, keep new privileges denied, unsupported operations unavailable a
 ## Design approval gate
 
 Status **closed to implementation**. Reviewer, date, decision, 12 artifact links with revision, outstanding changes and affected requirement IDs are unrecorded. Add an explicit approval or rejection here with evidence. Later changes require an appended supersession record with source, rationale, impact, owner and effective revision.
+
+## D10 · Phase 1 design submission · 28 December 2026
+
+The user authorised Phase 1 only. [Review 01](phase1/README.md) at 2caf274ddaa7c8be6baef3154992b8ad6ae16563 maps the six desktop and six phone layouts, tablet checks and state inventory to UX-01 and UX-02. Reviewer, decision, decision date and requested changes are pending. **No design approval.** Record all four fields and the accepted revision here before closing Q02. Re-submit changed surfaces. Other open decisions and production permissions remain unchanged.
+
+- Propose Inter, two horizontal levels, a menu at 760 px and below, a 1216 px content limit, compact operator rows, principal drill-downs and a teacher alert-first view. The dark review toolbar is excluded from product navigation.
+- Propose #51645A for supporting text. Calculated sRGB contrast against #F5F7F5 is 5.87 to 1. White on brand is 12.03 to 1. Red, amber and green labels on their respective preview tints measure 6.55, 6.75 and 6.73 to 1. This samples colours only.
+- Use room groups and a list when geometry is unavailable. Preserve unknown levels. Pair playback with a waveform derived from generated samples, separate from the illustrative transcript. Keep restricted media absent. All state is disposable and isolated from the production application.

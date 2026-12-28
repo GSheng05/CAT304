@@ -58,3 +58,7 @@ A sequential three-run browser benchmark measured 9.610–11.046 seconds from sy
 Supervisor-directed edge hardware change only. Exact upstream selina baseline 4b0dda2 (tree 0b3404ab); the Phase 3 evaluation and dashboard release are preserved. CPU-first native edge setup, hardware/runtime preflight, independent configurable ASR device selection and bounded backend diagnostics added. Jetson module/JetPack and physical acceptance remain pending; see HARDWARE-HANDOFF.md.
 
 Validation completed locally: 109 tests, dashboard lint/build, clean edge-only acoustic/semantic installation, both complete quickstart browser checks with broker recovery, actual CPU fallback and 34 ARM64 wheel downloads. GPU availability simulations are not GPU execution. Exact physical Jetson model and all hardware acceptance remain open.
+
+## Product Phase 1 · 28 December 2026
+
+[Interactive previews and validation](docs/product/PROGRESS.md#preview-evidence) submitted for design review. Production UI unchanged.

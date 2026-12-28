@@ -72,3 +72,7 @@ Team testing found that crying while saying "help me" gave a phrase alert with n
 - "Stop bullying me" (him, her, them, us) is a new review phrase.
 
 One event can still make two alerts: a quick review alert for the sound, then a high alert with the words and the sound. The first is kept so that crying without words is not delayed by Whisper.
+
+## Product Phase 1 · 28 December 2026
+
+[Design submission D10](docs/product/DECISIONS.md) records proposals only. Human approval is pending.

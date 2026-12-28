@@ -19,8 +19,8 @@ Priorities are planning proposals. P0 blocks the affected release or phase, P1 i
 | AUD-01 | 0 | P0 | Evidence recorded | — | Inspect both branches, integrate main-only contributions into selina, test and preserve history. |
 | SRC-01 | 0 | P0 | Mapped | AUD-01 | Map each original clause to an ID, a test and any conflict resolution. |
 | GOV-01 | 0 | P0 | Locally checked | AUD-01 | Repository instructions, phase records and collaboration boundaries survive session changes. |
-| UX-01 | 1 | P0 | Planned | SRC-01 | Premium horizontal navigation, responsive tokens and accessible component/state rules. |
-| UX-02 | 1 | P0 | Blocked | UX-01 | Obtain explicit approval of six paired desktop/mobile previews. |
+| UX-01 | 1 | P0 | Preview tested | SRC-01 | Premium horizontal navigation, responsive tokens and accessible component/state rules. |
+| UX-02 | 1 | P0 | Awaiting approval | UX-01 | Obtain explicit approval of six paired desktop/mobile previews. |
 | SEC-01 | 2 | P0 | Existing | AUD-01 | Preserve staff authentication, server roles, session expiry, same-origin enforcement and audit. |
 | ORG-01 | 2 | P0 | Blocked | SRC-01, SEC-01 | Agree school, building, classroom, device and staff scope, migration and isolation. |
 | API-01 | 2 | P0 | Partial | ORG-01 | Approve versioned shared interfaces and bounded, scope-safe responses for new operations. |
