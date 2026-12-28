@@ -1,7 +1,7 @@
 # Telegram alerts
 
 Optional. Each staff member connects their own Telegram, then gets a message for new incidents.
-Messages contain only the alert type, room and time. Phone numbers are not used.
+Messages contain only the alert type, room and time, unless recordings are turned on. Phone numbers are not used.
 
 ## Turn it on
 
@@ -17,6 +17,17 @@ Without `CG_TELEGRAM_TOKEN_FILE`, the feature is off and nothing contacts Telegr
 
 Sign in → **Phone Alerts** → **Connect Telegram** → open the link and press Start, or type the code on a phone.
 A code works once, for 10 minutes. `/stop` in Telegram or **Disconnect** in ClassGuard ends it.
+
+## Recordings in Telegram (demo only)
+
+Off by default. A principal can turn it on for their school in **Phone Alerts**. The recording then
+arrives as a silent voice message after the alert text.
+
+- The recording leaves the school. Copies stay in staff chats after ClassGuard deletes its own, and turning this off does not remove them. A bot can only delete its messages within 48 hours.
+- Use it only for demos with your own voices, unless the school has approved it.
+- Each recording sent is in the audit log. A failed recording never delays or cancels the text.
+- It needs the `av` package, which is installed with `faster-whisper`.
+- The planned replacement is a **Listen** button that opens the incident in ClassGuard, once phones can reach the server.
 
 ## Behaviour
 

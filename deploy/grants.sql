@@ -16,3 +16,4 @@ GRANT UPDATE(full_name,email,status,salt,password_hash) ON cg_users TO cg_servic
 GRANT SELECT, INSERT, DELETE ON cg_teacher_rooms, cg_invites TO cg_service;
 GRANT UPDATE(used_at) ON cg_invites TO cg_service;
 GRANT SELECT, INSERT, UPDATE, DELETE ON cg_telegram, cg_telegram_queue TO cg_service;
+GRANT UPDATE(telegram_mode) ON cg_settings, cg_schools TO cg_service;
