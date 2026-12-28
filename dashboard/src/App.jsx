@@ -58,7 +58,7 @@ function Workspace({user, logout}) {
         {page==="incidents" && <Incidents key={initialFilter} initialFilter={initialFilter} version={feed.version} selected={selected} select={setSelected} admin={admin}/>}
         {page==="analytics" && <Analytics version={feed.version}/>}
         {page==="health" && <Health status={feed.status} online={feed.online && !feed.failed} mode={mode}/>}
-        {page==="phone" && <PhoneAlerts version={feed.version}/>}
+        {page==="phone" && <PhoneAlerts version={feed.version} admin={admin}/>}
         {admin && ["audit","settings"].includes(page) && <Admin key={page} page={page} version={feed.version} verifier={feed.status?.verifier}/>}
       </main>
       <footer><Activity size={14}/> ClassGuard · Staff decision support</footer>

@@ -26,7 +26,16 @@ class FakeTelegram:
                 pass
 
             def do_POST(self):
-                data = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+                raw = self.rfile.read(int(self.headers["Content-Length"]))
+                kind = self.headers["Content-Type"]
+                if kind.startswith("multipart/form-data"):
+                    data = {}
+                    for part in raw.split(b"--" + kind.split("boundary=")[1].encode())[1:-1]:
+                        head, _, value = part[2:-2].partition(b"\r\n\r\n")
+                        name = head.split(b'name="')[1].split(b'"')[0].decode()
+                        data[name] = value if name == "voice" else value.decode()
+                else:
+                    data = json.loads(raw)
                 method = self.path.split("/")[-1]
                 assert self.path == f"/bot{TOKEN}/{method}"
                 code, answer = 200, {"ok": True, "result": True}
@@ -57,7 +66,10 @@ class FakeTelegram:
         self.next += 1
 
     def alerts(self):
-        return [m for m in self.sent if m.get("protect_content")]
+        return [m for m in self.sent if m.get("protect_content") and "voice" not in m]
+
+    def clips(self):
+        return [m for m in self.sent if "voice" in m]
 
 
 def wait(check):
@@ -291,3 +303,86 @@ def test_operator_cannot_use_phone_alerts(setup):
     with TestClient(create_app(store, Feed(), {}, ORIGIN, telegram=bot), base_url=ORIGIN, headers={"origin": ORIGIN}) as c:
         c.post("/api/login", json={"username": "ops", "password": "a long test password"})
         assert c.get("/api/telegram").status_code == c.post("/api/telegram").status_code == 403
+
+
+def tone(seconds=3):
+    import numpy as np
+    from classguard.engine import to_wav
+    t = np.arange(16000 * seconds) / 16000
+    return to_wav((np.sin(2 * np.pi * 440 * t) * 12000).astype("<i2").tobytes())
+
+
+def save_clip(store, event, wav=None):
+    return store.add(event, {"level": "high", "category": "Call for help"}, time.time(), "room1", wav or tone())
+
+
+def test_recordings_are_off_until_turned_on_and_play_as_voice_messages(setup):
+    import io
+    av = pytest.importorskip("av")
+    store, fake, bot = setup
+    connect(fake, bot, "teacher", 11)
+    save_clip(store, "off")
+    wait(lambda: last(bot) == "sent")
+    assert bot.state("teacher")["mode"] == "text" and not fake.clips()
+
+    bot.set_mode("teacher", "clip")
+    note = save_clip(store, "on")
+    wait(lambda: fake.clips() and last(bot) == "sent")
+    [clip] = fake.clips()
+    assert clip["chat_id"] == "11" and clip["protect_content"] == "true"
+    assert "Call for help" in clip["caption"] and "Room 1" in clip["caption"]
+    assert fake.sent.index(fake.alerts()[-1]) < fake.sent.index(clip)  # text first
+    with av.open(io.BytesIO(clip["voice"])) as audio:
+        assert audio.streams.audio[0].codec_context.name in ("opus", "libopus")
+        assert 2.9 < sum(f.samples / f.sample_rate for f in audio.decode(audio=0)) < 3.2
+    assert store.db.execute("SELECT username FROM cg_audit WHERE action='recording sent to telegram' AND note_id=%s",
+                            (note["id"],)).fetchall() == [{"username": "teacher"}]
+
+
+def test_a_recording_problem_never_affects_the_text(setup):
+    pytest.importorskip("av")
+    store, fake, bot = setup
+    connect(fake, bot, "teacher", 11)
+    bot.set_mode("teacher", "clip")
+    save_clip(store, "broken", b"not audio")
+    wait(lambda: last(bot) == "sent")
+    assert len(fake.alerts()) == 1 and not fake.clips()
+    # Refused by Telegram: the text still counts as sent.
+    real, codes = bot.call, [429, 400]
+
+    def flaky(method, data, **kwargs):
+        if method == "sendVoice" and codes:
+            from classguard.telegram import Refused
+            raise Refused(codes.pop(0), 1)
+        return real(method, data, **kwargs)
+    bot.call = flaky
+    save_clip(store, "refused")
+    wait(lambda: not codes and last(bot) == "sent")  # retried after 429, stopped after 400
+    assert len(fake.alerts()) == 2 and not fake.clips()
+
+
+def test_recordings_setting_is_per_school_and_admin_only(secured):  # noqa: F811
+    from fastapi.testclient import TestClient
+    from tests.test_schools import make_school
+    password = "a long test password"
+    make_school(secured, "School A", "room1", password)
+    make_school(secured, "School B", "room2", password)
+    secured.create_user("teacher", password, "teacher")
+    bot = Telegram(secured, Feed(), TOKEN, "http://127.0.0.1:1")
+    with TestClient(create_app(secured, Feed(), {}, ORIGIN, telegram=bot), base_url=ORIGIN, headers={"origin": ORIGIN}) as c:
+        c.post("/api/login", json={"username": "teacher", "password": password})
+        assert c.put("/api/telegram/mode/clip").status_code == 403
+        c.post("/api/login", json={"username": "room1", "password": password})
+        assert c.put("/api/telegram/mode/other").status_code == 422
+        assert c.put("/api/telegram/mode/clip").status_code == 204
+        assert c.get("/api/telegram").json()["mode"] == "clip"
+    assert bot.state("room2")["mode"] == bot.state("teacher")["mode"] == "text"
+    # Turned off after the text went out: the recording is not sent.
+    sent = []
+    bot.call = lambda method, data, **kwargs: sent.append(method)
+    bot.link("room1", 1)
+    save_clip(secured, "race")
+    secured.db.execute("UPDATE cg_telegram_queue SET state='clip'")
+    bot.set_mode("room1", "text")
+    bot.deliver(0)
+    assert sent == [] and bot.state("room1")["last"]["state"] == "sent"

@@ -605,6 +605,13 @@ def create_app(store, feed, status, origin, dist=DIST, telegram=None):
             telegram.unlink(username=actor["username"])
         return Response(status_code=204)
 
+    @app.put("/api/telegram/mode/{mode}")
+    def telegram_mode(mode: Literal["text", "clip"], actor=Depends(admin)):
+        if telegram is None:
+            raise HTTPException(503, "Telegram is not available")
+        telegram.set_mode(actor["username"], mode)
+        return Response(status_code=204)
+
     @app.post("/api/telegram/test")
     def telegram_test(actor=Depends(staff), bot=Depends(bot)):
         try:

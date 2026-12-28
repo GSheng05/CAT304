@@ -1,4 +1,5 @@
--- Run as cg_owner on an existing installation before enabling Telegram alerts.
+-- Run as cg_owner on an existing installation before enabling Telegram alerts,
+-- after schools-migration.sql. Safe to run again.
 \set ON_ERROR_STOP on
 BEGIN;
 CREATE TABLE IF NOT EXISTS cg_telegram (
@@ -14,5 +15,15 @@ CREATE TABLE IF NOT EXISTS cg_telegram_queue (
     created_at timestamptz NOT NULL DEFAULT now(),
     PRIMARY KEY (note_id, username)
 );
+-- What Telegram messages contain, for each school. 'clip' adds the recording.
+ALTER TABLE cg_settings ADD COLUMN IF NOT EXISTS telegram_mode text NOT NULL DEFAULT 'text'
+    CHECK (telegram_mode IN ('text','clip'));
+ALTER TABLE cg_schools ADD COLUMN IF NOT EXISTS telegram_mode text NOT NULL DEFAULT 'text'
+    CHECK (telegram_mode IN ('text','clip'));
+-- 'clip' in the queue: the text has arrived and the recording is still to be sent.
+ALTER TABLE cg_telegram_queue DROP CONSTRAINT IF EXISTS cg_telegram_queue_state_check;
+ALTER TABLE cg_telegram_queue ADD CONSTRAINT cg_telegram_queue_state_check
+    CHECK (state IN ('waiting','clip','sent','failed'));
+GRANT UPDATE(telegram_mode) ON cg_settings, cg_schools TO cg_service;
 GRANT SELECT, INSERT, UPDATE, DELETE ON cg_telegram, cg_telegram_queue TO cg_service;
 COMMIT;
