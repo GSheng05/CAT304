@@ -272,13 +272,9 @@ def test_restricted_service_role(secured, isolated, tmp_path):
             psycopg.sql.Identifier(schema)
         )
     )
-    db.execute("""
-        GRANT SELECT ON cg_users, cg_settings, cg_schools TO cg_service;
-        GRANT UPDATE(retention_days,min_level) ON cg_settings TO cg_service;
-        GRANT SELECT, INSERT, DELETE ON cg_sessions, cg_seen, cg_notes TO cg_service;
-        GRANT UPDATE(outcome,expires_at,review_by,reviewed_at,revision) ON cg_notes TO cg_service;
-        GRANT SELECT, INSERT ON cg_audit TO cg_service;
-    """)
+    from pathlib import Path
+
+    db.execute(Path("deploy/grants.sql").read_text(encoding="utf8"))
     password = secrets.token_urlsafe(20)
     secured.create_user("staff", password, "admin")
     restricted = psycopg.conninfo.make_conninfo(
