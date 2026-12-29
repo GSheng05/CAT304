@@ -132,6 +132,12 @@ def test_live_status_stays_with_the_sensor_school(secured):  # noqa: F811
             with client.websocket_connect("wss://classguard.test/ws") as socket:
                 feed.publish({"type": "status", "status": full})
                 assert socket.receive_json() == {"type": "status", "status": expected}
+                # Let the app process disconnect before TestClient cancels its task.
+                socket.close()
+                deadline = time.monotonic() + 3
+                while feed.clients and time.monotonic() < deadline:
+                    time.sleep(0.01)
+                assert not feed.clients
 
         check("principal_a", full)
         check("principal_b", none)
