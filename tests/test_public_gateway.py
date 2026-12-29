@@ -131,6 +131,15 @@ def test_each_visitor_has_a_limit(site):
     site["visitor"](front, "room1", ip="203.0.113.10")  # someone else can still sign in
 
 
+def test_tailscale_visitors_cannot_fake_their_address(site):
+    app = serve(lambda port: public_gateway.make_app("https://classguard.made-up.ts.net", site["local"]))
+    codes = [httpx.post(f"http://127.0.0.1:{app[2]}/api/login", json={"username": f"nobody{i}", "password": "wrong"}, headers={
+        "host": "classguard.made-up.ts.net", "origin": "https://classguard.made-up.ts.net",
+        "cf-connecting-ip": f"198.51.100.{i}", "x-forwarded-for": f"198.51.100.{i}, 203.0.113.9"}).status_code for i in range(21)]
+    app[0].should_exit = True
+    assert codes == [401] * 20 + [429]
+
+
 def test_registration_and_invites_work(site):
     front = site["front"]()
     password = "made-up-password-1"

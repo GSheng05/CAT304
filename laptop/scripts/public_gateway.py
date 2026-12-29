@@ -39,7 +39,12 @@ def make_app(public, local, recordings=False):
     server = httpx.AsyncHTTPTransport()
     wait = {"timeout": dict(connect=5, read=30, write=30, pool=30)}
 
+    tailscale = public_site.hostname.endswith(".ts.net")
+
     def visitor(headers):
+        # Only the header that this tunnel writes itself. A visitor could make up the other one.
+        if tailscale:
+            return headers.get("x-forwarded-for", "unknown").split(",")[-1].strip()
         return headers.get("cf-connecting-ip", "unknown")
 
     def too_many(who, what, limit):
@@ -141,7 +146,7 @@ def make_app(public, local, recordings=False):
             open_sockets.discard(socket)
             try:
                 await socket.close(1008)  # not signed in, signed out, or the server stopped
-            except RuntimeError:
+            except (RuntimeError, WebSocketDisconnect):
                 pass  # already closed by the visitor
 
     methods = ["GET", "HEAD", "POST", "PUT", "DELETE"]

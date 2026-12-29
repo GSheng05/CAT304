@@ -22,9 +22,11 @@ function Read-Settings {
 function Save-Settings($values) {
     $lines = @("# ClassGuard device settings for this laptop. Made by setup-classguard.bat. Do not put this on GitHub.",
                "# MIC is pi (Raspberry Pi) or jetson (a microphone plugged into the Jetson).",
+               "# PUBLIC_LINK is cloudflare or tailscale. See README.md.",
                "# PUBLIC_PASSWORD_CHECK=off lets accounts with easy passwords use the public demo link. Anyone with the link could guess them.")
+    if (-not $values.PUBLIC_LINK) { $values.PUBLIC_LINK = "cloudflare" }
     if (-not $values.PUBLIC_PASSWORD_CHECK) { $values.PUBLIC_PASSWORD_CHECK = "on" }
-    foreach ($name in "MIC", "JETSON_HOST", "JETSON_USER", "JETSON_IP", "PI_HOST", "PI_USER", "PI_IP", "PUBLIC_PASSWORD_CHECK") { $lines += "$name=$($values[$name])" }
+    foreach ($name in "MIC", "JETSON_HOST", "JETSON_USER", "JETSON_IP", "PI_HOST", "PI_USER", "PI_IP", "PUBLIC_LINK", "PUBLIC_PASSWORD_CHECK") { $lines += "$name=$($values[$name])" }
     Set-Content -Path $Settings -Value $lines -Encoding ascii
 }
 function Test-Ssh($address) {
@@ -51,10 +53,10 @@ function Get-SshOptions($device) {
 function Test-Web {
     try { $null = Invoke-WebRequest "http://127.0.0.1:$Web/" -UseBasicParsing -TimeoutSec 3; $true } catch { $false }
 }
-function Invoke-Ubuntu($what) {
+function Invoke-Ubuntu($what, $more) {
     # Lets Ubuntu see these variables, when they are set
     $env:WSLENV = "CG_WEB_PORT:CG_MQTT_PORT:CG_PUBLIC_PORT:CG_STATE:CG_BACKUPS:CG_APP:CG_TOOLS"
-    wsl -d Ubuntu --cd $Root -- bash scripts/classguard.sh $what
+    wsl -d Ubuntu --cd $Root -- bash scripts/classguard.sh $what $more
 }
 function Test-Jetson {
     $text = (Invoke-Ubuntu "devices") -join " "
@@ -211,7 +213,7 @@ switch ($Action) {
         Write-Host "`n  ClassGuard public demo link`n" -ForegroundColor Cyan
         $tunnel = Join-Path $Root "cloudflared.exe"
         $port = if ($env:CG_PUBLIC_PORT) { $env:CG_PUBLIC_PORT } else { "48810" }
-        if (-not (Test-Path $tunnel)) { Stop-With "cloudflared.exe is missing from this folder. See README.md." }
+        if ($config.PUBLIC_LINK -ne "tailscale" -and -not (Test-Path $tunnel)) { Stop-With "cloudflared.exe is missing from this folder. See README.md." }
         if (Test-Web) { Say "The dashboard is already running" } else {
             $window = Start-Part "start-dashboard"
             if (-not (Wait-For "the dashboard" 150 { Test-Web } $window)) { Stop-With "Look at the dashboard window for the reason." }
@@ -225,10 +227,11 @@ switch ($Action) {
         }
         $mode = if ($Ip -eq "recordings") { "recordings" } else { "" }   # the first extra word
         if ($mode) {
-            Say "RECORDINGS WILL BE PLAYABLE through Cloudflare. Use only your own voices, with approval." "Yellow"
+            Say "RECORDINGS WILL BE PLAYABLE on the public link. Use only your own voices, with approval." "Yellow"
             if ((Read-Host "  Continue? (y/n)") -ne "y") { Stop-With "The public link was not started." }
         }
         Invoke-Ubuntu "public-stop"
+        if ($config.PUBLIC_LINK -eq "tailscale") { Invoke-Ubuntu "public-tailscale" $mode; return }
         $log = Join-Path $env:TEMP "classguard-tunnel-$PID.log"; $link = $null; $line = $null; $door = $null
         try {
             # HTTP/2, because campus Wi-Fi often blocks the default connection type

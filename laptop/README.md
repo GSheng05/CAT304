@@ -22,16 +22,20 @@ If a part fails, the message says which one. Open its minimised window to see wh
 
 ## Public demo link
 
-For a demo, people can open ClassGuard on their own phones through a free Cloudflare quick tunnel. The dashboard, database and devices stay where they are.
+For a demo, people can open ClassGuard on their own phones through a free Tailscale or Cloudflare link. The dashboard, database and devices stay where they are.
 
-1. Once: download `cloudflared-windows-amd64.exe` from [Cloudflare's releases](https://github.com/cloudflare/cloudflared/releases) and save it in this folder as `cloudflared.exe`.
+Set `PUBLIC_LINK=tailscale` or `PUBLIC_LINK=cloudflare` in `classguard-settings.txt`. **Tailscale is the one that worked for us.** New Cloudflare links were never switched on when we tried (30 December 2026, [cloudflared issue 1835](https://github.com/cloudflare/cloudflared/issues/1835)).
+
+1. Once, for Tailscale: download the Linux `amd64` file from [Tailscale's static binaries](https://pkgs.tailscale.com/stable/#static) and put `tailscale` and `tailscaled` in `~/classguard-tailscale` in Ubuntu. The first start shows a link to sign in, and one to allow public links (Funnel).
+   For Cloudflare: download `cloudflared-windows-amd64.exe` from [Cloudflare's releases](https://github.com/cloudflare/cloudflared/releases) and save it in this folder as `cloudflared.exe`.
 2. Double-click `start-public-demo.bat`. It starts the dashboard if needed, refuses to open a link while any account has an easy password, and shows the link only after checking that it works.
 3. Close the window to turn the link off.
 
-- The link changes every time. Make invite links after it starts, and from the public address.
-- **Recordings are blocked.** Alert details, including the words heard, are not. All of it passes through Cloudflare, so get approval first.
+- Tailscale's address stays the same. Cloudflare's changes every time. Make invite links from the public address.
+- Tailscale's address is listed publicly with its certificate, so strangers can find it while the link is on.
+- **Recordings are blocked.** Alert details, including the words heard, are not. Cloudflare can technically read what passes through. With Tailscale, encryption ends on this laptop. Get approval before using either.
 - `PUBLIC_PASSWORD_CHECK=off` in `classguard-settings.txt` skips the password check. Anyone with the link could then guess an easy password, so use it only for a short demo with made-up data.
-- Some networks block tunnels. On USM's Wi-Fi it connected but the link never worked (29 December 2026). Try a phone hotspot at the venue beforehand.
+- Some networks block tunnels. Try a phone hotspot at the venue beforehand.
 
 ## What this folder needs
 
@@ -42,7 +46,7 @@ These are private, so they are not on GitHub:
 | `jetson-dashboard-kit\` | Code and certificates for the Jetson, with `devices/jetson-start.sh` as `start.sh`. The Pi link's certificates are in `node\` |
 | `pi-kit\` | `node.py` and certificates for the Pi, with `devices/pi-start.sh` as `start.sh` |
 | `telegram-token.txt` | The Telegram bot token. Optional |
-| `cloudflared.exe` | Cloudflare's tunnel program. Only for the public demo link |
+| `cloudflared.exe` | Cloudflare's tunnel program. Only for a Cloudflare demo link |
 | `classguard-settings.txt` | Device names and usernames, made by setup |
 
 In Ubuntu, it expects the ClassGuard code with `.venv` and the built website in `~/cat304-test`, and Node and the Whisper model in `~/cat304-merged-tools`. Set `CG_APP` and `CG_TOOLS` in `scripts/classguard.sh` if yours are elsewhere. The Raspberry Pi needs `classguard/node.py` in that code.

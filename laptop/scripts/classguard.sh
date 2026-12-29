@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The Ubuntu half of the .bat files. Usage: classguard.sh run|devices|test|save|account|public-check|public|public-stop|backup|restore|reset
+# The Ubuntu half of the .bat files. Usage: classguard.sh run|devices|test|save|account|public-check|public|public-tailscale|public-stop|backup|restore|reset
 # Set these in Ubuntu if your folders are different.
 set -u
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -38,6 +38,37 @@ public-check)
     exec "$PY" "$DIR/scripts/public_gateway.py" check ;;
 public)  # address, then "recordings" to allow them
     exec "$PY" "$DIR/scripts/public_gateway.py" serve "${2:?}" ${3:-} ;;
+public-tailscale)  # "recordings" to allow them. Runs until it is stopped, then turns the link off
+    TS="${CG_TAILSCALE:-$HOME/classguard-tailscale}"; PORT="${CG_PUBLIC_PORT:-48810}"; MINE=; DOOR=
+    [ -x "$TS/tailscaled" ] || { echo "  Tailscale is not in $TS. See README.md."; exit 1; }
+    ts() { "$TS/tailscale" --socket="$TS/ts.sock" "$@"; }
+    field() { ts status --json 2>/dev/null | "$PY" -c "import json,sys; d=json.load(sys.stdin); print($1)" 2>/dev/null; }
+    finish() { trap - EXIT; ts funnel reset >/dev/null 2>&1; [ -n "$DOOR" ] && kill "$DOOR" 2>/dev/null; [ -n "$MINE" ] && kill "$MINE" 2>/dev/null; }
+    trap finish EXIT; trap 'exit 0' INT TERM HUP
+    if [ -z "$(field 'd["BackendState"]')" ]; then
+        "$TS/tailscaled" --tun=userspace-networking --statedir="$TS/state" --socket="$TS/ts.sock" --port=0 --no-logs-no-support 2>"$TS/log" & MINE=$!
+        for _ in $(seq 20); do [ -n "$(field 'd["BackendState"]')" ] && break; sleep .5; done
+    fi
+    # Joins your account only. It changes no network settings on this computer.
+    ts up --hostname=classguard --accept-dns=false --accept-routes=false --timeout=300s || { echo "  Tailscale is not signed in."; exit 1; }
+    NAME="$(field 'd["Self"]["DNSName"].rstrip(".")')"
+    [ -n "$NAME" ] || { echo "  Tailscale did not give a name."; exit 1; }
+    "$PY" "$DIR/scripts/public_gateway.py" serve "https://$NAME" ${2:-} & DOOR=$!
+    echo "  Turning the link on"
+    timeout 300 "$TS/tailscale" --socket="$TS/ts.sock" funnel --bg --yes "$PORT" >"$TS/funnel" 2>&1 & ASK=$!
+    while kill -0 $ASK 2>/dev/null; do  # the first time, Tailscale asks you to allow public links
+        if [ -z "${SHOWN:-}" ] && grep -q 'https://login' "$TS/funnel"; then SHOWN=1; echo "  Allow public links here, then come back:"; grep -o 'https://login[^ ]*' "$TS/funnel"; fi; sleep 1
+    done
+    wait $ASK || { sed 's/^/  /' "$TS/funnel"; exit 1; }
+    for _ in $(seq 30); do  # the first certificate can take a while
+        [ "$(curl -s -m 8 -o /dev/null -w '%{http_code}' --doh-url https://cloudflare-dns.com/dns-query "https://$NAME/")" = 200 ] && OK=1 && break; sleep 2
+    done
+    [ -n "${OK:-}" ] || { echo "  The link never started working. Check the internet and try again."; exit 1; }
+    echo; echo "  PUBLIC LINK: https://$NAME"
+    [ "${2:-}" = recordings ] && echo "  Recordings: ON" || echo "  Recordings: blocked"
+    echo "  Anyone with this link can reach the sign-in page. Share it only for the demo."
+    echo "  Close this window to turn the link off. The normal dashboard keeps running."
+    wait $DOOR ;;
 public-stop)
     pkill -TERM -f "public_gateway.py serve" ; exit 0 ;;
 account)
