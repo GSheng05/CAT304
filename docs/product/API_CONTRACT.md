@@ -6,6 +6,8 @@ Keep the existing account router, names, session checks and response envelopes. 
 
 | GET path | Authorisation and output |
 |---|---|
+| /api/platform/alerts?days= | Active Operator only. schools (active and suspended, up to 200) with total, high, unreviewed, responded, response_seconds (median) and latest. No incident content. |
+| /api/platform/alerts/{school_id}?days=&limit=&offset= | Active Operator only. school, total and alerts with id, category, level, happened_at, outcome, response_seconds, building and room. Never recordings, words, sounds or staff names. Audited against the school, at most once per 10 minutes. |
 | /api/platform/devices | Active Operator only. devices contains up to 200 devices with name, status, room_id, room, building, school and nullable last_seen. |
 | /api/platform/system | Active Operator only. database, broker, verifier, degraded and queue_depth only. Unknown values can be null. |
 | /api/platform/audit | Active Operator only. entries contains the latest 100 school registration, decision, request transition and unlink events. Excludes incidents and invitation events. |
@@ -65,7 +67,7 @@ Use [the merged router](../../classguard/accounts.py) under /api and its existin
 | DELETE /devices/{name}/room | Active operator only. 200 {device_name,room_id:null}. Missing 404, already unlinked 409, wrong role 403. Clear last_seen and audit once against former school, preserve historical evidence. |
 | PUT or DELETE /notes/{id}/respond | Scoped staff response or withdrawal, separate from review. See [optional phone alerts](../TELEGRAM.md) for integration. |
 
-Staff means active principal within school or active teacher within assignment. Operator receives no incident access. No portal must infer online status from installation. Read [permissions](ROLE_PERMISSIONS.md) for scope exceptions.
+Staff means active principal within school or active teacher within assignment. Operator receives only the D17 oversight fields and no other incident access. No portal must infer online status from installation. Read [permissions](ROLE_PERMISSIONS.md) for scope exceptions.
 
 ## Historical accounts reconciliation · proposed changes pending team confirmation
 

@@ -74,3 +74,14 @@ The user requested an application-wide revision after reviewing the actual runni
 Operators can follow a status count into a filtered directory. Principals manage invitations separately from classroom assignments. Teachers see their highest-priority unresolved item from the priority feed first. Existing cookie sessions, APIs, role boundaries and evidence access stay authoritative. One BroadcastChannel per mounted session avoids reloading the sender during authentication. This synchronises tabs in one browser profile only.
 
 Retain both the team detailed ERD and the compact Graphviz overview. Do not replace the split-device runbook with the single-device setup from an unmerged hardware branch. This does not confirm proposed v2 changes.
+
+## D17 · Operator oversight · 29 December 2026
+
+The team wants the Operator to act like the education ministry (KPM) and see how every school handles alerts. The user chose details only.
+
+- The Operator sees counts, type, priority, time, building, room, review result and response time for active and suspended schools.
+- The Operator never receives recordings, words, sounds, summaries or staff names, and cannot open, review, answer or delete an alert.
+- Opening a school's list is written to the audit log, where that school's principal can see it.
+- Alerts that expired or were deleted by a school are not counted, so the figures are not a permanent record.
+
+This replaces the earlier rule that the Operator sees no alerts. The supervisor has agreed to it. The group reviews it in the pull request.

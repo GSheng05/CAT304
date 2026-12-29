@@ -12,11 +12,14 @@ import {
   ArrowRight,
   Server,
   History,
+  ShieldAlert,
 } from "lucide-react";
 import Empty from "./Empty";
+import Oversight, { OversightSummary } from "./Oversight";
 
 const descriptions = {
   overview: "School applications, deployment queues and platform operations.",
+  alerts: "Alert counts and response times for every school.",
   schools: "Review applications and manage school access.",
   deployments: "Install approved sensors and track past decisions.",
   devices: "Check device assignments and deployment status.",
@@ -294,7 +297,7 @@ export default function Operations({
       )}
       <fieldset
         className={
-          ["overview", "people", "profile"].includes(page) ? "flat" : ""
+          ["overview", "alerts", "people", "profile"].includes(page) ? "flat" : ""
         }
         disabled={busy}
       >
@@ -323,6 +326,14 @@ export default function Operations({
                   </button>
                 ))}
               </div>
+              <section className="card">
+                <h2>
+                  <ShieldAlert size={20} />
+                  School alerts, last 30 days
+                  <button onClick={() => navigate("alerts")}>View by school</button>
+                </h2>
+                <OversightSummary version={version} />
+              </section>
               <div className="split">
                 <section className="card">
                   <h2>
@@ -389,6 +400,9 @@ export default function Operations({
               </div>
             </>
           ))}
+        {operator && page === "alerts" && (
+          <Oversight version={version} detail={detail} navigate={navigate} />
+        )}
         {page === "schools" &&
           (detail
             ? source("schools/" + detail, (s) => (

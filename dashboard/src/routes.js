@@ -13,6 +13,7 @@ export function useRoute() {
 export const labels = {
   overview: "Overview",
   schools: "Schools",
+  alerts: "School Alerts",
   deployments: "Deployments",
   devices: "Devices",
   system: "System",
@@ -33,7 +34,7 @@ export const labels = {
 export function sections(user) {
   const primary =
     user.role === "operator"
-      ? ["overview", "schools", "deployments", "devices", "system", "log"]
+      ? ["overview", "alerts", "schools", "deployments", "devices", "system", "log"]
       : !user.school_id
         ? ["overview", "incidents", "analytics"]
         : user.role === "principal"
