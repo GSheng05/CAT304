@@ -21,8 +21,10 @@ function Read-Settings {
 }
 function Save-Settings($values) {
     $lines = @("# ClassGuard device settings for this laptop. Made by setup-classguard.bat. Do not put this on GitHub.",
-               "# MIC is pi (Raspberry Pi) or jetson (a microphone plugged into the Jetson).")
-    foreach ($name in "MIC", "JETSON_HOST", "JETSON_USER", "JETSON_IP", "PI_HOST", "PI_USER", "PI_IP") { $lines += "$name=$($values[$name])" }
+               "# MIC is pi (Raspberry Pi) or jetson (a microphone plugged into the Jetson).",
+               "# PUBLIC_PASSWORD_CHECK=off lets accounts with easy passwords use the public demo link. Anyone with the link could guess them.")
+    if (-not $values.PUBLIC_PASSWORD_CHECK) { $values.PUBLIC_PASSWORD_CHECK = "on" }
+    foreach ($name in "MIC", "JETSON_HOST", "JETSON_USER", "JETSON_IP", "PI_HOST", "PI_USER", "PI_IP", "PUBLIC_PASSWORD_CHECK") { $lines += "$name=$($values[$name])" }
     Set-Content -Path $Settings -Value $lines -Encoding ascii
 }
 function Test-Ssh($address) {
@@ -209,11 +211,18 @@ switch ($Action) {
         Write-Host "`n  ClassGuard public demo link`n" -ForegroundColor Cyan
         $tunnel = Join-Path $Root "cloudflared.exe"
         $port = if ($env:CG_PUBLIC_PORT) { $env:CG_PUBLIC_PORT } else { "48810" }
-        if (-not (Test-Web)) { Stop-With "The dashboard is not running. Start it first." }
         if (-not (Test-Path $tunnel)) { Stop-With "cloudflared.exe is missing from this folder. See README.md." }
-        Say "Checking passwords"
-        Invoke-Ubuntu "public-check"
-        if ($LASTEXITCODE -ne 0) { Stop-With "The public link was not started." }
+        if (Test-Web) { Say "The dashboard is already running" } else {
+            $window = Start-Part "start-dashboard"
+            if (-not (Wait-For "the dashboard" 150 { Test-Web } $window)) { Stop-With "Look at the dashboard window for the reason." }
+        }
+        if ($config.PUBLIC_PASSWORD_CHECK -eq "off") {
+            Say "The password check is off. Anyone with the link could guess an easy password." "Yellow"
+        } else {
+            Say "Checking passwords"
+            Invoke-Ubuntu "public-check"
+            if ($LASTEXITCODE -ne 0) { Stop-With "The public link was not started." }
+        }
         $mode = if ($Ip -eq "recordings") { "recordings" } else { "" }   # the first extra word
         if ($mode) {
             Say "RECORDINGS WILL BE PLAYABLE through Cloudflare. Use only your own voices, with approval." "Yellow"

@@ -25,11 +25,12 @@ If a part fails, the message says which one. Open its minimised window to see wh
 For a demo, people can open ClassGuard on their own phones through a free Cloudflare quick tunnel. The dashboard, database and devices stay where they are.
 
 1. Once: download `cloudflared-windows-amd64.exe` from [Cloudflare's releases](https://github.com/cloudflare/cloudflared/releases) and save it in this folder as `cloudflared.exe`.
-2. Start the dashboard, then double-click `start-public-demo.bat`. It refuses to start while any account has an easy password, and shows a link only after checking that it works.
+2. Double-click `start-public-demo.bat`. It starts the dashboard if needed, refuses to open a link while any account has an easy password, and shows the link only after checking that it works.
 3. Close the window to turn the link off.
 
 - The link changes every time. Make invite links after it starts, and from the public address.
 - **Recordings are blocked.** Alert details, including the words heard, are not. All of it passes through Cloudflare, so get approval first.
+- `PUBLIC_PASSWORD_CHECK=off` in `classguard-settings.txt` skips the password check. Anyone with the link could then guess an easy password, so use it only for a short demo with made-up data.
 - Some networks block tunnels. On USM's Wi-Fi it connected but the link never worked (29 December 2026). Try a phone hotspot at the venue beforehand.
 
 ## What this folder needs
