@@ -81,6 +81,7 @@ def main():
     parser.add_argument("--semantic-threads", type=int, choices=(1,2,3,4), default=2)
     parser.add_argument("--semantic-model", type=Path,
                         help="Opt-in operational synthetic speech demo; path to local edge model. Set CLASSGUARD_WHISPER for server model.")
+    parser.add_argument("--school", action="store_true", help="Onboard a synthetic school through the accounts API")
     args = parser.parse_args()
     if args.probe_verifier and (not args.check or args.browser or args.realtime):
         parser.error("Use --probe-verifier with --check only")
@@ -99,14 +100,18 @@ def main():
         key = root / "evidence.key"
         key.write_bytes(secrets.token_bytes(32))
         key.chmod(0o600)
-        passwords = {r: secrets.token_urlsafe(16) for r in ["teacher", "admin"]}
+        passwords = {r: secrets.token_urlsafe(16) for r in ["teacher", "principal"]}
         with closing(Store(dsn, key)) as db:
-            for role, password in passwords.items():
-                db.create_user(role, password, role)
+            if args.school:
+                operator_password = secrets.token_urlsafe(24)
+                db.create_user("operator", operator_password, "operator")
+            else:
+                for role, password in passwords.items():
+                    db.create_user(role, password, role)
         secure = args.check
         url = ("https" if secure else "http") + f"://127.0.0.1:{port()}"
         env = dict(os.environ, CG_TLS=str(tls), CG_PORT=str(port()), CG_HOST="127.0.0.1")
-        for name in ["CG_KEY", "CG_DSN", "CG_WEB_KEY", "CG_WEB_CERT"]:
+        for name in ["CG_TELEGRAM_TOKEN_FILE", "CG_KEY", "CG_DSN", "CG_WEB_KEY", "CG_WEB_CERT"]:
             env.pop(name, None)
         web = dict(
             env,
@@ -145,8 +150,13 @@ def main():
             return client.get("/api/me").status_code == 401
 
         wait_for(started, timeout=240 if args.probe_verifier or args.semantic_model else 20)
+        if args.school:
+            from .demo_school import onboard
+            onboard(client, passwords, operator_password)
+            passwords["operator"] = operator_password
+            print("Synthetic school onboarded via API, teacher assigned and room1 installed")
         client.post(
-            "/api/login", json={"username": "admin", "password": passwords["admin"]}
+            "/api/login", json={"username": "principal", "password": passwords["principal"]}
         ).raise_for_status()
 
         def state():
@@ -200,7 +210,7 @@ def main():
                 ignore_https_errors=True, viewport={"width": 390, "height": 844}
             )
             page.set_default_timeout(6000)
-            page.goto(url)
+            page.goto(url.rstrip("/")+"/#/login")
             page.get_by_label("Username").fill("teacher")
             page.get_by_label("Password").fill(passwords["teacher"])
             page.get_by_role("button", name="Sign in").click()
@@ -387,7 +397,7 @@ def main():
             client.delete(path).raise_for_status()
             assert not state()["notes"] and client.get(path + "/audio").status_code == 404
             if page:
-                page.locator(".entry").wait_for(state="detached")
+                page.locator("audio").wait_for(state="detached")
             result["deleted"] = True
             print(json.dumps(result, indent=2))
             if args.result:

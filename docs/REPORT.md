@@ -170,52 +170,147 @@ flowchart LR
 
 ### 4.3 · Database ERD
 
+[Relationship overview](figures/08-erd.svg) · [Detailed school and messaging schema](figures/08-erd-detailed.svg)
+
 ```mermaid
 erDiagram
-  cg_users ||--o{ cg_sessions : owns
-  cg_seen ||--o| cg_notes : deduplicates
-  cg_users {
-    text username PK
-    text role
-    bytea salt
-    bytea password_hash
-  }
-  cg_sessions {
-    bytea digest PK
-    text username FK
-    timestamptz expires_at
-  }
-  cg_seen {
-    text event_id PK
-    timestamptz forget_after
-  }
-  cg_notes {
-    bigint id PK
-    text event_id FK
-    float happened_at
-    timestamptz expires_at
-    text device
-    text level
-    text outcome
-    bytea details
-    bytea audio
-  }
-  cg_audit {
-    bigint id PK
-    timestamptz at
-    text username
-    text action
-    bigint note_id
-  }
-  cg_settings {
-    boolean singleton PK
-    int retention_days
-    text min_level
-    bytea key_check
-  }
+    cg_audit {
+        bigint id PK
+        timestamptz at
+        text username
+        text action
+        bigint note_id
+        int school_id
+    }
+    cg_settings {
+        boolean singleton PK
+        int retention_days
+        text min_level
+        text telegram_mode
+        bytea key_check
+    }
+    cg_schools ||--o{ cg_buildings : has
+    cg_buildings ||--o{ cg_rooms : contains
+    cg_schools |o--o{ cg_users : employs
+    cg_schools ||--o{ cg_invites : sends
+    cg_users ||--o{ cg_sessions : "signs in"
+    cg_users ||--o{ cg_teacher_rooms : "is assigned"
+    cg_rooms ||--o{ cg_teacher_rooms : "is assigned"
+    cg_rooms ||--o{ cg_sensor_requests : "is requested for"
+    cg_users ||--o{ cg_sensor_requests : "requests or decides"
+    cg_rooms |o--o{ cg_devices : "is fitted with"
+    cg_schools |o--o{ cg_notes : owns
+    cg_rooms |o--o{ cg_notes : "is source of"
+    cg_seen ||--o| cg_notes : deduplicates
+    cg_users ||--o| cg_telegram : connects
+    cg_telegram ||--o{ cg_telegram_queue : receives
+    cg_notes ||--o{ cg_telegram_queue : "is sent as"
+    cg_schools {
+        int id PK
+        text name
+        text kind
+        text address
+        text status
+        int retention_days
+        text min_level
+        text telegram_mode
+        timestamptz created_at
+    }
+    cg_buildings {
+        int id PK
+        int school_id FK
+        text name
+    }
+    cg_rooms {
+        int id PK
+        int building_id FK
+        text name
+        text floor
+    }
+    cg_users {
+        text username PK
+        text role
+        int school_id FK
+        text full_name
+        text email UK
+        text status
+        bytea salt
+        bytea password_hash
+    }
+    cg_sessions {
+        bytea digest PK
+        text username FK
+        timestamptz expires_at
+    }
+    cg_teacher_rooms {
+        text username PK,FK
+        int room_id PK,FK
+    }
+    cg_invites {
+        bytea token_digest PK
+        int school_id FK
+        text email
+        text role
+        timestamptz expires_at
+        timestamptz used_at
+    }
+    cg_sensor_requests {
+        int id PK
+        int room_id FK
+        text requested_by FK
+        text decided_by FK
+        text status
+        timestamptz requested_at
+        timestamptz decided_at
+        timestamptz installed_at
+    }
+    cg_devices {
+        int id PK
+        text name UK
+        int room_id FK
+        text status
+        timestamptz last_seen
+    }
+    cg_seen {
+        text event_id PK
+        timestamptz forget_after
+    }
+    cg_notes {
+        bigint id PK
+        text event_id FK,UK
+        int school_id FK
+        int room_id FK
+        float happened_at
+        timestamptz expires_at
+        text device
+        text level
+        text category
+        text outcome
+        text review_by
+        float reviewed_at
+        int revision
+        text responder
+        float responded_at
+        bytea details
+        bytea audio
+    }
+    cg_telegram {
+        text username PK,FK
+        bigint chat_id UK
+        timestamptz linked_at
+    }
+    cg_telegram_queue {
+        bigint note_id PK,FK
+        text username PK,FK
+        text kind PK
+        text body
+        text state
+        bigint message_id
+        timestamptz created_at
+    }
 ```
 
-Audit references are deliberately independent of staff and incident foreign keys so the history survives deletion. Settings form a single row. The precise constraints and types are in [schema.sql](../classguard/schema.sql).
+Audit references are deliberately independent of staff and incident foreign keys so the history survives deletion. Settings form a single row, used for the encryption key check and for accounts without a school. Each school has its own retention, alert level and Telegram settings. `cg_notes.device` holds the name of a device but is not a foreign key, so an alert keeps its original school and room if the sensor moves. The precise constraints and types are in [schema.sql](../classguard/schema.sql).
 
 ### 4.4 · Class diagram
 

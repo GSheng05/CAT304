@@ -1,6 +1,6 @@
 # Installation and hardware acceptance
 
-**27 December 2026 — input confirmed by the team.** The Jetson is connected and receiving audio. It is an Orin Nano Developer Kit Super, 8 GB, with L4T R36.4.7 (JetPack 6) and Python 3.10.12. [JETSON-HANDOFF.md](JETSON-HANDOFF.md) records the 24 December checks, before a microphone was connected, and describes an earlier single-device installation. The input source, running revision and capture settings for the new observation still need recording.
+**27 December 2026 — input confirmed by the team.** The Jetson is connected and receiving audio. It is an Orin Nano Developer Kit Super, 8 GB, with L4T R36.4.7 (JetPack 6) and Python 3.10.12. [JETSON-HANDOFF.md](docs/history/JETSON-HANDOFF.md) records the 24 December checks, before a microphone was connected, and describes an earlier single-device installation. The input source, running revision and capture settings for the new observation still need recording.
 
 **Split deployment acceptance remains open.** Use an approved staged sound and trace its event ID through the edge candidate, MQTT exchange, verification decision, matching context, stored incident and authenticated browser review. Record any drops, gaps or expiry. A heartbeat alone cannot establish that a staff member received the incident. Physical LAN, handset, sustained load and classroom results remain pending.
 

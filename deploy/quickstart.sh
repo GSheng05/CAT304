@@ -18,4 +18,4 @@ done
 npm --prefix deploy ci --no-audit --no-fund
 npm --prefix dashboard ci --no-audit --no-fund
 npm --prefix dashboard run build
-exec .venv/bin/python -m deploy.demo "$@"
+exec .venv/bin/python -m deploy.demo --school "$@"

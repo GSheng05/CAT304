@@ -1,4 +1,7 @@
-import { useEffect, useState } from "react";
+import Public from "./Public";
+import { useEffect, useRef, useState } from "react";
+import Laptop from "./Laptop";
+import { accessMessage } from "./access";
 import { Shield } from "lucide-react";
 import { api } from "./api";
 
@@ -24,7 +27,7 @@ function Login({ onSuccess, expired }) {
     }
   }
   return <form className="fields" onSubmit={login}>
-    <div><h1>Staff sign in</h1><p>Review classroom alerts and recordings.</p></div>
+    <div><h1>Staff sign in</h1><p>Use your ClassGuard username and password.</p></div>
     {expired && !error && <p role="status">Your session ended. Sign in again.</p>}
     <label>Username<input name="username" autoComplete="username" required /></label>
     <label>Password<input name="password" type="password" autoComplete="current-password" required /></label>
@@ -33,7 +36,8 @@ function Login({ onSuccess, expired }) {
   </form>;
 }
 
-export default function Session({ children }) {
+export default function Session({ workspace: Workspace }) {
+  const sessionChannel = useRef(null);
   const [user, setUser] = useState(null);
   const [state, setState] = useState("checking");
 
@@ -46,13 +50,14 @@ export default function Session({ children }) {
     window.addEventListener("session-ended", expire);
     // Recheck identity in other tabs whenever the session cookie changes.
     const channel = "BroadcastChannel" in window ? new BroadcastChannel("classguard-session") : null;
+    sessionChannel.current = channel;
     if (channel) channel.onmessage = () => location.reload();
     api("me").then(account => {
-      if (active) setUser(account);
+      if (active) setUser(account || {});
     }).catch(e => {
       if (!active) return;
-      if (e.status === 404 && ["localhost", "127.0.0.1"].includes(location.hostname)) {
-        setUser({ role: "legacy" });
+      if (e.laptop) {
+        setState("laptop");
       } else setState(e.status === 401 ? "login" : "offline");
     });
     return () => {
@@ -63,10 +68,8 @@ export default function Session({ children }) {
   }, []);
 
   function notifyTabs() {
-    if (!("BroadcastChannel" in window)) return;
-    const channel = new BroadcastChannel("classguard-session");
-    channel.postMessage("changed");
-    channel.close();
+    // Publish on the listening channel so the initiating tab never reloads itself.
+    sessionChannel.current?.postMessage("changed");
   }
 
   async function logout() {
@@ -81,20 +84,43 @@ export default function Session({ children }) {
       }
     }
     notifyTabs();
+    location.replace("#/login");
     setState("login");
   }
 
-  if (user) return children(user, logout);
-  return <main className="auth"><section className="panel">
+  // A second tab may already be on the login page when the shared cookie changes.
+  useEffect(() => {
+    if (!user) return;
+    function redirectPublicRoute() {
+      if (["login", "register", "how", "privacy", "faq", "submitted", "joined"].includes(location.hash.slice(2))) {
+        location.replace("#/overview");
+      }
+    }
+    redirectPublicRoute();
+    window.addEventListener("hashchange", redirectPublicRoute);
+    return () => window.removeEventListener("hashchange", redirectPublicRoute);
+  }, [user]);
+
+  if (state === "laptop") return <Laptop />;
+  const restriction = user && accessMessage(user);
+  if (restriction) return <main className="auth"><section className="panel">
     <Brand />
+    <div role="status"><h1>{restriction}</h1>
+      <p>Classroom data is unavailable for this session. Check with your administrator before signing in again.</p>
+    </div>
+    <button className="primary" onClick={logout}>Sign out</button>
+  </section></main>;
+  if (user) return <Workspace user={user} logout={logout} />;
+  return <Public expired={state==="expired"} available={state==="login" || state==="expired"} brand={<Brand/>}>
     {state === "checking" && <p role="status">Checking session…</p>}
     {state === "offline" && <><p role="alert">Could not check your session.</p>
       <button className="primary" onClick={() => location.reload()}>Reconnect</button></>}
     {state === "retry" && <><p role="alert">Sign out could not be confirmed. Your session may still be active.</p>
       <button className="primary" onClick={logout}>Retry sign out</button></>}
     {["expired", "login"].includes(state) && <Login expired={state === "expired"} onSuccess={account => {
-      setUser(account);
+      if (account.role !== "operator" && location.hash === "#/schools") location.replace("#/overview");
+      setUser(account || {});
       notifyTabs();
     }} />}
-  </section></main>;
+  </Public>;
 }

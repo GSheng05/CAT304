@@ -45,5 +45,5 @@ arecord -l | grep -i usb || echo "No USB microphone found. Plug one in before th
 
 cat <<'DONE'
 
-Setup finished. Plug in a USB microphone, then follow step 2 in JETSON-HANDOFF.md.
+Setup finished. Plug in a USB microphone, then see step 2 in docs/history/JETSON-HANDOFF.md.
 DONE

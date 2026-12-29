@@ -1,0 +1,31 @@
+.auth .panel, .laptop .card {
+  border-radius: 8px;
+  box-shadow: none;
+  border: 1px solid #dfe5e0;
+}
+.auth .brand-mark, .auth button.primary { background: #153d32; border-radius: 6px; }
+.auth .panel h1 { letter-spacing: -.04em; line-height: 1.25; margin-bottom: 10px; }
+.auth :focus-visible, .laptop :focus-visible { outline: 3px solid #1556ae; outline-offset: 2px; }
+main.laptop { max-width: 1280px; grid-template-columns: minmax(0, 1fr); }
+.laptop .simulation-head {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+  padding-bottom: 20px;
+  border-bottom: 1px solid #dfe5e0;
+}
+.laptop .simulation-head .page-heading { margin: 0; }
+.laptop .overview-grid { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); align-items: start; }
+.laptop .recent-list button { flex-wrap: wrap; min-height: 48px; overflow-wrap: anywhere; }
+.laptop .recent-list button[aria-pressed=true] { background: #e8f5ed; box-shadow: inset 3px 0 #116044; }
+.laptop .recent-list button span:last-child { margin-left: auto; color: #116044; font-weight: 600; }
+.laptop .actions button { min-height: 44px; }
+.laptop .detail-body { grid-template-columns: minmax(0, 1fr); }
+.laptop .detail-body audio { min-width: 0; }
+.laptop .card-body:empty { display: none; }
+@media (max-width: 800px) {
+  .laptop .overview-grid { grid-template-columns: minmax(0, 1fr); }
+  .laptop .recent-list { max-height: 36vh; overflow-y: auto; }
+  .laptop .connection { margin-left: 0; }
+}

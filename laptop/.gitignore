@@ -1,0 +1,7 @@
+# Private or made on each laptop. Never commit these.
+jetson-dashboard-kit/
+pi-kit/
+classguard-results-*/
+classguard-settings.txt
+classguard-login.txt
+telegram-token.txt

@@ -1,3 +1,5 @@
+> **Old document, kept for the project record.** Parts of it are out of date.
+
 # Historical initial handoff (superseded by Phase 2/3)
 
 For the current operational profiles and hardware work, follow README.md and HARDWARE-HANDOFF.md. Original notes below are preserved for provenance.
@@ -6,7 +8,7 @@ For the current operational profiles and hardware work, follow README.md and HAR
 
 For whoever works on ClassGuard next. Last updated 20 December 2026.
 
-Read this first, then [README.md](README.md) for setup and [TODO-LIST.md](TODO-LIST.md)
+Read this first, then [README.md](../../README.md) for setup and [TODO-LIST.md](TODO-LIST.md)
 for the remaining work.
 
 ## Where the project stands

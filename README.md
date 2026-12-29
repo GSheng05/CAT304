@@ -10,7 +10,8 @@ It detects potentially concerning sounds and speech through a two-tier detection
 - Local speech recognition and semantic screening using Whisper Small and deterministic rules.
 - Candidate-based audio transmission over mutually authenticated MQTT.
 - AES-256-GCM encrypted incident evidence and configurable retention.
-- Real-time dashboard with teacher and administrator roles.
+- Alerts and responses on Telegram. See [TELEGRAM.md](docs/TELEGRAM.md).
+- Role-based portals for teachers, principals and platform operators. See the [upgrade and school rehearsal guide](docs/SCHOOL-UPGRADE.md).
 - Incident review, audio playback, audit logging and system health monitoring.
 
 ## System Architecture
@@ -33,9 +34,9 @@ Verification Server
           Staff Dashboard
 ```
 
-Audio is processed locally at the edge. Only flagged candidates are transmitted for further verification. Associated evidence is requested when an event satisfies the configured alert policy.
+With a microphone plugged into the Jetson, audio is processed locally at the edge. Only flagged candidates are transmitted for further verification. Associated evidence is requested when an event satisfies the configured alert policy.
 
-Ordinary speech is not continuously transmitted or persistently stored, although incident evidence may contain surrounding speech.
+Ordinary speech is not persistently stored, although incident evidence may contain surrounding speech. With a [Raspberry Pi as the microphone](docs/PI-NODE.md), the room's sound travels from the Pi to the Jetson all the time, encrypted.
 
 The local demonstration runs both tiers on a single computer. See [ARCHITECTURE.md](ARCHITECTURE.md) for details.
 
@@ -121,6 +122,8 @@ For WSL2 users, keep the repository inside the Linux home directory rather than 
 
 ## 2. Run ClassGuard
 
+**To run the real system** with our laptop, Jetson and Raspberry Pi, use the one-click start in [laptop/README.md](laptop/README.md). The two demos below need no extra devices.
+
 The quickstart script installs application dependencies, creates a Python virtual environment, builds the dashboard and prepares a temporary PostgreSQL instance and private MQTT broker.
 
 Run all project commands from the repository root as a non-root user.
@@ -134,7 +137,7 @@ sh deploy/quickstart.sh
 ```
 
 1. Open the dashboard URL displayed in the terminal.
-2. Sign in using the provided temporary credentials.
+2. Sign in as teacher or principal to review incidents, or operator to manage schools and sensors. Use the temporary credentials printed in the terminal.
 3. Press Enter to replay a generated acoustic event.
 4. Review the event in the dashboard as harmless.
 5. Enter `q` to stop the demonstration.
@@ -188,7 +191,7 @@ Internet access may be required when running quickstart to install dependencies.
 
 For persistent installation and NVIDIA Jetson edge setup (CPU-first; optional CUDA ASR), refer to [HARDWARE-HANDOFF.md](HARDWARE-HANDOFF.md).
 
-For our own Jetson, start with [JETSON-HANDOFF.md](JETSON-HANDOFF.md) and run `bash setup-jetson.sh` on it.
+To prepare a new Jetson, run `bash setup-jetson.sh` on it.
 
 ## 3. Automated Validation
 
@@ -264,6 +267,7 @@ CAT304/
 ├── dashboard/       # React staff dashboard
 ├── deploy/          # Setup and deployment tools
 ├── evaluation/      # Detection and performance evaluation
+├── laptop/          # One-click start for the real system
 ├── models/          # Bundled model assets
 ├── tests/           # Automated tests
 └── docs/            # Supporting documentation
@@ -274,15 +278,16 @@ CAT304/
 | Document | Description |
 |---|---|
 | [ARCHITECTURE.md](ARCHITECTURE.md) | System architecture |
-| [PROGRESS.md](PROGRESS.md) | Development progress |
-| [TODO-LIST.md](TODO-LIST.md) | Remaining tasks |
+| [Run the real system](laptop/README.md) | One-click start, backups and saving results |
 | [TESTING.md](TESTING.md) | Testing and evaluation results |
-| [JETSON-HANDOFF.md](JETSON-HANDOFF.md) | Results from our Jetson and next steps |
 | [HARDWARE-HANDOFF.md](HARDWARE-HANDOFF.md) | Hardware setup and deployment |
 | [DECISIONS.md](DECISIONS.md) | Engineering decisions |
 | [MODELS.md](docs/MODELS.md) | Detection models and verification |
 | [DASHBOARD.md](docs/DASHBOARD.md) | Dashboard and review workflow |
 | [SECURITY.md](docs/SECURITY.md) | Security and privacy |
+| [TELEGRAM.md](docs/TELEGRAM.md) | Phone alerts |
+| [PI-NODE.md](docs/PI-NODE.md) | Raspberry Pi as the microphone |
 | [REPORT.md](docs/REPORT.md) | Technical report materials |
+| [docs/history](docs/history) | Older notes, kept for the project record |
 
 Deployment configuration templates are available in [`deploy/.env.example`](deploy/.env.example).

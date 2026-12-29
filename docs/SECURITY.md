@@ -44,47 +44,16 @@ Do not regenerate a lost key for a populated database. Automated key rotation
 is absent. Before changing keys, stop capture, plan an approved migration or
 allow all evidence to expire, and test restoration privately.
 
-Set `CG_DSN` for a dedicated installation owner and run the following once per
-assigned operator with a unique pseudonymous staff ID. The first call installs
-the schema. Passwords are prompted and must be 12–256 characters.
+For a fresh installation, set CG_DSN to the installation owner and provision the first Operator by terminal. The command prompts for a unique password. Apply deploy/grants.sql as owner before starting under cg_service. Existing databases require the [ordered school upgrade](SCHOOL-UPGRADE.md).
 
 ```sh
-python -m classguard.verification_server --create-user staff01 --role admin
-python -m classguard.verification_server --create-user staff02 --role teacher
+python -m classguard.verification_server --create-user platform01 --role operator
+psql -X -v ON_ERROR_STOP=1 -d classguard -f deploy/grants.sql
 ```
 
-For ongoing operation, switch `CG_DSN` to a separate unprivileged service role.
-In a dedicated database with the default public schema, have the installation
-owner apply these grants to the pre-provisioned service role. Keep schema
-creation and ownership away from the application. Use the installation owner
-only for deliberate provisioning or schema changes.
+Register the school and approve it through the API. Invite teachers and assign rooms explicitly. Deactivate departing teachers through the staff status endpoint. Preserve audit identities. Do not delete or reuse usernames. Operator manages registration and installations without evidence access. Principals can review, delete, configure policy and inspect audit within their active school. Teachers read and review incidents in assigned rooms. See [permissions](product/ROLE_PERMISSIONS.md) for limitations.
 
-```sql
-REVOKE CREATE ON SCHEMA public FROM PUBLIC;
-GRANT USAGE ON SCHEMA public TO cg_service;
-GRANT SELECT ON cg_users, cg_settings TO cg_service;
-GRANT UPDATE(retention_days,min_level) ON cg_settings TO cg_service;
-GRANT SELECT, INSERT, DELETE ON cg_sessions, cg_seen, cg_notes TO cg_service;
-GRANT UPDATE(outcome,expires_at) ON cg_notes TO cg_service;
-GRANT SELECT, INSERT ON cg_audit TO cg_service;
-```
-
-To revoke access, the installation owner can remove the affected account from
-`cg_users`. Its sessions cascade on deletion. Preserve the staff ID assignment
-history privately and never reuse IDs. The dashboard has no account-management UI.
-
-## What each staff member can do
-
-| Action | Teacher | Administrator |
-| --- | --- | --- |
-| View latest 100 incidents, receive live updates | Yes | Yes |
-| Retrieve a clip and mark a review outcome | Yes | Yes |
-| Delete evidence | No | Yes |
-| Inspect latest 200 audit entries | No | Yes |
-| Change severity threshold and retention | No | Yes |
-
-All accounts have access to the same single classroom. Separate installations
-or implement room assignments before serving multiple rooms. For a second
+For a second
 device, configure HTTPS with a trusted certificate matching the exact origin.
 Set `CG_ORIGIN` to the browser's normalized origin, without a trailing slash
 or a default port. Use `CG_BIND` for the LAN address, `CG_WEB_CERT` for the

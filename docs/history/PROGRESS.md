@@ -1,3 +1,5 @@
+> **Old document, kept for the project record.** Parts of it are out of date. For the current way, see [docs/product/PROGRESS.md](../product/PROGRESS.md).
+
 # ClassGuard handoff · 22 December 2026
 
 **Ready for a controlled software demonstration. Unsuitable for classroom reliance.** From the repository root run **sh deploy/quickstart.sh** on Linux or WSL2. Present the synthetic noise burst as an intentionally triggered rule. Show staff review and deletion. Do not describe that path as Mizar detection.
@@ -21,11 +23,11 @@
 3. Tested browser behaviour against PostgreSQL and the original SQLite API. Repeated the demo from a fresh export and virtual environment. All 65 tests passed on both setups.
 4. Initial prolonged tests were stopped by automatic approval review over attempted external Microsoft telemetry. Disabled telemetry before runtime import. Subsequent real-time generated-audio runs completed. No recording transfer to a cloud service was observed. Independent egress monitoring on deployment is still required.
 5. Recorded direct model probes, two split Mizar runs and real-time rules measurements. The final rules run reached the browser in 675 ms. The other real-time run took 766 ms. These two observations do not establish classroom or AI performance.
-6. Checked AArch64 wheel availability and measured the gate and rule failures on two disjoint ESC-50 folds. Produced ten diagrams and the [test register](TESTING.md).
+6. Checked AArch64 wheel availability and measured the gate and rule failures on two disjoint ESC-50 folds. Produced ten diagrams and the [test register](../../TESTING.md).
 
 ## Delivery
 
-Phase 2 was verified on remote `selina` at 5639b4203480e545aa3454d5e9aaccb41758bde6 (same source tree as local f713a52). Phase 3 continues from that tree; do not merge into main without approval. See [draft PR text](docs/PULL_REQUEST.md). Keep the shared report and main branch unchanged until review. Next steps are ordered in [TODO-LIST.md](TODO-LIST.md).
+Phase 2 was verified on remote `selina` at 5639b4203480e545aa3454d5e9aaccb41758bde6 (same source tree as local f713a52). Phase 3 continues from that tree; do not merge into main without approval. See [draft PR text](../PULL_REQUEST.md). Keep the shared report and main branch unchanged until review. Next steps are ordered in [TODO-LIST.md](TODO-LIST.md).
 
 ## Revision 2 verification milestones
 
@@ -47,14 +49,34 @@ Live 45-second normal stream: 90 frames, eight speech jobs, no candidates, gaps 
 
 The staff workspace now provides six sections, responsive navigation, server-side incident and audit pagination, retained-record analytics, review attribution and revision checks. Notifications reconcile IDs after reconnect. Health distinguishes a completed replay from a live device and reports recent faults separately from cumulative counters.
 
-The isolated browser fixture covers five viewport sizes, roles, review attribution, multiple notifications, audio playback, connection recovery and expiry. See [the screenshot set](docs/screenshots/) and [test register](TESTING.md). The acoustic and semantic loopback demonstrations both completed through Chromium. Physical deployment remains pending.
+The isolated browser fixture covers five viewport sizes, roles, review attribution, multiple notifications, audio playback, connection recovery and expiry. See [the screenshot set](../screenshots) and [test register](../../TESTING.md). The acoustic and semantic loopback demonstrations both completed through Chromium. Physical deployment remains pending.
 
 ### Final dashboard validation
 
-A sequential three-run browser benchmark measured 9.610–11.046 seconds from synthetic speech onset to visible alert. The ten-second target remains inconsistent. The initial 30-minute replay exited with an unrecorded edge failure. The instrumented repeat passed with 305 checked speech windows and zero skips, errors or drops. See [TESTING.md](TESTING.md) for the evidence and limitations.
+A sequential three-run browser benchmark measured 9.610–11.046 seconds from synthetic speech onset to visible alert. The ten-second target remains inconsistent. The initial 30-minute replay exited with an unrecorded edge failure. The instrumented repeat passed with 305 checked speech windows and zero skips, errors or drops. See [TESTING.md](../../TESTING.md) for the evidence and limitations.
 
 ## Jetson migration (23 December 2026)
 
 Supervisor-directed edge hardware change only. Exact upstream selina baseline 4b0dda2 (tree 0b3404ab); the Phase 3 evaluation and dashboard release are preserved. CPU-first native edge setup, hardware/runtime preflight, independent configurable ASR device selection and bounded backend diagnostics added. Jetson module/JetPack and physical acceptance remain pending; see HARDWARE-HANDOFF.md.
 
 Validation completed locally: 109 tests, dashboard lint/build, clean edge-only acoustic/semantic installation, both complete quickstart browser checks with broker recovery, actual CPU fallback and 34 ARM64 wheel downloads. GPU availability simulations are not GPU execution. Exact physical Jetson model and all hardware acceptance remain open.
+
+## Product Phase 1 · 28 December 2026
+
+[Interactive previews and validation](../product/PROGRESS.md#preview-evidence) submitted for design review. Production UI unchanged.
+
+## Product Phase 2 · 29 December 2026
+
+[Rehearsal, integration evidence and continuation](../product/PROGRESS.md#sec-01--current-continuation-point--29-december-2026). Scoped production onboarding depends on team integration and contract confirmation.
+
+## Team software integration · 29 December 2026
+
+See [integrated baseline, validation and next owners](../product/PROGRESS.md#team-integration). Run the school demo with the optional --school flag. Physical validation and production release remain open.
+
+## Approved React portals · 29 December 2026
+
+See [the integration log](../product/PROGRESS.md) for role routing, scoped APIs, onboarding and validation. School provisioning is now the quickstart default.
+
+## Team review and UI refinement · 29 December 2026
+
+See [production review](../product/PROGRESS.md) and [portal walkthrough](../DASHBOARD.md). The public site now has a separate sign-in destination. The delivered code runs from the standard school quickstart.
