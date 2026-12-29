@@ -57,3 +57,13 @@ python -m tests.dashboard_acceptance --screenshots docs/screenshots --result doc
 ```
 
 Set `--chromium /path/to/chromium` to use an installed browser. The screenshots in [screenshots](screenshots/) show synthetic UI fixtures, including the desktop and mobile layouts. The real detection demos are documented in [TESTING.md](../TESTING.md). Physical phone access and certificate trust remain pending.
+
+## Production review · D16
+
+Open the quickstart URL and choose **Sign in** or append `/#/login` to the printed origin. Use separate browser profiles for different roles. Tabs in a single profile share the same session. The public links explain screening, privacy and role responsibilities. Use the invitation link in a signed-out browser.
+
+- Operator can open each school status count, filter the school directory, review applications, inspect the installation queue and check the service snapshot.
+- Principal can invite a teacher in People and search the teacher directory. Expand Assignments to replace room access. Use Campus to create a building before a classroom.
+- Teacher can open an unresolved priority incident directly, inspect assigned rooms and submit sensor requests. If no rooms are assigned, contact the principal.
+
+For the synthetic screenshot journey run `PYTHONPATH=. CHROMIUM_PATH=/path/to/chromium CG_SCREENSHOTS=/tmp/portals .venv/bin/python dashboard/tests/portals.py` after the dashboard build. Browser captures are UI evidence. Synthetic priority records are inserted into a disposable database after installation and are independent of acoustic model measurements.

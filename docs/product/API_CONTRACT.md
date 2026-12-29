@@ -140,3 +140,7 @@ Read-only comparison with software at b8b507e. The live selina contract above re
 ### Historical local compatibility · d70ee9d, superseded by D14
 
 The separate loopback simulation now identifies its existing GET /api/me 404 with X-ClassGuard-Mode set to laptop. A 404 alone shows a connection problem. The secure service is unchanged. Rebuild the simulation server and frontend together. Only the laptop view uses the limited local notes, review, delete, audio and socket interfaces. Session, monitor and local feed reads use a ten-second timeout when supported. An authenticated session carrying new school fields stays on a status screen pending an approved scoped workspace.
+
+## D16 · Client integration notes
+
+No new server endpoints. The React client filters the existing operator school collection with the route fragment #/schools?filter=pending (also active, suspended, rejected). It reads the existing platform system snapshot, presents missing values as unknown, and never substitutes a device assignment for connectivity. Login and sign-out use the existing HTTP-only session cookie. Fragments #/login, #/register and #/invite/TOKEN are browser destinations. Invitation links must remain private. Proposed breaking revisions remain pending.

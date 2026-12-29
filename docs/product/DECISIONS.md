@@ -66,3 +66,11 @@ Keep a null-scope demo only while the database contains no schools. Unmapped evi
 The user explicitly approved the current visual direction and requested production React work on selina. Reuse the approved local Inter font and classroom image. Use hash routes for direct entry, reload, invitation compatibility and browser history without changing the FastAPI mount. Both navigation variants use one route table. Preserve the laptop fallback. Scope reads on the server and reuse account mutations. Keep the installation record distinct from actual telemetry. Public and authenticated views share one build. Operator does not subscribe to alerts.
 
 The 29 December handoff assigns website work to Person 3. The fetched software tree had no matching portal pages. This implementation is isolated on selina for reconciliation. No direct team communication, cross-branch publication or approval of proposed breaking contract revisions is implied.
+
+## D16 · 29 December 2026 · Public site and production workspaces
+
+The user requested an application-wide revision after reviewing the actual running client. Keep the approved Phase 1 brand, local assets and horizontal navigation. Separate sign-in from the editorial landing page. A single responsive gutter aligns the header, navigation, page and footer. Cap wide workspace content at 1640 px. Use smaller measures for account forms and reading. Make empty views actionable without synthetic production statistics. Use real priority, assignment and service data. An installed device does not imply recent telemetry.
+
+Operators can follow a status count into a filtered directory. Principals manage invitations separately from classroom assignments. Teachers see their highest-priority unresolved item from the priority feed first. Existing cookie sessions, APIs, role boundaries and evidence access stay authoritative. One BroadcastChannel per mounted session avoids reloading the sender during authentication. This synchronises tabs in one browser profile only.
+
+Retain both the team detailed ERD and the compact Graphviz overview. Do not replace the split-device runbook with the single-device setup from an unmerged hardware branch. This does not confirm proposed v2 changes.

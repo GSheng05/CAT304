@@ -1,3 +1,30 @@
+# Team review and production refinement · 29 December 2026
+
+D16 · UX-01, WEB-01, OPS-01, PRI-01, TEA-01, POL-01 and SEC-01. This supersedes older preview, API-only and combined sign-in instructions. The production dashboard and synthetic evaluation use the same compiled React client.
+
+### Sources and boundaries
+
+- Clean local and fetched upstream selina both started at 0da5c61f8b85262906126a59169f07a8f5c902e9. Explicit fetch of main 2eaa990, software b8b507e and selina. Confirmed ancestry of both baselines, software-accounts 8c42aa4, software-database 70876aa and all 16 advertised pull heads. The PR search connector required a link ID. Git refs and merge history establish inclusion, not PR discussion or unpublished changes.
+- No missing account branch patch. Checked Person 2's existing routes, approval, expiring invitation, profile, activation, staff rooms, sensor workflow and role boundaries. Person 3 can reuse Public, Session, Operations and the same role routing. No schema, cookie, account router, model or MQTT changes. Pending proposals stay pending.
+- Of 15 advertised branch tips only database-diagram 13c6276 and jetson-setup 3047bf0 were outside the starting history. Merged 13c6276 in a171c84. Resolved the only conflict at docs/figures/08-erd.svg by retaining the existing overview and adding the team rendering as 08-erd-detailed.svg. Verified both SVG label sets and the report Mermaid against all 15 SQL tables. Keep the separate Jetson setup and older single-device handoff outside this UI delivery. Retain the current split edge preflight and telemetry controls.
+
+### Implementation and checks
+
+64f09fc adds the subscription cleanup assertion. The first pytest run had 176 passes and one TestClient cancellation during socket teardown after the message assertion. Explicit close and bounded unsubscribe check passed all 14 school/account tests and the full suite. f5378dc covers the new public entry, scoped workspaces, responsive design and role journey. ebac966 addresses the repeated empty analytics panels, mobile audit cells, incident category wrap, teacher priorities, sign-in redirects and inter-tab session changes. Use Git history for the final changeset and paths.
+
+Run from repository root with the demo environment active, PYTHONPATH pointing to the root and CHROMIUM_PATH pointing to Chromium. Evidence is Linux x86-64, Python 3.12, synthetic fixtures and disposable PostgreSQL. See evaluation/portal-review for the browser, acoustic demo and migration JSON files.
+
+- Python pytest -q passed 177 tests with four dependency warnings. npm --prefix dashboard run lint and npm --prefix dashboard run build passed.
+- python -m evaluation.school_rehearsal verified two migration passes and rollback with one deliberately unmapped note. No deployment approval.
+- python -m tests.dashboard_acceptance --chromium /tmp/chromium --screenshots /tmp/accept passed nine groups including 125 records, role restrictions, simultaneous notifications, offline recovery and expiry. dashboard/tests/browser_smoke.py and live_health.py passed on the React build.
+- sh deploy/quickstart.sh --check --browser and python -m deploy.demo --school --check --browser passed. Real acoustic CPU inference, generated quiet/reject/impulse, broker restart, review, exact evidence round trip and deletion. Timings start at candidate creation for the browser metric and do not measure live onset. No new ASR evaluation.
+- PYTHONPATH=. CG_SCREENSHOTS=/tmp/final python dashboard/tests/portals.py passed. Checked 23 role tabs, 1852×960, 1366×768, 768×1024 and 360×740, operator status filter, nested links and history, profile persistence, sign-in/out across two tabs, school approval, room assignment, request, installation, synthetic incident evidence and unlink. Reviewed render sheets and representative full layouts. 164 portal captures plus 12 dashboard acceptance captures. The final browser rerun followed a small-screen timestamp wrap fix. No invitation URLs, credential values or classroom recordings included.
+- Earlier browser runs caught a sign-in redirect to an unavailable page, a selector matching hidden FAQ text and a page reload from the initiating tab's own account-change message. The added two-tab test requires a shared browser context. Corrected these before final verification.
+
+### Remaining work
+
+Keep the Person 2 follow-ups on per-account/address throttling, session revocation after password or suspension changes, duplicate room/building handling and previous-room request metadata. Person 3 should reconcile any unpublished website work before merging outside selina. Pending case assignment, escalation and notes contracts remain outside this change. No new sustained soak, Windows, physical phone, Jetson, microphone, live Telegram or classroom validation. Browser coverage is scenario based, not an exhaustive test of every control or accessibility conformance.
+
 # React portal integration · 29 December 2026
 
 D15 supersedes the earlier website gap for the implemented workflows. Fetched upstream selina 6881444, software b8b507e and main 2eaa990. Both team tips already included. No additional merge. Commits 8fe5586 and 0247f73 cover protected reads. a57c1a0 covers React, browser tests and launcher. See [walkthrough](../DASHBOARD.md) and [read projections](API_CONTRACT.md).

@@ -99,3 +99,7 @@ One event can still make two alerts: a quick review alert for the sound, then a 
 ## Approved portals · 29 December 2026
 
 [D15](docs/product/DECISIONS.md) records the React migration and Person 3 reconciliation scope.
+
+## Production workspace review · 29 December 2026
+
+[D16](docs/product/DECISIONS.md) records the public route split, responsive role workflows, browser session synchronisation and team diagram integration.

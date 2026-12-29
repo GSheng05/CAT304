@@ -74,3 +74,7 @@ See [integrated baseline, validation and next owners](docs/product/PROGRESS.md#t
 ## Approved React portals · 29 December 2026
 
 See [the integration log](docs/product/PROGRESS.md) for role routing, scoped APIs, onboarding and validation. School provisioning is now the quickstart default.
+
+## Team review and UI refinement · 29 December 2026
+
+See [production review](docs/product/PROGRESS.md) and [portal walkthrough](docs/DASHBOARD.md). The public site now has a separate sign-in destination. The delivered code runs from the standard school quickstart.

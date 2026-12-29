@@ -72,3 +72,7 @@ Use consistent Lucide icons with accessible names. Reuse headers, local panels, 
 ## Review 02 · proposed state labels
 
 Use [the revised walkthrough](phase1/README.md). Pending on a sensor request represents Draft v1 requested. School Active and Principal activation pending can coexist. Registration complete may have zero classrooms. An installed sensor with no heartbeat shows Unknown. Show decision and installation as separate timeline entries. These labels and states remain under review with the [contract](API_CONTRACT.md).
+
+## D16 · Production review
+
+Use the Phase 1 hero and role hierarchy as the reference. The live entry route is / and the sign-in route is /#/login. Authenticated shells use a shared 4vw gutter with a 1640 px maximum content width. Keep the branded header, two-level navigation, content and footer aligned. Test the collapsed menu and active underline at 360 and 768 px. Verify the desktop navigation at 1366 and 1852 px. Audit records stack into labelled rows on phones. Long incident categories take precedence over single-line timestamps. Use a single empty report when no groups exist.
