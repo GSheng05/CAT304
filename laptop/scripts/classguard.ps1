@@ -23,10 +23,12 @@ function Save-Settings($values) {
     $lines = @("# ClassGuard device settings for this laptop. Made by setup-classguard.bat. Do not put this on GitHub.",
                "# MIC is pi (Raspberry Pi) or jetson (a microphone plugged into the Jetson).",
                "# PUBLIC_LINK is cloudflare or tailscale. See README.md.",
+               "# PUBLIC_RECORDINGS=on lets people who sign in through the public link play recordings.",
                "# PUBLIC_PASSWORD_CHECK=off lets accounts with easy passwords use the public demo link. Anyone with the link could guess them.")
     if (-not $values.PUBLIC_LINK) { $values.PUBLIC_LINK = "tailscale" }
+    if (-not $values.PUBLIC_RECORDINGS) { $values.PUBLIC_RECORDINGS = "off" }
     if (-not $values.PUBLIC_PASSWORD_CHECK) { $values.PUBLIC_PASSWORD_CHECK = "on" }
-    foreach ($name in "MIC", "JETSON_HOST", "JETSON_USER", "JETSON_IP", "PI_HOST", "PI_USER", "PI_IP", "PUBLIC_LINK", "PUBLIC_PASSWORD_CHECK") { $lines += "$name=$($values[$name])" }
+    foreach ($name in "MIC", "JETSON_HOST", "JETSON_USER", "JETSON_IP", "PI_HOST", "PI_USER", "PI_IP", "PUBLIC_LINK", "PUBLIC_RECORDINGS", "PUBLIC_PASSWORD_CHECK") { $lines += "$name=$($values[$name])" }
     Set-Content -Path $Settings -Value $lines -Encoding ascii
 }
 function Test-Ssh($address) {
@@ -225,8 +227,10 @@ switch ($Action) {
             Invoke-Ubuntu "public-check"
             if ($LASTEXITCODE -ne 0) { Stop-With "The public link was not started." }
         }
-        $mode = if ($Ip -eq "recordings") { "recordings" } else { "" }   # the first extra word
-        if ($mode) {
+        $always = $config.PUBLIC_RECORDINGS -eq "on"
+        $mode = if ($always -or $Ip -eq "recordings") { "recordings" } else { "" }   # the first extra word
+        if ($always) { Say "Recordings can be played through this link. Change PUBLIC_RECORDINGS to block them." "Yellow" }
+        elseif ($mode) {
             Say "RECORDINGS WILL BE PLAYABLE on the public link. Use only your own voices, with approval." "Yellow"
             if ((Read-Host "  Continue? (y/n)") -ne "y") { Stop-With "The public link was not started." }
         }

@@ -33,7 +33,7 @@ It uses Tailscale unless `classguard-settings.txt` says `PUBLIC_LINK=cloudflare`
 
 - Tailscale's address stays the same. Cloudflare's changes every time. Make invite links from the public address.
 - Tailscale's address is listed publicly with its certificate, so strangers can find it while the link is on.
-- **Recordings are blocked.** Alert details, including the words heard, are not. Cloudflare can technically read what passes through. With Tailscale, encryption ends on this laptop. Get approval before using either.
+- **Recordings are blocked** unless `classguard-settings.txt` says `PUBLIC_RECORDINGS=on`. Use that only with your own voices. Alert details, including the words heard, are not. Cloudflare can technically read what passes through. With Tailscale, encryption ends on this laptop. Get approval before using either.
 - `PUBLIC_PASSWORD_CHECK=off` in `classguard-settings.txt` skips the password check. Anyone with the link could then guess an easy password, so use it only for a short demo with made-up data.
 - Some networks block tunnels. Try a phone hotspot at the venue beforehand.
 
