@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The Ubuntu half of the .bat files. Usage: classguard.sh run|devices|test|save|backup|restore|reset
+# The Ubuntu half of the .bat files. Usage: classguard.sh run|devices|test|save|account|backup|restore|reset
 # Set these in Ubuntu if your folders are different.
 set -u
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -34,6 +34,8 @@ test)
 save)
     out="$DIR/classguard-results-$(date +%F)"
     "$PY" "$DIR/scripts/save_results.py" "$out" && echo "Saved in $(basename "$out"). It holds real voices, so keep it private." ;;
+account)
+    exec "$PY" "$DIR/scripts/change_account.py" ;;
 backup|restore|reset)
     exec "$PY" "$DIR/scripts/keep_data.py" "$1" ;;
 *) echo "Unknown action"; exit 1 ;;

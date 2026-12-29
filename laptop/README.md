@@ -7,7 +7,7 @@ One Windows laptop is the server. It starts the dashboard in Ubuntu (WSL), then 
 | `setup-classguard.bat` | **Once.** Let this laptop sign in to the Jetson and Pi without their passwords |
 | `start-classguard.bat` | **Every time.** Start everything and open the website |
 | `open-shared-dashboard.bat` | See the dashboard from a teammate's laptop. This file works on its own |
-| `tools\` | Start one part, back up, restore, save results, send a test alert, or delete all data |
+| `tools\` | Start one part, change an account's username and password, back up, restore, save results, send a test alert, or delete all data |
 
 ## Every time
 
