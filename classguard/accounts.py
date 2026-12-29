@@ -163,7 +163,7 @@ def create_accounts_router(store, cookie_name: str) -> APIRouter:
 
     def require_roles(*allowed: str):
         def _dep(actor: dict = Depends(current_user)) -> dict:
-            if actor.get("role") not in allowed:
+            if actor.get("status") != "active" or actor.get("role") not in allowed:
                 _err("FORBIDDEN", "Insufficient permissions", 403)
             return actor
         return _dep
@@ -337,6 +337,11 @@ def create_accounts_router(store, cookie_name: str) -> APIRouter:
             ).fetchone()
             if not inv:
                 _err("INVALID_INVITE", "Invite not found", 400)
+            if not db.execute(
+                "SELECT 1 FROM cg_schools WHERE id=%s AND status='active' FOR SHARE",
+                (inv["school_id"],),
+            ).fetchone():
+                _err("FORBIDDEN", "School is not active", 403)
             if inv["used_at"] is not None:
                 _err("INVITE_USED", "Invite already used", 409)
             if inv["expires_at"] < now:
@@ -765,7 +770,7 @@ def create_accounts_router(store, cookie_name: str) -> APIRouter:
                    JOIN cg_buildings b ON b.id = r.building_id WHERE r.id=%s""",
                 (dev["room_id"],),
             ).fetchone()["school_id"]
-            db.execute("UPDATE cg_devices SET room_id=NULL WHERE id=%s", (dev["id"],))
+            db.execute("UPDATE cg_devices SET room_id=NULL, last_seen=NULL WHERE id=%s", (dev["id"],))
             _audit_scoped(db, actor["username"], f"unlinked device {device_name}", school_id)
         return {"device_name": device_name, "room_id": None}
 
