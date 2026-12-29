@@ -26,7 +26,7 @@ def test_dashboard_filters_aggregates_and_conflicts(secured, dashboard):
     groups = client.get("/api/analytics").json()["groups"]
     assert sum(r["n"] for r in groups) == 4
     assert client.get("/api/audit").status_code == 403
-    login("admin")
+    login("principal")
     page = client.get("/api/audit?action=reviewed%20as%20real&limit=1").json()
     assert page["total"] == 1 and page["entries"][0]["username"] == "teacher"
 

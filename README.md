@@ -10,7 +10,7 @@ It detects potentially concerning sounds and speech through a two-tier detection
 - Local speech recognition and semantic screening using Whisper Small and deterministic rules.
 - Candidate-based audio transmission over mutually authenticated MQTT.
 - AES-256-GCM encrypted incident evidence and configurable retention.
-- Real-time dashboard with teacher and administrator roles.
+- Role-based portals for teachers, principals and platform operators. See the [upgrade and school rehearsal guide](docs/SCHOOL-UPGRADE.md).
 - Incident review, audio playback, audit logging and system health monitoring.
 
 ## System Architecture
@@ -134,7 +134,7 @@ sh deploy/quickstart.sh
 ```
 
 1. Open the dashboard URL displayed in the terminal.
-2. Sign in using the provided temporary credentials.
+2. Sign in as teacher or principal to review incidents, or operator to manage schools and sensors. Use the temporary credentials printed in the terminal.
 3. Press Enter to replay a generated acoustic event.
 4. Review the event in the dashboard as harmless.
 5. Enter `q` to stop the demonstration.

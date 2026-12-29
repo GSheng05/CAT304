@@ -79,4 +79,35 @@ One event can still make two alerts: a quick review alert for the sound, then a 
 - **Privacy change to review.** Decision 3 kept all ordinary speech on the device that heard it. Classroom sound now crosses the network from the Pi to the Jetson all the time. It is encrypted, both devices prove who they are, and the Pi stores nothing. The team, supervisor and school need to accept this.
 - The link has its own certificates, separate from MQTT, so a stolen Pi cannot log in to the broker.
 - A direct TLS connection was chosen over sending this audio through MQTT. The broker runs on the laptop, so all sound would have gone there first.
-- Checked with a simulated Pi on one computer only. Real Wi-Fi, webcam quality and a long run are not tested.
+- First worked on a real Raspberry Pi 4, USB microphone and Jetson over a phone hotspot on 29 December 2026. Spoken calls for help were saved 4.6 to 6.5 seconds after each clip was cut. 4 of 269 speech checks failed, and the cause is not confirmed. Set distances and a long run are not measured yet.
+
+## Product Phase 1 · 28 December 2026
+
+[Design submission D10](docs/product/DECISIONS.md) records proposals only. Human approval is pending.
+
+## Product implementation · 29 December 2026
+
+[Decisions D12 and D13](docs/product/DECISIONS.md) record design authority and separate session boundaries. Preserve the production school integration gate.
+
+## Telegram alerts (29 December 2026)
+
+- **Privacy change to review.** The system was fully local. With Telegram on, the alert type, room and time go to Telegram, outside the school. Recordings, transcripts and the matched phrase do not. It is off by default and each person opts in.
+- Staff connect with a one-time code from their signed-in session. A bot cannot start a chat from a phone number.
+- Alerts are queued in the same database transaction as the incident, inside a savepoint, so a restart does not lose a message and a Telegram fault does not lose an incident.
+- The server polls Telegram instead of receiving a webhook, so the laptop needs no public address.
+- Telegram follows the dashboard's access rules: same school, active account, and a teacher's own rooms. They are checked when an alert is queued and again when it is sent. If the rules in `secure.py` change, change `ALLOWED` in `telegram.py` too.
+- Recordings can also be sent to Telegram, but only when a school's principal turns it on. This is for demos with the team's own voices. It weakens retention and playback logging, so it needs approval before any real use. A **Listen** button that opens the dashboard is the intended long-term option.
+- Responding is saved on the incident, so Telegram and the dashboard share it. A response or a review stops the 2-minute reminder to principals. Reminders are for high priority alerts only, to limit noise. One response covers the same room for 10 minutes.
+- `cg_notes` has two new columns that the server always reads. Run `deploy/telegram-migration.sql` before upgrading an existing server, even if Telegram is off.
+
+## School integration · 29 December 2026
+
+[D14](docs/product/DECISIONS.md) records the authorised software integration, principal migration, room-level access and transfer safeguards. Use the [school runbook](docs/SCHOOL-UPGRADE.md) before deployment.
+
+## Approved portals · 29 December 2026
+
+[D15](docs/product/DECISIONS.md) records the React migration and Person 3 reconciliation scope.
+
+## Production workspace review · 29 December 2026
+
+[D16](docs/product/DECISIONS.md) records the public route split, responsive role workflows, browser session synchronisation and team diagram integration.

@@ -88,7 +88,7 @@ ORIGIN = "https://classguard.test"
 
 @pytest.fixture
 def dashboard(secured):
-    passwords = {role: secrets.token_urlsafe(20) for role in ("admin", "teacher")}
+    passwords = {role: secrets.token_urlsafe(20) for role in ("principal", "teacher")}
     for role, password in passwords.items():
         secured.create_user(role, password, role)
     feed = Feed()
@@ -98,7 +98,8 @@ def dashboard(secured):
         def login(role):
             result = client.post("/api/login", json={"username": role, "password": passwords[role]})
             assert result.status_code == 200
-            assert result.json() == {"username": role, "role": role}
+            assert result.json() == {"username": role, "role": role, "school_id": None,
+                                     "status": "active", "school_status": None}
             return result
 
         yield client, login, feed
@@ -130,7 +131,7 @@ def test_encryption_and_replay(secured, tmp_path, isolated):
     key.chmod(0o600)
     with pytest.raises(InvalidTag):
         Store(isolated, key)
-    secured.delete(note_id, "admin")
+    secured.delete(note_id, "principal")
     assert incident(secured) is None
     assert secured.recent() == []
 
@@ -174,7 +175,7 @@ def test_session_and_origin(secured, dashboard):
     assert client.get("/api/notes").headers["cache-control"] == "no-store"
     secured.db.execute("UPDATE cg_sessions SET expires_at=now()-interval '1 second'")
     assert client.get("/api/me").status_code == 401
-    login("admin")
+    login("principal")
     assert client.post("/api/logout").status_code == 204
     assert client.get("/api/me").status_code == 401
 
@@ -194,13 +195,13 @@ def test_teacher_review_admin_delete(secured, dashboard):
         client.put("/api/settings", json={"retention_days": 1, "min_level": "high"}).status_code
         == 403
     )
-    login("admin")
+    login("principal")
     assert client.delete(url).status_code == 204
     assert client.get(url + "/audio").status_code == 404
     assert client.get("/api/notes").json()["notes"] == []
     entries = client.get("/api/audit").json()["entries"]
     assert [(e["username"], e["action"]) for e in entries if e["note_id"] == note_id] == [
-        ("admin", "deleted"),
+        ("principal", "deleted"),
         ("teacher", "reviewed as unsure"),
         ("teacher", "played"),
         ("system", "verified"),
@@ -209,7 +210,7 @@ def test_teacher_review_admin_delete(secured, dashboard):
 
 def test_policy_and_expiry(secured, dashboard):
     client, login, _ = dashboard
-    login("admin")
+    login("principal")
     incident(secured, days=2)
     assert client.get("/api/settings").json() == {"retention_days": 30, "min_level": "review"}
     policy = {"retention_days": 1, "min_level": "high"}
@@ -242,6 +243,25 @@ def test_ws_requires_active_session(secured, dashboard):
             socket.receive_json()
 
 
+def test_pending_and_disabled_accounts(secured, dashboard):
+    from starlette.websockets import WebSocketDisconnect
+
+    client, login, _ = dashboard
+    login("teacher")
+    school = secured.db.execute(
+        "INSERT INTO cg_schools(name) VALUES ('Made-up School') RETURNING id"
+    ).fetchone()["id"]
+    secured.db.execute("UPDATE cg_users SET school_id=%s", (school,))
+    assert client.get("/api/me").json()["school_status"] == "pending"
+    assert client.get("/api/notes").status_code == 403
+    with pytest.raises(WebSocketDisconnect), client.websocket_connect("wss://classguard.test/ws"):
+        pass
+    secured.db.execute("UPDATE cg_schools SET status='active'")
+    assert client.get("/api/notes").status_code == 200
+    secured.db.execute("UPDATE cg_users SET status='disabled' WHERE username='teacher'")
+    assert client.get("/api/me").status_code == 401
+
+
 def test_restricted_service_role(secured, isolated, tmp_path):
     # Reopen the installation through a role without DDL or audit modification privileges.
     db = secured.db
@@ -252,15 +272,11 @@ def test_restricted_service_role(secured, isolated, tmp_path):
             psycopg.sql.Identifier(schema)
         )
     )
-    db.execute("""
-        GRANT SELECT ON cg_users, cg_settings TO cg_service;
-        GRANT UPDATE(retention_days,min_level) ON cg_settings TO cg_service;
-        GRANT SELECT, INSERT, DELETE ON cg_sessions, cg_seen, cg_notes TO cg_service;
-        GRANT UPDATE(outcome,expires_at,review_by,reviewed_at,revision) ON cg_notes TO cg_service;
-        GRANT SELECT, INSERT ON cg_audit TO cg_service;
-    """)
+    from pathlib import Path
+
+    db.execute(Path("deploy/grants.sql").read_text(encoding="utf8"))
     password = secrets.token_urlsafe(20)
-    secured.create_user("staff", password, "admin")
+    secured.create_user("staff", password, "principal")
     restricted = psycopg.conninfo.make_conninfo(
         isolated, options=f"-c search_path={schema} -c role=cg_service"
     )
