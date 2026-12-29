@@ -91,3 +91,7 @@ One event can still make two alerts: a quick review alert for the sound, then a 
 - Recordings can also be sent to Telegram, but only when a school's principal turns it on. This is for demos with the team's own voices. It weakens retention and playback logging, so it needs approval before any real use. A **Listen** button that opens the dashboard is the intended long-term option.
 - Responding is saved on the incident, so Telegram and the dashboard share it. A response or a review stops the 2-minute reminder to principals. Reminders are for high priority alerts only, to limit noise. One response covers the same room for 10 minutes.
 - `cg_notes` has two new columns that the server always reads. Run `deploy/telegram-migration.sql` before upgrading an existing server, even if Telegram is off.
+
+## School integration · 29 December 2026
+
+[D14](docs/product/DECISIONS.md) records the authorised software integration, principal migration, room-level access and transfer safeguards. Use the [school runbook](docs/SCHOOL-UPGRADE.md) before deployment.

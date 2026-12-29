@@ -1,3 +1,46 @@
+# Team integration
+
+29 December 2026 · SEC-01, ORG-01, API-01, SNS-01, REL-01. This entry supersedes the earlier candidate-only notes. The user supplied the TEAM-HANDOFF.md text directly. The fetched trees did not contain that filename.
+
+| Source | SHA |
+|---|---|
+| Prior local selina, clean | a7bd7736e32744848187a56f0d1e707cc9bae297 |
+| origin/selina | 7ed26f121d85a2f4def02ea58f407d6d35378311 |
+| origin/main | 2eaa990a740c33b3bdc561df845b41fb1e5c5bab |
+| origin/software | b8b507ec8685bf0a35a685395ea841109a213274 |
+| Integrated selina | 890d3fa29915d60cf3f0538778ade8a5218bfbb6 |
+
+Saved local history, fetched all three refs and verified upstream selina and main were ancestors. Merged software into selina only. Kept both additions to root DECISIONS.md, the only conflict. Confirmed all three tips and e605cf5 are ancestors. PRs 6, 12, 13, 14 and 16 bring accounts, principal, sensor-list lock fix, isolated local dashboard and audited unlink. Messaging changes remain opt-in. Do not expose fixed-password demos. Publication requires authorised Git credentials. Verify the remote independently.
+
+- 9207eec updates accounts, secure, Telegram and verification server checks, the React access gate, scoped browser smoke, school and messaging tests and tests/mqtt_transfer.py.
+- 48d4870 adds deploy/demo_school.py, updates demo.py and schools migration, and refreshes both evaluation scripts with [sanitised evidence](../../evaluation/team-integration). Historical Phase 3 results are unchanged.
+- Documentation covers AGENTS, README, root logs, product scope, architecture, permissions, API, plan, acceptance, security, [deployment](../SCHOOL-UPGRADE.md) and [ERD](../figures/08-erd.svg). Resolve documentation SHA via git log -1 --format=%H --grep='Record software baseline and school deployment evidence'.
+
+## Executed on Linux x86-64, Python 3.12
+
+Use the repository venv, PYTHONPATH set to the repository root, and CHROMIUM_PATH pointing to Chromium. Synthetic data and local services only.
+
+| Command | Result |
+|---|---|
+| python -m pytest -q | 176 passed in 102.02 s, four deprecation warnings from TestClient and PyAV. Initially two skips resolved with PyAV 19.1.0. Old Telegram expectation allowed unplaced recipients. Changed to deny and verified no delivery. A reduced-grant fixture failed on a newly added lock, now applied only to placement-checked ingestion. A transient socket cancellation did not recur on focused and full reruns. |
+| npm --prefix dashboard run lint and npm --prefix dashboard run build | Passed |
+| python -m tests.dashboard_acceptance --chromium /tmp/chromium --screenshots /tmp/finals | Nine groups passed across five viewport sizes. Inspected overview renders at desktop, tablet and phone widths. |
+| python dashboard/tests/browser_smoke.py and python dashboard/tests/live_health.py | Scoped teacher and principal review, audio, audit, retention and delete, blocked identities, isolated laptop fallback, connection recovery passed |
+| python -m evaluation.account_journey | 21 draft operations and three additions via TestClient with cg_service privileges, including school detail, room replacement and unlink |
+| python -m evaluation.school_rehearsal | Two SQL passes, dump and isolated restore, original roles and evidence verified. Zero active legacy sessions. One deliberately unknown sensor remains unmapped. |
+| python -m tests.mqtt_transfer | Real loopback mutual TLS, synthetic scores, broker restart between request and evidence, retry deduplication and scoped WAV passed |
+| python -m deploy.edge_preflight | CPU Silero ONNX and YAMNet LiteRT passed. No microphone or speech model exercised. |
+| python -m deploy.demo --check --browser and again with --school --realtime | Both passed. School rehearsal used real APIs, broker restart, real acoustic inference on synthetic signals, negative control, teacher playback and review, exact WAV and principal deletion. Single impulse onset to browser 623.225 ms. No speech latency or general performance inference. |
+
+## Continuation and team boundaries
+
+Phase 2 remains partial. The shared implementation supersedes the earlier Q09 source uncertainty. Confirm remaining v2 changes with owners before any breaking edit. No claims of personal sign-off or external coordination.
+
+- Person 1 reviews grants, transfer scope and schema implications. No tables added. The wire, certificate pair and status remain single-device. Follow shutdown and drain precautions.
+- Person 2 reviews the suspended-school guard in accounts.py. Remaining account work includes per-address and account throttling, signup and invite limits, duplicate name handling, password-change revocation, session invalidation on suspension, self-profile restrictions and teacher request history after room removal. Do not deploy to an exposed network.
+- Person 3 owns Phase 3 website registration, /#/invite/TOKEN, staff, room assignments, sensor requests and Operator pages. Use the existing router. The rehearsal substitutes HTTP operations for missing pages. No parallel UI implementation.
+- Person 4 reruns scoped software checks on the next team merge. Before release validate local Whisper model availability, real Jetson microphone, thermal and power behaviour, sustained latency, restarts, LAN interruption, phone trust and consented data. No physical or classroom validation. Phases 3–7 remain open.
+
 # Phase 1 · [Preview evidence](#preview-evidence) · See D12 and latest progress below
 
 # Phase 0 audit and changelog · 28 December 2026

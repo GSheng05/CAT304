@@ -10,7 +10,7 @@ It detects potentially concerning sounds and speech through a two-tier detection
 - Local speech recognition and semantic screening using Whisper Small and deterministic rules.
 - Candidate-based audio transmission over mutually authenticated MQTT.
 - AES-256-GCM encrypted incident evidence and configurable retention.
-- Real-time dashboard with teacher and administrator roles.
+- Real-time dashboard for teachers and principals, with operator APIs for school and sensor management. See the [upgrade and school rehearsal guide](docs/SCHOOL-UPGRADE.md).
 - Incident review, audio playback, audit logging and system health monitoring.
 
 ## System Architecture

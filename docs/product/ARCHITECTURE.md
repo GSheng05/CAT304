@@ -25,9 +25,23 @@ Silero ONNX CPU and YAMNet LiteRT CPU screen 16 kHz mono PCM16. Optional local W
 
 ## Physical schema today
 
+[Integrated ERD](../figures/08-erd.svg) reflects software b8b507e. School owns buildings, rooms belong to buildings and devices have a nullable room. cg_teacher_rooms holds explicit grants. cg_invites stores digests. cg_sensor_requests tracks decision and installation timestamps with no device foreign key. cg_notes retains the original school and room. Audit references survive deletion without foreign keys. Telegram links and delivery queue are optional. No parallel identities or new tables were added on selina. Before inference pin the room1 placement and recheck it under a device row lock before writing. See [transfer precautions](../SCHOOL-UPGRADE.md).
+
 | Entity | Relationships and constraints |
 |---|---|
-| cg_users | username PK, salt/hash and role restricted to teacher/admin |
+| cg_schools | status, retention and severity policy, Telegram mode |
+| cg_buildings, cg_rooms | names unique inside their parent, optional floor |
+| cg_devices | unique name, status, last_seen, nullable room |
+| cg_teacher_rooms | composite username and room key |
+| cg_invites | token digest, school, email, expiry and usage |
+| cg_sensor_requests | room, requester, decision actor, status and timestamps |
+| cg_telegram, cg_telegram_queue | username to chat binding and note, username, kind key |
+
+Core records
+
+| Entity | Relationships and constraints |
+|---|---|
+| cg_users | username PK, salt/hash and role principal, teacher or operator, school_id, account status, optional unique email |
 | cg_sessions | digest PK, user FK with cascading deletion, expiry |
 | cg_settings | singleton retention, level and key check |
 | cg_seen | event ID PK retained separately for replay suppression |

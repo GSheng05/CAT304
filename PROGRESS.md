@@ -66,3 +66,7 @@ Validation completed locally: 109 tests, dashboard lint/build, clean edge-only a
 ## Product Phase 2 · 29 December 2026
 
 [Rehearsal, integration evidence and continuation](docs/product/PROGRESS.md#sec-01--current-continuation-point--29-december-2026). Scoped production onboarding depends on team integration and contract confirmation.
+
+## Team software integration · 29 December 2026
+
+See [integrated baseline, validation and next owners](docs/product/PROGRESS.md#team-integration). Run the school demo with the optional --school flag. Physical validation and production release remain open.

@@ -54,3 +54,9 @@ The user explicitly authorised autonomous progression beyond the design gate con
 ## D13 · 29 December 2026 · Preserve separate session contracts
 
 While Q09 is unresolved, allow the existing unscoped teacher/admin clients to continue. Status-bearing or tenant-bound identities must wait for the appropriate portal rather than inheriting the legacy workspace. The local simulation must carry an explicit server marker in addition to loopback and 404. This client behaviour never substitutes for server checks. Do not deploy this client on software without resolving scoped portal dispatch first. The candidate’s implicit admin conversion, default room, retained sessions, inventory creation and invitation ID scheme require owner review. Neither the candidate nor external messaging is enabled on selina.
+
+## D14 · 29 December 2026 · Team software integration
+
+The user supplied the dated handoff and explicitly authorised merging software into selina. This supersedes D12’s read-only treatment of software and D13’s block on scoped staff. Keep the premium design authority and isolated laptop fallback. Preserve the router before the static mount, one cookie, existing tables and principal enum. No role aliases or new namespace. Treat the merged router as executable authority. Proposed breaking v2 changes remain pending.
+
+Keep a null-scope demo only while the database contains no schools. Unmapped evidence in tenant deployments must never be a shared mailbox, including Telegram. This intentionally tightens the earlier no-school recipient test. Check device assignment at candidate and evidence time. Preserve installation history and require a drained edge before transfer. Row locking applies to scope-checked ingestion because legacy readers lack device update privilege. Prefer the audited unlink over direct SQL. No schema change. Keep messaging off and avoid live sensor or classroom claims.

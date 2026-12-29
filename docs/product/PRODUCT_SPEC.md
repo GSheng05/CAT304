@@ -1,5 +1,7 @@
 # ClassGuard product requirements
 
+For current SEC-01, API-01, ORG-01 and SNS-01 delivery see [team integration](PROGRESS.md#team-integration). The register is the original target inventory. Server-side account and installation workflows are integrated. Website and multi-device readiness require separate evidence.
+
 **ClassGuard — Intelligent School Safety & Incident Management Platform**
 
 Phase 0 baseline, 28 December 2026. This directory consolidates both full user-supplied briefs for a production-oriented multi-tenant school platform, FYP evaluation, live demonstration and possible commercial deployment. No production readiness or compliance is asserted. The later Phase 0 instructions control execution order and the premium brief controls visual design and navigation. [Decisions](DECISIONS.md) distinguishes mandates from draft technical choices.

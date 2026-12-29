@@ -1,5 +1,7 @@
 # Acceptance and evidence register
 
+D14 regression gates for SEC-01, SNS-01 and REL-01 include zero active legacy sessions after first import, denied school decisions while suspended, zero unassigned teacher alerts, one former-school audit row per unlink, no history transfer, rejection of late evidence, and a single stored incident after broker restart and duplicate evidence. Follow [the runbook](../SCHOOL-UPGRADE.md) and record blocked checks separately.
+
 These are release conditions, not claims of completion. Pair each ID with its [status and dependencies](PRODUCT_SPEC.md) and [implementation/evidence record](PROGRESS.md). Use isolated synthetic fixtures, two independent schools, at least two rooms per school, assigned and unassigned staff, inactive identities, varied timestamps and expired evidence. Exercise allowed and denied operations via API and UI, including bookmarked URLs and reconnects. Never use real student data to populate tests.
 
 | ID | Minimum evidence for acceptance |

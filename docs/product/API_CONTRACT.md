@@ -6,7 +6,7 @@ Authority is [secure.py](../../classguard/secure.py) and the [React client](../.
 
 | Method and path | Inputs | Response and permission |
 |---|---|---|
-| POST /login, POST /logout | JSON username/password for login | Actor {username,role} and cookie, logout 204 and clear cookie |
+| POST /login, POST /logout | JSON username/password for login | Actor {username,role,school_id,status,school_status} and cookie, logout 204 and clear cookie |
 | GET /me | session | Actor |
 | GET /monitor | optional after ≥0 | {ids,more,status}, initial latest 100, ascending catch-up pages of ≤100 after cursor |
 | GET /incidents | q, category, level, outcome, start, end, sort, limit, offset | Staff {notes,total}, metadata search on category/device/id, note payloads currently include decrypted details |
@@ -14,10 +14,10 @@ Authority is [secure.py](../../classguard/secure.py) and the [React client](../.
 | GET /notes/{id}, /notes/{id}/history | id | Staff Note, or {entries:[{at,username,action}]} newest 50 reviews |
 | GET /notes/{id}/audio | id | Staff audio/wav, attributed access |
 | PUT /notes/{id}/review/{outcome} | real, harmless, unsure and optional revision query | Staff updated Note, stale revision 409. Always send observed revision from UI |
-| DELETE /notes/{id} | id | Admin 204, refresh |
+| DELETE /notes/{id} | id | Principal 204, refresh |
 | GET /analytics | start, end | Staff {start,end,groups:[{category,level,outcome,day,n}]} UTC day buckets |
-| GET /audit | q, actor_name, action, start, end, limit, offset | Admin {entries:[{at,username,action,note_id}],total} |
-| GET, PUT /settings | PUT {retention_days:1..365,min_level:review or high} | Admin policy, shorter retention can purge immediately, lengthening never restores |
+| GET /audit | q, actor_name, action, start, end, limit, offset | Principal {entries:[{at,username,action,note_id}],total} |
+| GET, PUT /settings | PUT {retention_days:1..365,min_level:review or high} | Principal policy, shorter retention can purge immediately, lengthening never restores |
 | WS /ws (no /api) | same-origin session, revalidated | refresh or status messages, HTTP monitor reconciliation, invalid session closes 1008 |
 
 Unix seconds, start inclusive and end exclusive for incidents and analytics. Page limit 1–100, default 25 incidents or 50 audit, offset ≥0. Search/category/action ≤100 chars, actor_name ≤64. Sort newest/oldest/priority. Outcomes pending, real, harmless, unsure, unresolved, reviewed. Unset filter is empty string. Note includes id, happened_at, device, level, category, outcome (nullable), expires_at, review_by, reviewed_at, revision and available details such as summary, reason, source, sounds and transcript. No embedded audio. Status includes mode, broker, database, verifier, edge, last heartbeat, error and counters. Treat absent fields as unknown. Failures include 401 session/login, 403 role/origin, 404 unavailable, 409 conflict, 415 content type, 422 validation, 429 throttle. A failed read must not render empty success.
@@ -35,7 +35,26 @@ These relative examples belong to the incident, notification and reporting owner
 
 Derive scope from trusted session and source bindings, including WebSocket routing, monitor cursors and report queries. Use atomic transitions, idempotent delivery keys and audited mutations. Never put raw invitation secrets in analytics, URL query logs or audit. Preserve MQTT payload limits and backward compatibility. Approve namespace, ownership, payload fixtures, migration order and typed client error cases before shared edits.
 
-## Accounts and campus reconciliation · pending team confirmation
+## Integrated accounts · D14, 29 December 2026
+
+Use [the merged router](../../classguard/accounts.py) under /api and its existing HttpOnly session. See [24 observed responses](../../evaluation/team-integration/accounts.json) from the restricted service role. This section supersedes earlier proposals where they describe current behaviour. No confirmed replacement API v2 document accompanied the handoff. Preserve existing verbs, enums, error details, collection wrappers and timestamp formats.
+
+| Operation | Current behaviour |
+|---|---|
+| POST /schools, GET /schools, GET /schools/{id}, PUT /schools/{id}/status | Public submission. Operator listing, detail and transitions. Pending → active or rejected. Active ↔ suspended. Approval activates the pending principal. |
+| POST, GET /invites and DELETE /invites/{id} | School principal. Treat id as opaque. Return raw invitation once, link /#/invite/TOKEN. Never log the token or persist it in client storage. |
+| POST /invites/accept | Public redemption, 201 with null room_id. Invalid 400, used 409, expired 410, suspended school 403. Names confer no assignment. |
+| GET, PUT /profile and PUT /profile/password | Session self. Wrong current password returns 401. Other sessions are not yet revoked. |
+| GET /staff and PUT /staff/{username}/status or /rooms | Principal controls same-school teacher. Status active or disabled. Replace room_ids atomically, empty removes all. Unknown or foreign rooms return 404. |
+| GET, POST /buildings and /rooms, PUT each /{id} | Principal manages own campus. Teachers read assigned scope only. |
+| POST, GET /sensor-requests | Assigned teacher or school principal can request. Duplicate open request 409. Teacher lists personal school requests, principal school list, operator deployment list. List includes timestamps and lacks device_name. |
+| PUT /sensor-requests/{id} | Requested → approved or rejected by principal. Approved → installed by operator with device_name. Suspended 403, conflicting room 409. Installation creates missing device or links inventory. PUT decided_by names installer on install, list preserves principal. |
+| DELETE /devices/{name}/room | Active operator only. 200 {device_name,room_id:null}. Missing 404, already unlinked 409, wrong role 403. Clear last_seen and audit once against former school, preserve historical evidence. |
+| PUT or DELETE /notes/{id}/respond | Scoped staff response or withdrawal, separate from review. See [optional phone alerts](../TELEGRAM.md) for integration. |
+
+Staff means active principal within school or active teacher within assignment. Operator receives no incident access. No portal must infer online status from installation. Read [permissions](ROLE_PERMISSIONS.md) for scope exceptions.
+
+## Historical accounts reconciliation · proposed changes pending team confirmation
 
 **Review 02 is not API Contract v2.** Inputs are Person 2’s `classguard_accounts_schools_api_contract.md` (Draft v1, Stage 1) and `ClassGuard_API_Contract_Revision_Requirements.md` (§§1–7). Neither is an approved server contract. Use this inventory for design review only. Reconcile the returned v2 with Persons 1–3 and record approval before integration. Versioning a document does not create a URL prefix.
 
@@ -105,6 +124,6 @@ Read-only comparison with software at b8b507e. The live selina contract above re
 
 [Candidate results](../../evaluation/account-journey.json) record response keys from a synthetic PostgreSQL journey using an isolated archive. All 21 draft operations and PUT staff room replacement were exercised. This is path and example coverage, not complete equivalence. The installed request list omitted device_name and returned the Principal as decided_by while the PUT returned the Operator. Do not replace either history field with the other. The candidate created a device on installation with no heartbeat. Confirm inventory validation and installer attribution before enabling controls. Expired invitations return 410. The client must distinguish current-password failure from session expiry before integrating profile/password. Keep the approved production contract unchanged until Q09.
 
-### Local compatibility · d70ee9d
+### Historical local compatibility · d70ee9d, superseded by D14
 
 The separate loopback simulation now identifies its existing GET /api/me 404 with X-ClassGuard-Mode set to laptop. A 404 alone shows a connection problem. The secure service is unchanged. Rebuild the simulation server and frontend together. Only the laptop view uses the limited local notes, review, delete, audio and socket interfaces. Session, monitor and local feed reads use a ten-second timeout when supported. An authenticated session carrying new school fields stays on a status screen pending an approved scoped workspace.
