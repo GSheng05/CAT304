@@ -197,7 +197,7 @@ def main():
     p = argparse.ArgumentParser()
     source = p.add_mutually_exclusive_group(required=True)
     source.add_argument("--wav", type=Path)
-    source.add_argument("--mic", help="input index or name")
+    source.add_argument("--mic", help="input index or name, or 'node' for the Raspberry Pi over Wi-Fi")
     p.add_argument("--fast", action="store_true", help="accelerate WAV only")
     p.add_argument("--threshold", type=float, default=0.2)
     p.add_argument("--context", type=int, default=30)
@@ -214,6 +214,8 @@ def main():
     args = p.parse_args()
     if args.demo and not args.wav:
         p.error("--demo requires WAV input")
+    if args.mic == "node" and not os.getenv("CG_NODE_TLS"):
+        p.error("--mic node requires CG_NODE_TLS, the folder from deploy/node-certs.sh")
     if args.metrics and not args.wav:
         p.error("--metrics requires a finite WAV")
     screen, out = Screen(args.threshold, args.context, profile=args.profile), Outbox()
@@ -320,6 +322,9 @@ def main():
                     print(f"source_start={at}", flush=True)
                 starts.append(at)
             stream = blocks(args.wav, args.fast, record_frame)
+        elif args.mic == "node":
+            from .node import PORT, receive
+            stream = receive(os.environ["CG_NODE_TLS"], stop, int(os.getenv("CG_NODE_PORT") or PORT))
         else:
             stream = microphone(int(args.mic) if args.mic.isdigit() else args.mic, stop)
         for raw in stream:
