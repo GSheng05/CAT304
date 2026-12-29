@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Activity, CalendarDays, CircleCheck, Clock, Printer, ShieldAlert } from "lucide-react";
 import { LoadState } from "./LoadState";
 import { CategoryDonut, ChartCard, IncidentTrend, ReviewStack, SeverityBars } from "./ReportCharts";
-import { count, firstReportDate, percent, periodLabel, reportDate, reportPeriod, useReport, useReportDate } from "./reportData";
+import { count, firstReportDate, percent, periodLabel, reportDate, reportPeriod, reportTimezoneLabel, useReport, useReportDate } from "./reportData";
 import "./reports.css";
 
 const presets = [["today", "Today"], ["7", "Last 7 days"], ["30", "Last 30 days"], ["custom", "Custom"]];
@@ -66,7 +66,7 @@ export default function Reports({ title, schoolId, version, assignedOnly }) {
             aria-pressed={key === "custom" ? customOpen : !customOpen && key === selection.preset}>{name}</button>)}
         </div>
         <p className="report-period" aria-live="polite"><CalendarDays size={16} aria-hidden="true" />
-          <span>{periodLabel(start, end)} <span className="report-timezone">· UTC{selection.preset === "today" && " · so far"}</span></span>
+          <span>{periodLabel(start, end)} <span className="report-timezone">· {reportTimezoneLabel}{selection.preset === "today" && " · so far"}</span></span>
         </p>
         <p className="report-print-school">ClassGuard{schoolId ? ` · School ${schoolId}` : " · Local dashboard"}{assignedOnly && " · Assigned classrooms"}</p>
       </div>

@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Activity, Bell, Menu, UserRound, X } from "lucide-react";
+import { Activity, Bell, Menu, X } from "lucide-react";
 import { sections, labels, useRoute } from "./routes";
 import Operations from "./Operations";
 import "./portal.css";
@@ -122,12 +122,11 @@ function Shell({ user, logout, feed }) {
               </>
             )}
             <button
-              className="icon-button"
               aria-label="Profile"
               aria-current={page === "profile" ? "page" : undefined}
               onClick={() => navigate("profile")}
             >
-              <UserRound size={20} aria-hidden="true" />
+              {user.username}
             </button>
             <button onClick={logout}>Sign out</button>
           </div>

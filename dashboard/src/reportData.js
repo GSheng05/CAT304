@@ -4,14 +4,17 @@ import { outcomeName, query, resolved } from "./data";
 
 const hour = 3600;
 const day = 24 * hour;
+const reportOffset = 8 * hour;
+export const reportTimezone = "Etc/GMT-8";
+export const reportTimezoneLabel = "MYT (UTC+8)";
 const countFormat = new Intl.NumberFormat("en");
 const percentFormat = new Intl.NumberFormat("en", { maximumFractionDigits: 1, style: "percent" });
-const fullDate = new Intl.DateTimeFormat("en", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+const fullDate = new Intl.DateTimeFormat("en", { month: "short", day: "numeric", year: "numeric", timeZone: reportTimezone });
 
 export const count = (n) => countFormat.format(n);
 export const percent = (n, total) => total ? percentFormat.format(n / total) : "—";
 export const firstReportDate = "1970-01-01";
-export const reportDate = (seconds) => new Date(seconds * 1000).toISOString().slice(0, 10);
+export const reportDate = (seconds) => new Date((seconds + reportOffset) * 1000).toISOString().slice(0, 10);
 
 export function periodLabel(start, end) {
   return fullDate.formatRange(start * 1000, (end - 1) * 1000);
@@ -26,10 +29,9 @@ export function useReportDate() {
   return today;
 }
 
-// Analytics returns UTC day buckets. Use the same calendar for report labels,
-// filters and buckets, independent of the browser's timezone.
+// Keep query bounds in Unix seconds and align calendar days to Malaysia time.
 export function reportPeriod(selection, today) {
-  const midnight = (date) => Date.parse(`${date}T00:00:00Z`) / 1000;
+  const midnight = (date) => Date.parse(`${date}T00:00:00Z`) / 1000 - reportOffset;
   if (selection.preset === "custom") {
     return { start: midnight(selection.from), end: midnight(selection.to) + day };
   }
@@ -39,7 +41,7 @@ export function reportPeriod(selection, today) {
 }
 
 function aggregate(start, end) {
-  return api(`analytics?${query({ start, end })}`).then(({ groups }) => {
+  return api(`analytics?${query({ start: Math.max(0, start), end, day_offset_minutes: reportOffset / 60 })}`).then(({ groups }) => {
     if (!Array.isArray(groups)) throw new Error("Report counts unavailable");
     return groups;
   });
@@ -83,7 +85,11 @@ async function loadReport(start, end, hourly, active) {
       from: start + i * step, to: Math.min(end, start + (i + 1) * step), n: 0,
     }));
     for (const { day: timestamp, n } of rows) {
-      points[Math.floor((timestamp - start) / step)].n += Number(n);
+      const elapsed = timestamp - start;
+      if (elapsed < 0 || timestamp >= end || elapsed % day !== 0) {
+        throw new Error("Report days do not match the selected timezone");
+      }
+      points[Math.floor(elapsed / step)].n += Number(n);
     }
     return summarise(rows, points, false, step / day);
   }
@@ -94,7 +100,7 @@ async function loadReport(start, end, hourly, active) {
   });
   if (!rows.length) return summarise(rows, points, true, 1);
 
-  // The existing API can filter precise UTC bounds but aggregates by day.
+  // The API filters precise timestamp bounds and aggregates by day.
   // Use bounded hourly reads and derive every chart and KPI from those same groups.
   const hourlyRows = [];
   const elapsed = points.filter(({ n }) => n !== null);

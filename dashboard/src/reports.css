@@ -94,7 +94,12 @@
 .report-future { background: #eef2ef; }
 .report-point { position: absolute; width: 9px; height: 9px; border-radius: 50%; background: #28694f; border: 2px solid #fff; transform: translate(-50%, -50%); }
 .report-trend-selection::before { content: ""; position: absolute; left: var(--point-x); top: 0; bottom: 0; border-left: 1px dashed #6b8978; }
-.report-trend-selection .report-tooltip { left: clamp(85px, var(--point-x), calc(100% - 85px)); top: 5px; transform: translateX(-50%); width: max-content; max-width: min(170px, 100%); }
+.report-trend-selection .report-tooltip {
+  --tooltip-edge: min(105px, 50%);
+  inset: 5px auto auto clamp(var(--tooltip-edge), var(--point-x), calc(100% - var(--tooltip-edge)));
+  transform: translateX(-50%);
+  max-width: min(210px, 100%);
+}
 .report-time-ticks { position: relative; margin-top: 9px; height: 20px; }
 .report-time-ticks span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
 .report-time-ticks .first { transform: none; }

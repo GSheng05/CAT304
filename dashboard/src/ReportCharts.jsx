@@ -1,9 +1,9 @@
 import { useState } from "react";
-import { count, percent, periodLabel } from "./reportData";
+import { count, percent, periodLabel, reportTimezone, reportTimezoneLabel } from "./reportData";
 
-const shortDate = new Intl.DateTimeFormat("en", { month: "short", day: "numeric", timeZone: "UTC" });
-const fullDate = new Intl.DateTimeFormat("en", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
-const clock = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "UTC" });
+const shortDate = new Intl.DateTimeFormat("en", { month: "short", day: "numeric", timeZone: reportTimezone });
+const fullDate = new Intl.DateTimeFormat("en", { month: "short", day: "numeric", year: "numeric", timeZone: reportTimezone });
+const clock = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: reportTimezone });
 
 export function ChartCard({ title, children, wide }) {
   return <section className={`card report-chart${wide ? " report-wide" : ""}`}>
@@ -60,7 +60,7 @@ export function IncidentTrend({ points, hours, step }) {
   const selected = hover ?? focus;
   const point = selected === null ? null : points[selected];
   const label = ({ from, to }) => hours
-    ? `${fullDate.format(from * 1000)}, ${clock.format(from * 1000)} UTC`
+    ? `${fullDate.format(from * 1000)}, ${clock.format(from * 1000)} ${reportTimezoneLabel}`
     : periodLabel(from, to);
   const text = (n) => n === null ? "Not yet available" : count(n);
   const shortLabel = ({ from }) => (hours ? clock : shortDate).format(from * 1000);
@@ -108,7 +108,7 @@ export function IncidentTrend({ points, hours, step }) {
       <div className="report-time-ticks" aria-hidden="true"><div>{ticks(7)}</div><div>{ticks(4)}</div></div>
     </div>
     <div className="report-chart-foot">
-      <span>{hours ? "Hourly · UTC · shaded hours have yet to start" : step === 1 ? "Daily · UTC" : `${step}-day intervals · UTC`}</span>
+      <span>{hours ? "Hourly" : step === 1 ? "Daily" : `${step}-day intervals`} · {reportTimezoneLabel}{hours && " · shaded hours have yet to start"}</span>
       <details className="report-data-disclosure"><summary>View trend values</summary>{values}</details>
     </div>
     <div className="report-print-values"><strong>Trend values</strong>{values}</div>
