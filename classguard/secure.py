@@ -313,12 +313,13 @@ class Store:
                               (*args,limit,offset)).fetchall()
             return dict(notes=[self._public(r) for r in rows], total=total)
 
-    def analytics(self, start, end, school=None, teacher=None):
+    def analytics(self, start, end, school=None, teacher=None, day_offset_minutes=0):
+        offset = day_offset_minutes * 60
         with self._tx() as db:
             rows = db.execute(f"""SELECT category,level,coalesce(outcome,'pending') AS outcome,
-                floor(happened_at/86400)*86400 AS day,count(*) AS n FROM cg_notes
+                floor((happened_at+%s)/86400)*86400-%s AS day,count(*) AS n FROM cg_notes
                 WHERE expires_at > now() AND happened_at >= %s AND happened_at < %s AND {SEEN}
-                GROUP BY 1,2,3,4 ORDER BY 4""",(start,end,school,teacher,teacher)).fetchall()
+                GROUP BY 1,2,3,4 ORDER BY 4""",(offset,offset,start,end,school,teacher,teacher)).fetchall()
             return {"start":start,"end":end,"groups":rows}
 
     def history(self, note_id, school=None, teacher=None):
@@ -778,10 +779,11 @@ def create_app(store, feed, status, origin, dist=DIST, telegram=None):
         return {"ids": ids, "more": more, "status": store.live_status(school, status, own_rooms_only(actor))}
 
     @app.get("/api/analytics")
-    def analytics(start: float = Query(0, ge=0), end: float = Query(1e12, gt=0), actor=Depends(staff)):
+    def analytics(start: float = Query(0, ge=0), end: float = Query(1e12, gt=0),
+                  day_offset_minutes: int = Query(0, ge=-720, le=840), actor=Depends(staff)):
         if end <= start:
             raise HTTPException(422, "Invalid date range")
-        return store.analytics(start, end, actor["school_id"], own_rooms_only(actor))
+        return store.analytics(start, end, actor["school_id"], own_rooms_only(actor), day_offset_minutes)
 
     @app.get("/api/incidents")
     def incidents(q: str = Query("", max_length=100), category: str = Query("", max_length=100),

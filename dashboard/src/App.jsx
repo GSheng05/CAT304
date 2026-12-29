@@ -7,7 +7,8 @@ import Session, { Brand } from "./Session";
 import Admin from "./Admin";
 import PhoneAlerts from "./PhoneAlerts";
 import { useFeed } from "./useFeed";
-import { Overview, Incidents, Analytics, Health } from "./Pages";
+import { Overview, Incidents, Health } from "./Pages";
+import Reports from "./Reports";
 
 export default function App() {
   return <Session workspace={Workspace} />;
@@ -109,13 +110,14 @@ function Shell({ user, logout, feed }) {
                   {feed.online && !feed.failed ? "Connected" : "Reconnecting"}
                 </span>
                 <button
-                  className="icon-button"
+                  className="icon-button notification-toggle"
                   aria-label="Notifications"
+                  aria-description={feed.alerts.length ? `${feed.alerts.length} unread` : undefined}
                   aria-expanded={notifications}
                   onClick={() => setNotifications(!notifications)}
                 >
                   <Bell size={20} />
-                  {feed.alerts.length > 0 && <b>{feed.alerts.length}</b>}
+                  {feed.alerts.length > 0 && <b aria-hidden="true">{feed.alerts.length}</b>}
                 </button>
               </>
             )}
@@ -246,8 +248,9 @@ function Shell({ user, logout, feed }) {
                       username={user.username}
                     />
                   )}
-                  {["analytics", "reports"].includes(page) && (
-                    <Analytics title={labels[page]} version={feed.version} />
+                  {(page === "reports" || page === "analytics") && (
+                    <Reports title={labels[page]} schoolId={user.school_id} version={feed.version}
+                      assignedOnly={user.role === "teacher" && Boolean(user.school_id)} />
                   )}
                   {page === "health" && (
                     <Health

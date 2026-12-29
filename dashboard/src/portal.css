@@ -42,6 +42,18 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.portal .bar-actions .notification-toggle {
+  overflow: visible;
+}
+.portal .notification-toggle b {
+  top: -6px;
+  right: -4px;
+  min-width: 16px;
+  padding: 0 4px;
+  border: 1px solid white;
+  line-height: 14px;
+  text-align: center;
+}
 .portal .brand,
 .public-site .brand {
   color: var(--green);
@@ -1109,9 +1121,6 @@ button:disabled {
 }
 .portal .settings-form button {
   justify-self: start;
-}
-.portal .report-grid .card:last-child {
-  grid-column: 1/-1;
 }
 .portal .health-card h2 {
   font-size: 14px;

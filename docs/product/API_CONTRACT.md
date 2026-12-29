@@ -30,7 +30,7 @@ Authority is [secure.py](../../classguard/secure.py) and the [React client](../.
 | GET /notes/{id}/audio | id | Staff audio/wav, attributed access |
 | PUT /notes/{id}/review/{outcome} | real, harmless, unsure and optional revision query | Staff updated Note, stale revision 409. Always send observed revision from UI |
 | DELETE /notes/{id} | id | Principal 204, refresh |
-| GET /analytics | start, end | Staff {start,end,groups:[{category,level,outcome,day,n}]} UTC day buckets |
+| GET /analytics | start, end, optional day_offset_minutes (−720 to 840, default 0) | Staff {start,end,groups:[{category,level,outcome,day,n}]}. `day` is the Unix timestamp at the start of the day in the requested fixed offset. |
 | GET /audit | q, actor_name, action, start, end, limit, offset | Principal {entries:[{at,username,action,note_id}],total} |
 | GET, PUT /settings | PUT {retention_days:1..365,min_level:review or high} | Principal policy, shorter retention can purge immediately, lengthening never restores |
 | WS /ws (no /api) | same-origin session, revalidated | refresh or status messages, HTTP monitor reconciliation, invalid session closes 1008 |
