@@ -3,6 +3,7 @@
 Run python -m evaluation.school_rehearsal after fetching the pinned software commit.
 No server DSN, key, live data or migration target is accepted from the caller.
 """
+import importlib.util
 import json
 import os
 import secrets
@@ -16,22 +17,23 @@ import pgserver
 import psycopg
 from psycopg.conninfo import conninfo_to_dict
 
-from classguard.secure import Store
 from tests.test_secure import temporary_postgres
 
-CANDIDATE = "b8b507ec8685bf0a35a685395ea841109a213274"
+LEGACY = "a7bd7736e32744848187a56f0d1e707cc9bae297"
 BIN = Path(pgserver.__file__).parent / "pginstall" / "bin"
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def extract_sql(folder):
-    for relative in ("deploy/schools-migration.sql", "classguard/schema.sql"):
-        dest = folder / relative
-        dest.parent.mkdir()
-        dest.write_bytes(subprocess.check_output(
-            ["git", "show", f"{CANDIDATE}:{relative}"], cwd=ROOT
+def legacy_store(folder):
+    # Exercise the exact old writer and reader, including encrypted evidence.
+    for name in ("secure.py", "schema.sql"):
+        (folder / name).write_bytes(subprocess.check_output(
+            ["git", "show", f"{LEGACY}:classguard/{name}"], cwd=ROOT
         ))
-    return folder / "deploy/schools-migration.sql"
+    spec = importlib.util.spec_from_file_location("classguard.legacy", folder / "secure.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module.Store
 
 
 def snapshot(db):
@@ -69,7 +71,7 @@ def inspect_scope(db):
 def rehearse():
     with tempfile.TemporaryDirectory() as temp, temporary_postgres() as dsn:
         folder = Path(temp)
-        sql = extract_sql(folder)
+        Store = legacy_store(folder)
         key = folder / "key"
         key.write_bytes(secrets.token_bytes(32))
         key.chmod(0o600)
@@ -91,16 +93,21 @@ def rehearse():
 
         dump = folder / "legacy.dump"
         with psycopg.connect(dsn, autocommit=True) as db:
+            db.execute("CREATE ROLE cg_service")
             before = snapshot(db)
             roles = db.execute("SELECT username,role FROM cg_users ORDER BY 1").fetchall()
             run("pg_dump", "-Fc", "-f", dump, "postgres")
             for attempt in range(2):
-                run("psql", "-X", "-d", "postgres", "-f", sql)
+                for script in ("schools-migration.sql", "telegram-migration.sql", "grants.sql"):
+                    run("psql", "-X", "-v", "ON_ERROR_STOP=1", "-d", "postgres",
+                        "-f", ROOT / "deploy" / script)
                 if snapshot(db) != before:
                     raise RuntimeError("Legacy rows changed during migration")
                 scope = inspect_scope(db)
                 if attempt and scope != first:
                     raise RuntimeError("Repeated migration changed scope totals")
+                if scope["legacy_sessions_remaining"] or scope["invalid_assignments"]:
+                    raise RuntimeError("Unsafe migrated session or classroom scope")
                 first = scope
             changed = sum(
                 a != b for a, b in zip(roles, db.execute(
@@ -121,7 +128,7 @@ def rehearse():
                 if (store.detail(note_id)["summary"] != "fixture"
                         or store.audio(note_id, "teacher") != b"synthetic"):
                     raise RuntimeError("Restored evidence mismatch")
-        return {"candidate": CANDIDATE, "synthetic_only": True, "migration_passes": 2,
+        return {"legacy": LEGACY, "target": "working tree", "synthetic_only": True, "migration_passes": 2,
                 "preserved_rows": {k: len(v) for k, v in before.items()},
                 "role_changes": changed, "review_required": scope,
                 "rollback_verified": True, "deployment_approved": False}

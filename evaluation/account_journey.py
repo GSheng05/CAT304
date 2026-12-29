@@ -1,7 +1,7 @@
-"""Run from a disposable archive of the team candidate, never against live services.
+"""Exercise the integrated team router on disposable local PostgreSQL.
 
 See docs/product/PROGRESS.md. No deployment, real user data or external messaging.
-Only observed response field names are exported. The candidate remains unapproved.
+Only observed response field names are exported. Proposed contract changes remain unapproved.
 """
 import json
 import os
@@ -31,7 +31,7 @@ def journey(store, app):
         if expected < 300 and path not in ("login", "logout"):
             route = response.request.url.path.split("/")
             if len(route) > 3 and route[3] not in ("password", "accept"):
-                route[3] = "{username}" if route[2] == "staff" else "{id}"
+                route[3] = {"staff": "{username}", "devices": "{name}"}.get(route[2], "{id}")
             key = method + " " + "/".join(route)
             observed[key] = dict(status=expected, fields=sorted(result))
             for name, values in result.items():
@@ -41,6 +41,13 @@ def journey(store, app):
 
     password = secrets.token_urlsafe(24)
     store.create_user("fixture_operator", password, "operator")
+    # Privileged bootstrap ends here. Exercise all HTTP calls with deployment grants.
+    with store._tx() as db:
+        db.execute("CREATE ROLE cg_service NOLOGIN")
+        db.execute((Path(__file__).resolve().parents[1] / "deploy/grants.sql").read_text())
+        db.execute("SET ROLE cg_service")
+        assert db.execute("SELECT current_user AS name").fetchone()["name"] == "cg_service"
+    checks.append("HTTP journey with cg_service grants")
 
     def login(role):
         return call("POST", "login", username="fixture_" + role, password=password)
@@ -54,9 +61,10 @@ def journey(store, app):
         assert registration["principal"]["status"] == "pending"
         login("operator")
         assert school in [s["id"] for s in call("GET", "schools?status=pending")["schools"]]
+        assert call("GET", f"schools/{school}")["status"] == "pending"
         call("PUT", f"schools/{school}/status", status="active")
         assert login("principal")["status"] == "active"
-        checks.append("approval activates principal on candidate")
+        checks.append("approval activates principal")
         building = call("POST", "buildings", 201, name="Test Building")["id"]
         call("PUT", f"buildings/{building}", name="North Block")
         assert call("GET", "buildings")["buildings"][0]["id"] == building
@@ -101,13 +109,16 @@ def journey(store, app):
             row = db.execute("SELECT room_id,last_seen FROM cg_devices WHERE name='fixture_sensor'").fetchone()
             assert row["room_id"] == room and row["last_seen"] is None
         checks.append("installed binding without heartbeat")
+        assert call("DELETE", "devices/fixture_sensor/room")["room_id"] is None
+        call("DELETE", "devices/fixture_sensor/room", 409)
+        checks.append("operator unlink and repeat conflict")
         login("teacher")
         call("PUT", "profile/password", current_password=password, new_password=secrets.token_urlsafe(24))
     contract = Path(__file__).resolve().parents[1] / "docs/product/API_CONTRACT.md"
     draft = set(re.findall(r"^\| ((?:GET|POST|PUT|DELETE) /api/[^ ]+) \|", contract.read_text().split("### Draft v1 compatibility inventory")[1].split("### P0")[0], re.M))
     if len(draft) != 21 or not draft.issubset(observed):
         raise RuntimeError("Review draft operation coverage")
-    return {"scope": "Synthetic candidate compatibility only", "checks": checks,
+    return {"scope": "Synthetic integrated API compatibility", "checks": checks,
             "draft_operations_exercised": len(draft),
             "additional_operations": sorted(set(observed) - draft),
             "operations": observed, "decision_projection_differs": result["decided_by"] != listed["decided_by"]}
