@@ -147,7 +147,7 @@ def create_accounts_router(store, cookie_name: str) -> APIRouter:
 
     def require_roles(*allowed: str):
         def _dep(actor: dict = Depends(current_user)) -> dict:
-            if actor.get("role") not in allowed:
+            if actor.get("status") != "active" or actor.get("role") not in allowed:
                 _err("FORBIDDEN", "Insufficient permissions", 403)
             return actor
         return _dep
@@ -253,7 +253,7 @@ def create_accounts_router(store, cookie_name: str) -> APIRouter:
 
     # 2. Invites ------------------------------------------------------------
     @router.post("/invites", status_code=status.HTTP_201_CREATED)
-    def create_invite(body: InviteCreateRequest, actor: dict = Depends(require_roles("principal", "admin"))):
+    def create_invite(body: InviteCreateRequest, actor: dict = Depends(require_roles("principal"))):
         school_id = require_active_school(actor)
         raw_token = secrets.token_urlsafe(32)
         digest = _digest(raw_token)
@@ -275,7 +275,7 @@ def create_accounts_router(store, cookie_name: str) -> APIRouter:
         }
 
     @router.get("/invites")
-    def list_invites(actor: dict = Depends(require_roles("principal", "admin"))):
+    def list_invites(actor: dict = Depends(require_roles("principal"))):
         school_id = require_active_school(actor)
         with store._tx() as db:
             rows = db.execute(
@@ -286,7 +286,7 @@ def create_accounts_router(store, cookie_name: str) -> APIRouter:
         return {"invites": rows}
 
     @router.delete("/invites/{invite_id}")
-    def delete_invite(invite_id: str, actor: dict = Depends(require_roles("principal", "admin"))):
+    def delete_invite(invite_id: str, actor: dict = Depends(require_roles("principal"))):
         school_id = require_active_school(actor)
         try:
             digest = bytes.fromhex(invite_id)
@@ -316,6 +316,11 @@ def create_accounts_router(store, cookie_name: str) -> APIRouter:
             ).fetchone()
             if not inv:
                 _err("INVALID_INVITE", "Invite not found", 400)
+            if not db.execute(
+                "SELECT 1 FROM cg_schools WHERE id=%s AND status='active' FOR SHARE",
+                (inv["school_id"],),
+            ).fetchone():
+                _err("FORBIDDEN", "School is not active", 403)
             if inv["used_at"] is not None:
                 _err("INVITE_USED", "Invite already used", 409)
             if inv["expires_at"] < now:
@@ -384,7 +389,7 @@ def create_accounts_router(store, cookie_name: str) -> APIRouter:
         return {"updated": True}
 
     @router.get("/staff")
-    def list_staff(actor: dict = Depends(require_roles("principal", "admin"))):
+    def list_staff(actor: dict = Depends(require_roles("principal"))):
         school_id = require_active_school(actor)
         with store._tx() as db:
             staff = db.execute(
@@ -407,7 +412,7 @@ def create_accounts_router(store, cookie_name: str) -> APIRouter:
     def update_staff_status(
         username: str,
         body: StaffStatusRequest,
-        actor: dict = Depends(require_roles("principal", "admin")),
+        actor: dict = Depends(require_roles("principal")),
     ):
         school_id = require_active_school(actor)
         with store._tx() as db:
@@ -427,7 +432,7 @@ def create_accounts_router(store, cookie_name: str) -> APIRouter:
     def assign_staff_rooms(
         username: str,
         body: StaffRoomsRequest,
-        actor: dict = Depends(require_roles("principal", "admin")),
+        actor: dict = Depends(require_roles("principal")),
     ):
         school_id = require_active_school(actor)
         with store._tx() as db:
@@ -456,7 +461,7 @@ def create_accounts_router(store, cookie_name: str) -> APIRouter:
 
     # 4. Buildings & Rooms --------------------------------------------------
     @router.get("/buildings")
-    def list_buildings(actor: dict = Depends(require_roles("principal", "admin", "teacher"))):
+    def list_buildings(actor: dict = Depends(require_roles("principal", "teacher"))):
         school_id = require_active_school(actor)
         with store._tx() as db:
             if actor["role"] == "teacher":
@@ -476,7 +481,7 @@ def create_accounts_router(store, cookie_name: str) -> APIRouter:
         return {"buildings": rows}
 
     @router.post("/buildings", status_code=status.HTTP_201_CREATED)
-    def create_building(body: BuildingRequest, actor: dict = Depends(require_roles("principal", "admin"))):
+    def create_building(body: BuildingRequest, actor: dict = Depends(require_roles("principal"))):
         school_id = require_active_school(actor)
         with store._tx() as db:
             row = db.execute(
@@ -490,7 +495,7 @@ def create_accounts_router(store, cookie_name: str) -> APIRouter:
     def update_building(
         building_id: int,
         body: BuildingRequest,
-        actor: dict = Depends(require_roles("principal", "admin")),
+        actor: dict = Depends(require_roles("principal")),
     ):
         school_id = require_active_school(actor)
         with store._tx() as db:
@@ -504,7 +509,7 @@ def create_accounts_router(store, cookie_name: str) -> APIRouter:
         return row
 
     @router.get("/rooms")
-    def list_rooms(actor: dict = Depends(require_roles("principal", "admin", "teacher"))):
+    def list_rooms(actor: dict = Depends(require_roles("principal", "teacher"))):
         school_id = require_active_school(actor)
         with store._tx() as db:
             if actor["role"] == "teacher":
@@ -527,7 +532,7 @@ def create_accounts_router(store, cookie_name: str) -> APIRouter:
         return {"rooms": rows}
 
     @router.post("/rooms", status_code=status.HTTP_201_CREATED)
-    def create_room(body: RoomRequest, actor: dict = Depends(require_roles("principal", "admin"))):
+    def create_room(body: RoomRequest, actor: dict = Depends(require_roles("principal"))):
         school_id = require_active_school(actor)
         with store._tx() as db:
             if not db.execute(
@@ -546,7 +551,7 @@ def create_accounts_router(store, cookie_name: str) -> APIRouter:
     def update_room(
         room_id: int,
         body: RoomRequest,
-        actor: dict = Depends(require_roles("principal", "admin")),
+        actor: dict = Depends(require_roles("principal")),
     ):
         school_id = require_active_school(actor)
         with store._tx() as db:
@@ -571,7 +576,7 @@ def create_accounts_router(store, cookie_name: str) -> APIRouter:
     @router.post("/sensor-requests", status_code=status.HTTP_201_CREATED)
     def create_sensor_request(
         body: SensorRequestCreate,
-        actor: dict = Depends(require_roles("teacher", "principal", "admin")),
+        actor: dict = Depends(require_roles("teacher", "principal")),
     ):
         school_id = require_active_school(actor)
         with store._tx() as db:
@@ -603,7 +608,7 @@ def create_accounts_router(store, cookie_name: str) -> APIRouter:
         return row
 
     @router.get("/sensor-requests")
-    def list_sensor_requests(actor: dict = Depends(require_roles("teacher", "principal", "admin", "operator"))):
+    def list_sensor_requests(actor: dict = Depends(require_roles("teacher", "principal", "operator"))):
         # Outside the transaction: this check takes the same lock and would wait for itself.
         school_id = None if actor["role"] == "operator" else require_active_school(actor)
         with store._tx() as db:
@@ -648,7 +653,7 @@ def create_accounts_router(store, cookie_name: str) -> APIRouter:
     def update_sensor_request(
         request_id: int,
         body: SensorRequestUpdate,
-        actor: dict = Depends(require_roles("principal", "admin", "operator")),
+        actor: dict = Depends(require_roles("principal", "operator")),
     ):
         now = datetime.now(timezone.utc)
         with store._tx() as db:
@@ -662,9 +667,14 @@ def create_accounts_router(store, cookie_name: str) -> APIRouter:
             ).fetchone()
             if not sr:
                 _err("NOT_FOUND", "Sensor request not found", 404)
-            if actor["role"] in ("principal", "admin") and sr["school_id"] != actor.get("school_id"):
+            if actor["role"] == "principal" and sr["school_id"] != actor.get("school_id"):
                 _err("NOT_FOUND", "Sensor request not found", 404)
-            if body.status in ("approved", "rejected") and actor["role"] not in ("principal", "admin"):
+            if not db.execute(
+                "SELECT 1 FROM cg_schools WHERE id=%s AND status='active' FOR SHARE",
+                (sr["school_id"],),
+            ).fetchone():
+                _err("FORBIDDEN", "School is not active", 403)
+            if body.status in ("approved", "rejected") and actor["role"] != "principal":
                 _err("FORBIDDEN", "Only principals can approve or reject requests", 403)
             if body.status == "installed" and actor["role"] != "operator":
                 _err("FORBIDDEN", "Only operators can mark sensors installed", 403)
@@ -720,7 +730,7 @@ def create_accounts_router(store, cookie_name: str) -> APIRouter:
                    JOIN cg_buildings b ON b.id = r.building_id WHERE r.id=%s""",
                 (dev["room_id"],),
             ).fetchone()["school_id"]
-            db.execute("UPDATE cg_devices SET room_id=NULL WHERE id=%s", (dev["id"],))
+            db.execute("UPDATE cg_devices SET room_id=NULL, last_seen=NULL WHERE id=%s", (dev["id"],))
             _audit_scoped(db, actor["username"], f"unlinked device {device_name}", school_id)
         return {"device_name": device_name, "room_id": None}
 

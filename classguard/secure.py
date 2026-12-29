@@ -53,9 +53,9 @@ def _digest(token):
 
 
 def may_see_alerts(actor):
-    # school_status is None for accounts without a school yet. Stage 2 will refuse those.
+    # The caller separately verifies that unscoped accounts are on a standalone database.
     return (
-        actor["role"] != "operator"
+        actor["role"] in ("teacher", "principal")
         and actor["status"] == "active"
         and actor["school_status"] in (None, "active")
     )
@@ -86,10 +86,10 @@ def _audit(db, username, action, note_id=None, school=None):
     )
 
 
-def _placement(db, device):
+def _placement(db, device, *, lock=False):
     return db.execute(
         """SELECT b.school_id, d.room_id FROM cg_devices d JOIN cg_rooms r ON r.id=d.room_id
-           JOIN cg_buildings b ON b.id=r.building_id WHERE d.name=%s""",
+           JOIN cg_buildings b ON b.id=r.building_id WHERE d.name=%s AND d.status='active'""" + (" FOR SHARE OF d" if lock else ""),
         (device,),
     ).fetchone() or {"school_id": None, "room_id": None}
 
@@ -215,12 +215,22 @@ class Store:
             _audit(db, actor, f"policy {retention_days} days / {min_level}", school=school)
             self._purge(db)
 
-    def add(self, event_id, note, happened_at, device, wav):
+    def candidate_scope(self, device):
+        """Pin the placement before inference without holding locks during inference."""
+        with self._tx() as db:
+            place = _placement(db, device)
+            if place["room_id"] is None and db.execute("SELECT 1 FROM cg_schools LIMIT 1").fetchone():
+                return None
+            return place["school_id"], place["room_id"]
+
+    def add(self, event_id, note, happened_at, device, wav, *, expected_scope=None):
         if not event_id or not wav or note.get("level") not in ("review", "high"):
             raise ValueError("Incomplete incident")
         with self._tx() as db:
-            place = _placement(db, device)
+            place = _placement(db, device, lock=expected_scope is not None)
             school = place["school_id"]
+            if expected_scope is not None and expected_scope != (school, place["room_id"]):
+                raise ValueError("Sensor moved during verification")
             cfg = _policy(db, school, " FOR SHARE")
             expiry = happened_at + cfg["retention_days"] * 86400
             if expiry <= time.time() or (cfg["min_level"] == "high" and note["level"] != "high"):
@@ -402,10 +412,14 @@ class Store:
             return db.execute("""SELECT extract(epoch FROM at)::double precision AS at,
                 username,action,note_id FROM cg_audit ORDER BY id DESC LIMIT 200""").fetchall()
 
-    def live_status(self, school, status):
+    def live_status(self, school, status, teacher=None):
         """Sensor health is only for the school that the room1 sensor is linked to."""
         with self._tx() as db:
-            if _placement(db, "room1")["school_id"] == school:
+            sensor = _placement(db, "room1")
+            if sensor["school_id"] == school and (teacher is None or db.execute(
+                "SELECT 1 FROM cg_teacher_rooms WHERE username=%s AND room_id=%s",
+                (teacher, sensor["room_id"]),
+            ).fetchone()):
                 return dict(status)
         shared = {key: status[key] for key in ("verifier", "database") if key in status}
         return {"mode": "No Sensor Installed", **shared}
@@ -563,14 +577,24 @@ def create_app(store, feed, status, origin, dist=DIST, telegram=None):
             raise HTTPException(401, "Sign in")
         return actor
 
-    def staff(actor=Depends(user)):
+    def authorised(actor):
         if not may_see_alerts(actor):
+            return False
+        if actor["school_id"] is not None:
+            return actor["school_status"] == "active"
+        # Legacy standalone demos have no tenant rows. Once onboarding starts,
+        # unplaced incidents must never be accessible as a shared tenant.
+        with store._tx() as db:
+            return not db.execute("SELECT 1 FROM cg_schools LIMIT 1").fetchone()
+
+    def staff(actor=Depends(user)):
+        if not authorised(actor):
             raise HTTPException(403, "Account cannot access alerts")
         return actor
 
-    def admin(actor=Depends(staff)):
+    def principal(actor=Depends(staff)):
         if actor["role"] != "principal":
-            raise HTTPException(403, "Administrator required")
+            raise HTTPException(403, "Principal required")
         return actor
 
     @app.post("/api/login")
@@ -627,7 +651,7 @@ def create_app(store, feed, status, origin, dist=DIST, telegram=None):
         return Response(status_code=204)
 
     @app.put("/api/telegram/mode/{mode}")
-    def telegram_mode(mode: Literal["text", "clip"], actor=Depends(admin)):
+    def telegram_mode(mode: Literal["text", "clip"], actor=Depends(principal)):
         if telegram is None:
             raise HTTPException(503, "Telegram is not available")
         telegram.set_mode(actor["username"], mode)
@@ -644,11 +668,11 @@ def create_app(store, feed, status, origin, dist=DIST, telegram=None):
         return Response(status_code=204)
 
     @app.get("/api/settings")
-    def settings(actor=Depends(admin)):
+    def settings(actor=Depends(principal)):
         return store.settings(actor["school_id"])
 
     @app.put("/api/settings")
-    def change_settings(policy: Policy, actor=Depends(admin)):
+    def change_settings(policy: Policy, actor=Depends(principal)):
         store.configure(actor["username"], policy.retention_days, policy.min_level, actor["school_id"])
         refresh()
         return store.settings(actor["school_id"])
@@ -657,7 +681,7 @@ def create_app(store, feed, status, origin, dist=DIST, telegram=None):
     def monitor(after: int | None = Query(None, ge=0), actor=Depends(staff)):
         school = actor["school_id"]
         ids, more = (store.recent_ids(school, own_rooms_only(actor)), False) if after is None else store.ids_after(after, school, own_rooms_only(actor))
-        return {"ids": ids, "more": more, "status": store.live_status(school, status)}
+        return {"ids": ids, "more": more, "status": store.live_status(school, status, own_rooms_only(actor))}
 
     @app.get("/api/analytics")
     def analytics(start: float = Query(0, ge=0), end: float = Query(1e12, gt=0), actor=Depends(staff)):
@@ -681,7 +705,7 @@ def create_app(store, feed, status, origin, dist=DIST, telegram=None):
     def audit(q: str = Query("", max_length=100), actor_name: str = Query("", max_length=64),
               action: str = Query("", max_length=100), start: float = Query(0, ge=0),
               end: float = Query(1e12, gt=0), limit: int = Query(50, ge=1, le=100),
-              offset: int = Query(0, ge=0), actor=Depends(admin)):
+              offset: int = Query(0, ge=0), actor=Depends(principal)):
         return store.audit_page(q=q, actor=actor_name, action=action, start=start, end=end, limit=limit, offset=offset, school=actor["school_id"])
 
     @app.get("/api/notes/{note_id}")
@@ -695,7 +719,7 @@ def create_app(store, feed, status, origin, dist=DIST, telegram=None):
     @app.get("/api/notes")
     def notes(actor=Depends(staff)):
         school = actor["school_id"]
-        return {"notes": store.recent(school, own_rooms_only(actor)), "status": store.live_status(school, status)}
+        return {"notes": store.recent(school, own_rooms_only(actor)), "status": store.live_status(school, status, own_rooms_only(actor))}
 
     def found(action, *args):
         try:
@@ -735,14 +759,14 @@ def create_app(store, feed, status, origin, dist=DIST, telegram=None):
         return answer(note_id, actor, False)
 
     @app.delete("/api/notes/{note_id}")
-    def delete(note_id: int, actor=Depends(admin)):
+    def delete(note_id: int, actor=Depends(principal)):
         found(store.delete, note_id, actor["username"], actor["school_id"])
         refresh()
         return Response(status_code=204)
 
     def watching(token):
         actor = store.user(token)
-        return actor if actor and may_see_alerts(actor) else None
+        return actor if actor and authorised(actor) else None
 
     @app.websocket("/ws")
     async def live(socket: WebSocket):
@@ -775,7 +799,7 @@ def create_app(store, feed, status, origin, dist=DIST, telegram=None):
                 if pending in done:
                     message = pending.result()
                     if "status" in message:
-                        own = await asyncio.to_thread(store.live_status, actor["school_id"], message["status"])
+                        own = await asyncio.to_thread(store.live_status, actor["school_id"], message["status"], own_rooms_only(actor))
                         message = {**message, "status": own}
                     await socket.send_json(message)
                     pending = asyncio.create_task(messages.get())

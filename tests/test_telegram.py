@@ -303,7 +303,8 @@ def test_alerts_stay_inside_the_school_and_the_teachers_rooms(secured):  # noqa:
     assert told("a1") == {"principal_a", "teacher_a"}
     assert "Block A, Room" in db.execute("SELECT body FROM cg_telegram_queue LIMIT 1").fetchone()["body"]
     assert told("b1", "room2") == {"principal_b", "teacher_b"}
-    assert told("unplaced", "room9") == {"no_school"}
+    # Unmapped evidence stays quarantined once a school exists.
+    assert told("unplaced", "room9") == set()
     # Access removed after queueing but before sending.
     sent = []
     def fake_send(method, data, wait=5):
@@ -313,7 +314,7 @@ def test_alerts_stay_inside_the_school_and_the_teachers_rooms(secured):  # noqa:
     db.execute("DELETE FROM cg_teacher_rooms WHERE username='teacher_a'")
     db.execute("UPDATE cg_schools SET status='suspended' WHERE id=%s", (b,))
     bot.deliver(0)
-    assert sorted(sent) == [1, 9]
+    assert sorted(sent) == [1]
     assert told("b2", "room2") == set()
     # The person's own school sees the connection in its audit log.
     assert "telegram connected" in {e["action"] for e in secured.audit_page(school=a)["entries"]}

@@ -113,6 +113,12 @@ class Processor:
                 if len(self.pending) >= 8:
                     self.status["missed"] += 1
                     return
+                scope = self.store.candidate_scope("room1")
+                if scope is None:
+                    self.status["missed"] += 1
+                    self.status["error"] = "No active sensor assignment"
+                    self.finish(link, event, at)
+                    return
                 start = time.time()
                 if h.get("path") == "speech" and self.status["verifier"] not in ("local", "whisper-rules", "ai", "hybrid"):
                     raise ValueError("Speech candidate requires a semantic verifier")
@@ -153,7 +159,7 @@ class Processor:
                         self.status["duplicate_paths"] += 1
                         self.finish(link, event, at)
                         return
-                    self.pending[event] = (at, pcm, note, end, h["context_blocks"], offset, path)
+                    self.pending[event] = (at, pcm, note, end, h["context_blocks"], offset, path, scope)
                 else:
                     if note:
                         self.status["filtered"] += 1
@@ -162,7 +168,7 @@ class Processor:
             if self.pending[event][:2] == (at, pcm):
                 link.send("request", event, at)
         elif k == "evidence" and event in self.pending:
-            original, candidate, note, requested, count, offset, path = self.pending[event]
+            original, candidate, note, requested, count, offset, path, scope = self.pending[event]
             byte_offset = offset * 2 * HOP
             if original != at or len(pcm) != count * 2 * HOP or pcm[byte_offset:byte_offset+len(candidate)] != candidate:
                 return
@@ -177,7 +183,13 @@ class Processor:
             note["timing_ms"]["context"] = (time.time() - requested) * 1000
             note["timestamps"]["evidence_received_at"] = time.time()
             begin = time.perf_counter()
-            saved = self.store.add(event, note, at, "room1", to_wav(pcm))
+            try:
+                saved = self.store.add(event, note, at, "room1", to_wav(pcm), expected_scope=scope)
+            except ValueError:
+                self.status["missed"] += 1
+                self.status["error"] = "Evidence rejected during storage. Check sensor assignment and input."
+                self.finish(link, event, at)
+                return
             if saved:
                 if onset is not None:
                     self.recent_incidents.append((at, onset, path, note.get("category"), note["level"]))
