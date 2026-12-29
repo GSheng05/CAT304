@@ -5,6 +5,12 @@ const shortDate = new Intl.DateTimeFormat("en", { month: "short", day: "numeric"
 const fullDate = new Intl.DateTimeFormat("en", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 const clock = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "UTC" });
 
+export function ChartCard({ title, children, wide }) {
+  return <section className={`card report-chart${wide ? " report-wide" : ""}`}>
+    <div className="card-head"><h2>{title}</h2></div><div className="report-chart-body">{children}</div>
+  </section>;
+}
+
 function axis(max) {
   const magnitude = 10 ** Math.floor(Math.log10(Math.max(1, max) / 4));
   const step = Math.max(1, ([1, 2, 5, 10].find((n) => n * magnitude * 4 >= max) ?? 10) * magnitude);
@@ -152,10 +158,10 @@ export function SeverityBars({ items, high, total }) {
   </>;
 }
 
-export function ReviewStack({ items, reviewed, total }) {
+export function ReviewStack({ items, reviewed, total, noun = "incidents" }) {
   const [active, setActive] = useState(null);
   return <>
-    <p className="report-reviewed"><strong>{count(reviewed)} / {count(total)}</strong> incidents reviewed</p>
+    <p className="report-reviewed"><strong>{count(reviewed)} / {count(total)}</strong> {noun} reviewed</p>
     <div className="report-stack" aria-hidden="true">
       {items.map(({ name, n, color }, i) => n > 0 && <div key={name}
         style={{ flexGrow: n, backgroundColor: color, opacity: active === null || active === i ? 1 : 0.52 }}

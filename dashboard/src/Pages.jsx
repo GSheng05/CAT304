@@ -154,23 +154,6 @@ export function Incidents({version,selected,select,admin,username,initialFilter}
     </div>
   </>;
 }
-export function Analytics({version}) {
-  const [period,setPeriod]=useState("7"), [from,setFrom]=useState(""), [to,setTo]=useState("");
-  const r=range(period,from,to), valid=Number.isFinite(r.start)&&Number.isFinite(r.end)&&r.end>r.start;
-  const {data,error}=useResource(valid?"analytics?"+query(r):"analytics",version);
-  const rows=data?.groups || [];
-  const group=(key)=>[...new Set(rows.map(r=>r[key]))].map(k=>[outcomeName[k] || k,sum(rows,r=>r[key]===k)]);
-  return <><Heading title="Analytics">Retained incident records and human review outcomes.</Heading>
-    <div className="range-controls">{[["today","Today"],["7","Last 7 days"],["30","Last 30 days"],["custom","Custom"]].map(([k,v])=><button aria-pressed={period===k} key={k} onClick={()=>setPeriod(k)}>{v}</button>)}
-      {period==="custom" && <><label>From<input type="date" value={from} onChange={e=>setFrom(e.target.value)}/></label><label>Through<input type="date" value={to} onChange={e=>setTo(e.target.value)}/></label></>}</div>
-    {!valid ? <p>Choose a valid date range.</p> : error ? <LoadState error/> : !data ? <LoadState/> : !rows.length ?
-      <section className="card"><Empty title="No retained incidents in this range" icon={Activity}>Select a wider date range to see trends and review outcomes.</Empty></section> :
-      <div className="analytics-grid report-grid">{[["Incident trends · UTC days",<Trend key="trend" rows={rows}/>],["Category distribution",<Bars key="cat" items={group("category")}/>],
-      ["Severity distribution",<Bars key="sev" items={group("level")}/>],["Review outcomes",<Bars key="out" items={group("outcome")}/>],
-      ["Detected and confirmed",<Bars key="conf" items={[["Detected",sum(rows)],["Confirmed by staff",sum(rows,r=>r.outcome==="real")],["Unresolved",sum(rows,r=>!resolved(r.outcome))]]}/>]].map(([title,content])=>
-        <section className="card" key={title}><div className="card-head"><h2>{title}</h2></div>{content}</section>)}</div>}
-    <p className="muted">Review outcomes describe staff decisions. Zero detections do not establish safety.</p></>;
-}
 export function Health({status,online,mode}) {
   // The server retains the last edge snapshot after heartbeat expiry.
   const edge = online ? status?.edge : null;

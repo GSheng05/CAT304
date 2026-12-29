@@ -1,4 +1,4 @@
-.reports {
+.reports, .operator-report {
   --report-text-muted: #52665d;
   --report-gridline: #e3eae5;
   --report-space: clamp(14px, 1.5vw, 22px);

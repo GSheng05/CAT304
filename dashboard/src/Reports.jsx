@@ -1,17 +1,11 @@
 import { useState } from "react";
 import { Activity, CalendarDays, CircleCheck, Clock, Printer, ShieldAlert } from "lucide-react";
 import { LoadState } from "./LoadState";
-import { CategoryDonut, IncidentTrend, ReviewStack, SeverityBars } from "./ReportCharts";
+import { CategoryDonut, ChartCard, IncidentTrend, ReviewStack, SeverityBars } from "./ReportCharts";
 import { count, firstReportDate, percent, periodLabel, reportDate, reportPeriod, useReport, useReportDate } from "./reportData";
 import "./reports.css";
 
 const presets = [["today", "Today"], ["7", "Last 7 days"], ["30", "Last 30 days"], ["custom", "Custom"]];
-
-function ChartCard({ title, children, wide }) {
-  return <section className={`card report-chart${wide ? " report-wide" : ""}`}>
-    <div className="card-head"><h2>{title}</h2></div><div className="report-chart-body">{children}</div>
-  </section>;
-}
 
 function Metrics({ report }) {
   const { total, high, reviewed } = report;
@@ -28,7 +22,7 @@ function Metrics({ report }) {
   </dl>;
 }
 
-export default function Reports({ schoolId, version }) {
+export default function Reports({ title, schoolId, version, assignedOnly }) {
   const [selection, setSelection] = useState({ preset: "7" });
   const [customOpen, setCustomOpen] = useState(false);
   const [from, setFrom] = useState(""), [to, setTo] = useState("");
@@ -62,7 +56,7 @@ export default function Reports({ schoolId, version }) {
 
   return <div className="reports">
     <header className="report-header">
-      <div className="page-heading"><h1>Reports</h1><p>Retained incident records and human review outcomes.</p></div>
+      <div className="page-heading"><h1>{title}</h1><p>Retained incident records and human review outcomes{assignedOnly ? " for your assigned classrooms." : "."}</p></div>
       <button type="button" className="report-print" disabled={!data} onClick={() => window.print()}><Printer size={17} aria-hidden="true" />Print report</button>
     </header>
     <div className="report-filters">
@@ -74,7 +68,7 @@ export default function Reports({ schoolId, version }) {
         <p className="report-period" aria-live="polite"><CalendarDays size={16} aria-hidden="true" />
           <span>{periodLabel(start, end)} <span className="report-timezone">· UTC{selection.preset === "today" && " · so far"}</span></span>
         </p>
-        <p className="report-print-school">ClassGuard · School {schoolId}</p>
+        <p className="report-print-school">ClassGuard{schoolId ? ` · School ${schoolId}` : " · Local dashboard"}{assignedOnly && " · Assigned classrooms"}</p>
       </div>
       {customOpen && <form className="report-custom" onSubmit={apply} noValidate>
         <label>Start date<input type="date" min={firstReportDate} max={today} value={from} required
