@@ -111,3 +111,10 @@ One event can still make two alerts: a quick review alert for the sound, then a 
 ## Production workspace review · 29 December 2026
 
 [D16](docs/product/DECISIONS.md) records the public route split, responsive role workflows, browser session synchronisation and team diagram integration.
+
+## Temporary public demo link (29 December 2026)
+
+- **Privacy change to review.** Off by default. While it runs, pages and alert details pass through Cloudflare, which can technically read them. Recordings are blocked unless someone turns them on.
+- The server still accepts only its own local address. A separate program, `laptop/scripts/public_gateway.py`, accepts the one public address and passes requests on. It keeps no cookies, so visitors' sign-ins cannot mix.
+- It limits sign-in and registration tries for each visitor, because the server sees every public visitor as one address.
+- A quick tunnel is free and needs no domain, but its address changes and Cloudflare does not promise that it stays up. It is for demos, not for real use.

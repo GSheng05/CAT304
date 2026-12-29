@@ -6,6 +6,7 @@ One Windows laptop is the server. It starts the dashboard in Ubuntu (WSL), then 
 |---|---|
 | `setup-classguard.bat` | **Once.** Let this laptop sign in to the Jetson and Pi without their passwords |
 | `start-classguard.bat` | **Every time.** Start everything and open the website |
+| `start-public-demo.bat` | Give the running dashboard a temporary public link, for a demo |
 | `open-shared-dashboard.bat` | See the dashboard from a teammate's laptop. This file works on its own |
 | `tools\` | Start one part, change an account's username and password, back up, restore, save results, send a test alert, or delete all data |
 
@@ -19,6 +20,18 @@ To stop, close the Pi, Jetson and dashboard windows, in that order.
 
 If a part fails, the message says which one. Open its minimised window to see why. If the Wi-Fi drops, the Jetson and Pi windows reconnect by themselves.
 
+## Public demo link
+
+For a demo, people can open ClassGuard on their own phones through a free Cloudflare quick tunnel. The dashboard, database and devices stay where they are.
+
+1. Once: download `cloudflared-windows-amd64.exe` from [Cloudflare's releases](https://github.com/cloudflare/cloudflared/releases) and save it in this folder as `cloudflared.exe`.
+2. Start the dashboard, then double-click `start-public-demo.bat`. It refuses to start while any account has an easy password, and shows a link only after checking that it works.
+3. Close the window to turn the link off.
+
+- The link changes every time. Make invite links after it starts, and from the public address.
+- **Recordings are blocked.** Alert details, including the words heard, are not. All of it passes through Cloudflare, so get approval first.
+- Some networks block tunnels. On USM's Wi-Fi it connected but the link never worked (29 December 2026). Try a phone hotspot at the venue beforehand.
+
 ## What this folder needs
 
 These are private, so they are not on GitHub:
@@ -28,6 +41,7 @@ These are private, so they are not on GitHub:
 | `jetson-dashboard-kit\` | Code and certificates for the Jetson, with `devices/jetson-start.sh` as `start.sh`. The Pi link's certificates are in `node\` |
 | `pi-kit\` | `node.py` and certificates for the Pi, with `devices/pi-start.sh` as `start.sh` |
 | `telegram-token.txt` | The Telegram bot token. Optional |
+| `cloudflared.exe` | Cloudflare's tunnel program. Only for the public demo link |
 | `classguard-settings.txt` | Device names and usernames, made by setup |
 
 In Ubuntu, it expects the ClassGuard code with `.venv` and the built website in `~/cat304-test`, and Node and the Whisper model in `~/cat304-merged-tools`. Set `CG_APP` and `CG_TOOLS` in `scripts/classguard.sh` if yours are elsewhere. The Raspberry Pi needs `classguard/node.py` in that code.

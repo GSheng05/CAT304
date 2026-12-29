@@ -1,5 +1,5 @@
 # The Windows half of the .bat files.
-# Usage: classguard.ps1 start | setup | jetson | pi | ubuntu ACTION
+# Usage: classguard.ps1 start | setup | jetson | pi | public [recordings] | ubuntu ACTION
 param([string]$Action = "start", [string]$Ip = "", [string]$Mic = "", [string]$JetsonIp = "")
 $Root = Split-Path -Parent $PSScriptRoot
 $Settings = Join-Path $Root "classguard-settings.txt"
@@ -51,7 +51,7 @@ function Test-Web {
 }
 function Invoke-Ubuntu($what) {
     # Lets Ubuntu see these variables, when they are set
-    $env:WSLENV = "CG_WEB_PORT:CG_MQTT_PORT:CG_STATE:CG_BACKUPS:CG_APP:CG_TOOLS"
+    $env:WSLENV = "CG_WEB_PORT:CG_MQTT_PORT:CG_PUBLIC_PORT:CG_STATE:CG_BACKUPS:CG_APP:CG_TOOLS"
     wsl -d Ubuntu --cd $Root -- bash scripts/classguard.sh $what
 }
 function Test-Jetson {
@@ -204,6 +204,62 @@ switch ($Action) {
         Say "Check that System Health says Live Mode. Then say: please, somebody help me"
         Say "Keep the minimised windows open. To stop, close the Pi, Jetson and dashboard windows, in that order."
         if (-not $env:CG_NO_BROWSER) { Start-Process "http://127.0.0.1:$Web" }
+    }
+    "public" {
+        Write-Host "`n  ClassGuard public demo link`n" -ForegroundColor Cyan
+        $tunnel = Join-Path $Root "cloudflared.exe"
+        $port = if ($env:CG_PUBLIC_PORT) { $env:CG_PUBLIC_PORT } else { "48810" }
+        if (-not (Test-Web)) { Stop-With "The dashboard is not running. Start it first." }
+        if (-not (Test-Path $tunnel)) { Stop-With "cloudflared.exe is missing from this folder. See README.md." }
+        Say "Checking passwords"
+        Invoke-Ubuntu "public-check"
+        if ($LASTEXITCODE -ne 0) { Stop-With "The public link was not started." }
+        $mode = if ($Ip -eq "recordings") { "recordings" } else { "" }   # the first extra word
+        if ($mode) {
+            Say "RECORDINGS WILL BE PLAYABLE through Cloudflare. Use only your own voices, with approval." "Yellow"
+            if ((Read-Host "  Continue? (y/n)") -ne "y") { Stop-With "The public link was not started." }
+        }
+        Invoke-Ubuntu "public-stop"
+        $log = Join-Path $env:TEMP "classguard-tunnel-$PID.log"; $link = $null; $line = $null; $door = $null
+        try {
+            # HTTP/2, because campus Wi-Fi often blocks the default connection type
+            $line = Start-Process $tunnel "tunnel --no-autoupdate --protocol http2 --url http://127.0.0.1:$port" -NoNewWindow -PassThru -RedirectStandardError $log -RedirectStandardOutput "$log.out"
+            Write-Host "  Waiting for a link" -NoNewline
+            $ready = $false
+            foreach ($try in 1..45) {
+                Start-Sleep -Seconds 1; Write-Host "." -NoNewline
+                $text = Get-Content $log -Raw -ErrorAction SilentlyContinue
+                if ($text -match 'https://(?!api\.)[a-z0-9-]+\.trycloudflare\.com') { $link = $Matches[0] }
+                if ($link -and $text -match 'Registered tunnel connection') { $ready = $true; break }
+                if ($line.HasExited) { break }
+            }
+            Write-Host ""
+            if (-not $ready) { Stop-With "Could not connect to Cloudflare. Check the internet. Some networks block tunnels, so try a phone hotspot." }
+            $door = Start-Process wsl "-d Ubuntu --cd `"$Root`" -- bash scripts/classguard.sh public $link $mode" -NoNewWindow -PassThru
+            Write-Host "  Waiting for the link to work" -NoNewline
+            Start-Sleep -Seconds 6   # asking too early makes Windows remember that the name does not exist
+            $works = $false
+            foreach ($try in 1..15) {
+                # Asks Cloudflare for the address directly, because this laptop's own lookup can be out of date
+                $code = curl.exe -s -m 6 -o NUL -w "%{http_code}" --doh-url https://cloudflare-dns.com/dns-query "$link/"
+                if ($code -eq "200") { $works = $true; break }
+                if ($door.HasExited -or $line.HasExited) { break }
+                Write-Host "." -NoNewline; Start-Sleep -Seconds 2
+            }
+            Write-Host ""
+            if ($door.HasExited) { Stop-With "The front door stopped. The message above says why." }
+            if (-not $works) { Stop-With "Cloudflare connected, but the link never started working. Try again, or put this laptop on a phone hotspot." }
+            Write-Host ""; Say "PUBLIC LINK: $link" "Green"
+            Say $(if ($mode) { "Recordings: ON" } else { "Recordings: blocked" })
+            Say "Anyone with this link can reach the sign-in page. Share it only for the demo."
+            Say "Close this window to turn the link off. The normal dashboard keeps running."
+            while (-not $door.HasExited -and -not $line.HasExited) { Start-Sleep -Seconds 2 }
+            Say "The link has stopped." "Yellow"
+        } finally {
+            foreach ($part in $line, $door) { if ($part -and -not $part.HasExited) { Stop-Process -Id $part.Id -Force -ErrorAction SilentlyContinue } }
+            Invoke-Ubuntu "public-stop"
+            Remove-Item $log, "$log.out" -ErrorAction SilentlyContinue
+        }
     }
     default { Stop-With "Unknown action: $Action" }
 }
