@@ -22,13 +22,15 @@ function Read-Settings {
 function Save-Settings($values) {
     $lines = @("# ClassGuard device settings for this laptop. Made by setup-classguard.bat. Do not put this on GitHub.",
                "# MIC is pi (Raspberry Pi) or jetson (a microphone plugged into the Jetson).",
+               "# START_PUBLIC_LINK=on makes start-classguard.bat turn on the public link and open it.",
                "# PUBLIC_LINK is cloudflare or tailscale. See README.md.",
                "# PUBLIC_RECORDINGS=on lets people who sign in through the public link play recordings.",
                "# PUBLIC_PASSWORD_CHECK=off lets accounts with easy passwords use the public demo link. Anyone with the link could guess them.")
     if (-not $values.PUBLIC_LINK) { $values.PUBLIC_LINK = "tailscale" }
+    if (-not $values.START_PUBLIC_LINK) { $values.START_PUBLIC_LINK = "off" }
     if (-not $values.PUBLIC_RECORDINGS) { $values.PUBLIC_RECORDINGS = "off" }
     if (-not $values.PUBLIC_PASSWORD_CHECK) { $values.PUBLIC_PASSWORD_CHECK = "on" }
-    foreach ($name in "MIC", "JETSON_HOST", "JETSON_USER", "JETSON_IP", "PI_HOST", "PI_USER", "PI_IP", "PUBLIC_LINK", "PUBLIC_RECORDINGS", "PUBLIC_PASSWORD_CHECK") { $lines += "$name=$($values[$name])" }
+    foreach ($name in "MIC", "JETSON_HOST", "JETSON_USER", "JETSON_IP", "PI_HOST", "PI_USER", "PI_IP", "START_PUBLIC_LINK", "PUBLIC_LINK", "PUBLIC_RECORDINGS", "PUBLIC_PASSWORD_CHECK") { $lines += "$name=$($values[$name])" }
     Set-Content -Path $Settings -Value $lines -Encoding ascii
 }
 function Test-Ssh($address) {
@@ -81,8 +83,13 @@ function Wait-For($what, $seconds, [scriptblock]$check, $process) {
     }
     Write-Host " NOT READY" -ForegroundColor Red; return $false
 }
+function Get-PublicLink {
+    $text = (Invoke-Ubuntu "public-link") -join " "
+    if ($text -match 'link=(https://\S+)') { $Matches[1] }
+}
 function Start-Part($name, $arguments) {
     $file = Join-Path $Root "tools\$name.bat"
+    if (-not (Test-Path $file)) { $file = Join-Path $Root "$name.bat" }
     $start = @{ FilePath = $file; WorkingDirectory = $Root; WindowStyle = "Minimized"; PassThru = $true }
     if ($arguments) { $start.ArgumentList = $arguments }
     Start-Process @start
@@ -205,11 +212,21 @@ switch ($Action) {
                 if (-not (Wait-For "the Raspberry Pi" 90 { Test-Pi $jetson } $window)) { Stop-With "Look at the Raspberry Pi window. If the Jetson was already running with its own microphone, close its window and try again." }
             }
         }
+        $site = "http://127.0.0.1:$Web"; $public = $null
+        if ($config.START_PUBLIC_LINK -eq "on") {
+            $public = Get-PublicLink
+            if ($public) { Say "The public link is already on" } else {
+                $window = Start-Part "start-public-demo"
+                $null = Wait-For "the public link" 120 { Get-PublicLink } $window
+                $public = Get-PublicLink
+            }
+            if (-not $public) { Say "The public link did not start, so the local website opens instead. Look at its window for the reason." "Yellow" }
+        }
         Write-Host ""; Say "CLASSGUARD IS RUNNING" "Green"
-        Say "Website: http://127.0.0.1:$Web"
+        if ($public) { Say "Public website: $public" "Green"; Say "On this laptop only: $site" } else { Say "Website: $site" }
         Say "Check that System Health says Live Mode. Then say: please, somebody help me"
-        Say "Keep the minimised windows open. To stop, close the Pi, Jetson and dashboard windows, in that order."
-        if (-not $env:CG_NO_BROWSER) { Start-Process "http://127.0.0.1:$Web" }
+        Say "Keep the minimised windows open. To stop, close the public link, Pi, Jetson and dashboard windows, in that order."
+        if (-not $env:CG_NO_BROWSER) { Start-Process $(if ($public) { $public } else { $site }) }
     }
     "public" {
         Write-Host "`n  ClassGuard public demo link`n" -ForegroundColor Cyan
@@ -265,6 +282,7 @@ switch ($Action) {
             Write-Host ""
             if ($door.HasExited) { Stop-With "The front door stopped. The message above says why." }
             if (-not $works) { Stop-With "Cloudflare connected, but the link never started working. Try again, or put this laptop on a phone hotspot." }
+            Set-Content (Join-Path $Root "public-link.txt") $link -Encoding ascii
             Write-Host ""; Say "PUBLIC LINK: $link" "Green"
             Say $(if ($mode) { "Recordings: ON" } else { "Recordings: blocked" })
             Say "Anyone with this link can reach the sign-in page. Share it only for the demo."

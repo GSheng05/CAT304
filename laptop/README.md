@@ -31,6 +31,8 @@ It uses Tailscale unless `classguard-settings.txt` says `PUBLIC_LINK=cloudflare`
 2. Double-click `start-public-demo.bat`. It starts the dashboard if needed, refuses to open a link while any account has an easy password, and shows the link only after checking that it works.
 3. Close the window to turn the link off.
 
+To do this every time, set `START_PUBLIC_LINK=on` in `classguard-settings.txt`. `start-classguard.bat` then turns on the public link and opens it. If the link fails, it opens the local website.
+
 - Tailscale's address stays the same. Cloudflare's changes every time. Make invite links from the public address.
 - Tailscale's address is listed publicly with its certificate, so strangers can find it while the link is on.
 - **Recordings are blocked** unless `classguard-settings.txt` says `PUBLIC_RECORDINGS=on`. Use that only with your own voices. Alert details, including the words heard, are not. Cloudflare can technically read what passes through. With Tailscale, encryption ends on this laptop. Get approval before using either.

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The Ubuntu half of the .bat files. Usage: classguard.sh run|devices|test|save|account|public-check|public|public-tailscale|public-stop|backup|restore|reset
+# The Ubuntu half of the .bat files. Usage: classguard.sh run|devices|test|save|account|public-check|public|public-tailscale|public-link|public-stop|backup|restore|reset
 # Set these in Ubuntu if your folders are different.
 set -u
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -43,7 +43,7 @@ public-tailscale)  # "recordings" to allow them. Runs until it is stopped, then 
     [ -x "$TS/tailscaled" ] || { echo "  Tailscale is not in $TS. See README.md."; exit 1; }
     ts() { "$TS/tailscale" --socket="$TS/ts.sock" "$@"; }
     field() { ts status --json 2>/dev/null | "$PY" -c "import json,sys; d=json.load(sys.stdin); print($1)" 2>/dev/null; }
-    finish() { trap - EXIT; ts funnel reset >/dev/null 2>&1; [ -n "$DOOR" ] && kill "$DOOR" 2>/dev/null; [ -n "$MINE" ] && kill "$MINE" 2>/dev/null; }
+    finish() { trap - EXIT; rm -f "$DIR/public-link.txt"; ts funnel reset >/dev/null 2>&1; [ -n "$DOOR" ] && kill "$DOOR" 2>/dev/null; [ -n "$MINE" ] && kill "$MINE" 2>/dev/null; }
     trap finish EXIT; trap 'exit 0' INT TERM HUP
     if [ -z "$(field 'd["BackendState"]')" ]; then
         "$TS/tailscaled" --tun=userspace-networking --statedir="$TS/state" --socket="$TS/ts.sock" --port=0 --no-logs-no-support 2>"$TS/log" & MINE=$!
@@ -64,12 +64,16 @@ public-tailscale)  # "recordings" to allow them. Runs until it is stopped, then 
         [ "$(curl -s -m 8 -o /dev/null -w '%{http_code}' --doh-url https://cloudflare-dns.com/dns-query "https://$NAME/")" = 200 ] && OK=1 && break; sleep 2
     done
     [ -n "${OK:-}" ] || { echo "  The link never started working. Check the internet and try again."; exit 1; }
+    echo "https://$NAME" > "$DIR/public-link.txt"
     echo; echo "  PUBLIC LINK: https://$NAME"
     [ "${2:-}" = recordings ] && echo "  Recordings: ON" || echo "  Recordings: blocked"
     echo "  Anyone with this link can reach the sign-in page. Share it only for the demo."
     echo "  Close this window to turn the link off. The normal dashboard keeps running."
     wait $DOOR ;;
+public-link)  # the address, while a public link is on
+    pgrep -f "public_gateway.py serve" >/dev/null && [ -f "$DIR/public-link.txt" ] && echo "link=$(cat "$DIR/public-link.txt")"; exit 0 ;;
 public-stop)
+    rm -f "$DIR/public-link.txt"
     pkill -TERM -f "public_gateway.py serve" ; exit 0 ;;
 account)
     exec "$PY" "$DIR/scripts/change_account.py" ;;
