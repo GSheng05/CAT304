@@ -17,14 +17,27 @@ function Trend({rows}) {
   const days = [...new Set(rows.map(r=>r.day))].sort((a,b)=>a-b);
   return <Bars items={days.map(d=>[new Date(d*1000).toISOString().slice(0,10),sum(rows,r=>r.day===d)])}/>;
 }
-export function Overview({version,navigate,mode}) {
+function ClassroomSummary({version,navigate,principal}) {
+  const {data,error}=useResource("campus",version);
+  if (error || !data) return <LoadState error={error}/>;
+  const rooms=data.rooms;
+  return <section className="card"><div className="card-head">
+    <h2>{principal?"Campus coverage":"Assigned classrooms"}</h2>
+    <button onClick={()=>navigate(principal?"campus":"rooms")}>{principal?"Explore campus":"View classrooms"}</button></div>
+    <div className="card-body">{!rooms.length ? "No classrooms assigned." : principal ?
+      <p>{rooms.filter(r=>r.devices.length).length} of {rooms.length} listed classrooms have an active sensor assignment.</p> :
+      <div className="shortcuts">{rooms.slice(0,5).map(r=><button key={r.id} onClick={()=>navigate("rooms",r.id)}>{r.building_name} / {r.name} · {r.devices.length ? "Assigned":"No sensor"}</button>)}</div>}
+    </div></section>;
+}
+export function Overview({version,navigate,mode,user}) {
   const {data,error}=useResource("analytics",version);
   const recent=useResource("incidents?sort=priority&limit=5",version);
   const rows=data?.groups || [];
   const metrics=[["Total incidents",sum(rows),ClipboardList,""],["Awaiting review",sum(rows,r=>["pending","unsure"].includes(r.outcome)),Activity,"attention"],
     ["High priority",sum(rows,r=>r.level==="high"),ShieldAlert,"urgent"],["Reviewed",sum(rows,r=>resolved(r.outcome)),CheckCheck,"success"]];
   return <>
-    <Heading title="Overview">Monitoring summary · All retained incidents</Heading>
+    <Heading title="Overview">{!user.school_id?"Monitoring summary":user.role==="principal"?"School safety":"My day"} · All retained incidents</Heading>
+    {user.school_id && <ClassroomSummary version={version} navigate={navigate} principal={user.role==="principal"}/>}
     {error ? <LoadState error/> : !data ? <LoadState/> : <div className="metrics">{metrics.map(([label,n,Icon,tone],i)=>
       <button className="metric" key={label} onClick={()=>navigate("incidents",null,i===1?"pending":i===2?"high":i===3?"reviewed":"all")}>
         <span className={"metric-icon "+tone}><Icon size={21}/></span><span>{label}</span><strong>{n}</strong></button>)}</div>}
@@ -125,13 +138,14 @@ export function Incidents({version,selected,select,admin,username,initialFilter}
     </div>
   </>;
 }
-export function Analytics({version}) {
+export function Analytics({version,title="Analytics"}) {
   const [period,setPeriod]=useState("7"), [from,setFrom]=useState(""), [to,setTo]=useState("");
   const r=range(period,from,to), valid=Number.isFinite(r.start)&&Number.isFinite(r.end)&&r.end>r.start;
   const {data,error}=useResource(valid?"analytics?"+query(r):"analytics",version);
   const rows=data?.groups || [];
   const group=(key)=>[...new Set(rows.map(r=>r[key]))].map(k=>[outcomeName[k] || k,sum(rows,r=>r[key]===k)]);
-  return <><Heading title="Analytics">Retained incident records and human review outcomes.</Heading>
+  return <><Heading title={title}>Retained incident records and human review outcomes.</Heading>
+    {title==="Reports" && valid && !error && rows.length>0 && <div><button onClick={()=>window.print()}>Print report</button></div>}
     <div className="range-controls">{[["today","Today"],["7","Last 7 days"],["30","Last 30 days"],["custom","Custom"]].map(([k,v])=><button aria-pressed={period===k} key={k} onClick={()=>setPeriod(k)}>{v}</button>)}
       {period==="custom" && <><label>From<input type="date" value={from} onChange={e=>setFrom(e.target.value)}/></label><label>Through<input type="date" value={to} onChange={e=>setTo(e.target.value)}/></label></>}</div>
     {!valid ? <p>Choose a valid date range.</p> : error ? <LoadState error/> : !data ? <LoadState/> :

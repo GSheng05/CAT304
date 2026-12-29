@@ -153,6 +153,7 @@ def main():
         if args.school:
             from .demo_school import onboard
             onboard(client, passwords, operator_password)
+            passwords["operator"] = operator_password
             print("Synthetic school onboarded via API, teacher assigned and room1 installed")
         client.post(
             "/api/login", json={"username": "principal", "password": passwords["principal"]}

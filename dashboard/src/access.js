@@ -8,7 +8,7 @@ export function accessMessage(actor) {
   if (schoolStatus === "suspended") return "School access suspended";
   if (schoolStatus === "pending") return "School approval pending";
   if (status === "pending") return "Account activation pending";
-  if (role === "operator") return "Operator workspace required";
+  if (role === "operator") return status === "active" && actor.school_id === null && schoolStatus === null ? null : "Operator workspace required";
   if (role !== "teacher" && role !== "principal") return "Unsupported account";
   if (status !== "active") return "Session unavailable";
   if (actor.school_id === null && schoolStatus === null) return null; // standalone demo

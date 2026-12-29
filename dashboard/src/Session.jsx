@@ -1,3 +1,4 @@
+import Public from "./Public";
 import { useEffect, useState } from "react";
 import Laptop from "./Laptop";
 import { accessMessage } from "./access";
@@ -83,6 +84,7 @@ export default function Session({ children }) {
       }
     }
     notifyTabs();
+    location.replace("#/overview");
     setState("login");
   }
 
@@ -96,16 +98,18 @@ export default function Session({ children }) {
     <button className="primary" onClick={logout}>Sign out</button>
   </section></main>;
   if (user) return children(user, logout);
-  return <main className="auth"><section className="panel">
-    <Brand />
+  return <Public available={state==="login" || state==="expired"} brand={<Brand/>}>
     {state === "checking" && <p role="status">Checking session…</p>}
     {state === "offline" && <><p role="alert">Could not check your session.</p>
       <button className="primary" onClick={() => location.reload()}>Reconnect</button></>}
     {state === "retry" && <><p role="alert">Sign out could not be confirmed. Your session may still be active.</p>
       <button className="primary" onClick={logout}>Retry sign out</button></>}
     {["expired", "login"].includes(state) && <Login expired={state === "expired"} onSuccess={account => {
+      if (["how","schools","privacy","faq","submitted","joined"].includes(location.hash.slice(2))) {
+        if (account.role !== "operator" || location.hash !== "#/schools") location.replace("#/overview");
+      }
       setUser(account || {});
       notifyTabs();
     }} />}
-  </section></main>;
+  </Public>;
 }

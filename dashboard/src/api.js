@@ -2,11 +2,11 @@
 export async function api(path, method = "GET", body) {
   const response = await fetch("/api/" + path, {
     // A stalled monitor read must release the feed's single-flight lock.
-    ...((/^(?:monitor|notes)(?:[?]|$)/.test(path) || path === "me") && AbortSignal.timeout && { signal: AbortSignal.timeout(10000) }),
+    ...(AbortSignal.timeout && { signal: AbortSignal.timeout(10000) }),
     method, cache: "no-store",
     ...(body && { headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }),
   });
-  if (response.status === 401 && !["login", "logout", "me"].includes(path)) {
+  if (response.status === 401 && !["login", "logout", "me", "profile/password"].includes(path)) {
     window.dispatchEvent(new Event("session-ended"));
   }
   if (!response.ok) {
