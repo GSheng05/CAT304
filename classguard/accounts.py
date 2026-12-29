@@ -591,13 +591,16 @@ def create_accounts_router(store, cookie_name: str) -> APIRouter:
                 (body.building_id, school_id),
             ).fetchone():
                 _err("NOT_FOUND", "Building not found", 404)
-            row = db.execute(
-                """UPDATE cg_rooms r SET building_id=%s, name=%s, floor=%s
-                   FROM cg_buildings b
-                   WHERE r.id=%s AND r.building_id = b.id AND b.school_id=%s
-                   RETURNING r.id, r.building_id, r.name, r.floor""",
-                (body.building_id, body.name.strip(), body.floor.strip(), room_id, school_id),
-            ).fetchone()
+            try:
+                row = db.execute(
+                    """UPDATE cg_rooms r SET building_id=%s, name=%s, floor=%s
+                       FROM cg_buildings b
+                       WHERE r.id=%s AND r.building_id = b.id AND b.school_id=%s
+                       RETURNING r.id, r.building_id, r.name, r.floor""",
+                    (body.building_id, body.name.strip(), body.floor.strip(), room_id, school_id),
+                ).fetchone()
+            except psycopg.errors.UniqueViolation:
+                _err("CONFLICT", "Room name already exists in this building", 409)
             if not row:
                 _err("NOT_FOUND", "Room not found", 404)
             _audit_scoped(db, actor["username"], f"updated room {room_id}", school_id)
@@ -698,10 +701,14 @@ def create_accounts_router(store, cookie_name: str) -> APIRouter:
             ).fetchone()
             if not sr:
                 _err("NOT_FOUND", "Sensor request not found", 404)
-            if actor["role"] == "principal":
-                require_active_school(actor)
             if actor["role"] == "principal" and sr["school_id"] != actor.get("school_id"):
                 _err("NOT_FOUND", "Sensor request not found", 404)
+            # Ask here directly. require_active_school takes the same lock and would wait for itself.
+            if not db.execute(
+                "SELECT 1 FROM cg_schools WHERE id=%s AND status='active' FOR SHARE",
+                (sr["school_id"],),
+            ).fetchone():
+                _err("FORBIDDEN", "School is not active", 403)
             if body.status in ("approved", "rejected") and actor["role"] != "principal":
                 _err("FORBIDDEN", "Only principals can approve or reject requests", 403)
             if body.status == "installed" and actor["role"] != "operator":

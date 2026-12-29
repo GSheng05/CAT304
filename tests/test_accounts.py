@@ -186,3 +186,73 @@ def test_listing_sensor_requests_does_not_freeze_the_server(secured):  # noqa: F
     thread.start()
     thread.join(15)
     assert codes == [200, 200, 200]
+
+
+def test_deciding_a_sensor_request_does_not_freeze_the_server(secured):  # noqa: F811
+    """A principal can approve or reject, unless the school is suspended. Nothing waits for its own lock."""
+    import threading
+
+    password = "a long test password"
+
+    def new(sql, *values):
+        return secured.db.execute(sql + " RETURNING id", values).fetchone()["id"]
+
+    school = new("INSERT INTO cg_schools(name,status) VALUES ('School A','active')")
+    building = new("INSERT INTO cg_buildings(school_id,name) VALUES (%s,'Block')", school)
+    requests = []
+    for name in ("R1", "R2", "R3"):
+        room = new("INSERT INTO cg_rooms(building_id,name) VALUES (%s,%s)", building, name)
+        requests.append(room)
+    secured.create_user("head", password, "principal", school)
+    ids = [new("INSERT INTO cg_sensor_requests(room_id,requested_by) VALUES (%s,'head')", room) for room in requests]
+    app = create_app(secured, Feed(), {}, ORIGIN)
+    codes = []
+
+    def decide():
+        with TestClient(app, base_url=ORIGIN, headers={"origin": ORIGIN}) as client:
+            client.post("/api/login", json={"username": "head", "password": password})
+            for request, status in zip(ids, ("approved", "rejected")):
+                codes.append(client.put(f"/api/sensor-requests/{request}", json={"status": status}).status_code)
+            with secured._tx() as db:
+                db.execute("UPDATE cg_schools SET status='suspended' WHERE id=%s", (school,))
+            codes.append(client.put(f"/api/sensor-requests/{ids[2]}", json={"status": "approved"}).status_code)
+
+    thread = threading.Thread(target=decide, daemon=True)
+    thread.start()
+    thread.join(15)
+    assert codes == [200, 200, 403]
+
+
+def test_duplicate_names_conflict_and_password_change_signs_out_elsewhere(secured):  # noqa: F811
+    password, changed = "a long test password", "another long password"
+    school = secured.db.execute(
+        "INSERT INTO cg_schools(name,status) VALUES ('School A','active') RETURNING id").fetchone()["id"]
+    secured.create_user("head", password, "principal", school)
+    app = create_app(secured, Feed(), {}, ORIGIN)
+    here, elsewhere = (TestClient(app, base_url=ORIGIN, headers={"origin": ORIGIN}) for _ in range(2))
+    for client in (here, elsewhere):
+        assert client.post("/api/login", json={"username": "head", "password": password}).status_code == 200
+    building = here.post("/api/buildings", json={"name": "Block"}).json()["id"]
+    assert here.post("/api/buildings", json={"name": "Block"}).status_code == 409
+    room = {"building_id": building, "name": "R1", "floor": "1"}
+    assert here.post("/api/rooms", json=room).status_code == 201
+    assert here.post("/api/rooms", json=room).status_code == 409
+    second = here.post("/api/rooms", json={**room, "name": "R2"}).json()["id"]
+    assert here.put(f"/api/rooms/{second}", json=room).status_code == 409
+    assert here.put("/api/profile/password",
+                    json={"current_password": password, "new_password": changed}).status_code == 200
+    assert here.get("/api/me").status_code == 200
+    assert elsewhere.get("/api/me").status_code == 401
+
+
+def test_failed_logins_only_block_that_account(secured):  # noqa: F811
+    password = "a long test password"
+    for name in ("one", "two"):
+        secured.create_user(name, password, "teacher")
+    app = create_app(secured, Feed(), {}, ORIGIN)
+    with TestClient(app, base_url=ORIGIN, headers={"origin": ORIGIN}) as client:
+        def login(name, value):
+            return client.post("/api/login", json={"username": name, "password": value}).status_code
+        assert {login("one", "wrong") for _ in range(15)} == {401}
+        assert login("one", password) == 429
+        assert login("two", password) == 200
