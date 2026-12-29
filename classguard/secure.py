@@ -11,7 +11,7 @@ import os
 import re
 import secrets
 import time
-from collections import deque
+from collections import defaultdict, deque
 from contextlib import asynccontextmanager, contextmanager
 from pathlib import Path
 from threading import Lock
@@ -500,7 +500,7 @@ def create_app(store, feed, status, origin, dist=DIST, telegram=None):
     ):
         raise ValueError("Set a single HTTPS origin without a path. HTTP is for loopback only.")
     cookie = "__Host-cg" if tls else "cg"
-    attempts = deque()
+    attempts = defaultdict(deque)
     login_lock = Lock()
 
     def refresh():
@@ -577,18 +577,22 @@ def create_app(store, feed, status, origin, dist=DIST, telegram=None):
     def login(request: Request, response: Response, credentials: Credentials):
         if request.headers.get("content-type", "").split(";")[0] != "application/json":
             raise HTTPException(415, "JSON required")
+        ip = request.client.host if request.client else "unknown"
+        key = (credentials.username, ip)
         with login_lock:
             now = time.monotonic()
-            while attempts and attempts[0] < now - 60:
-                attempts.popleft()
-            if len(attempts) >= 15:
+            bucket = attempts[key]
+            while bucket and bucket[0] < now - 60:
+                bucket.popleft()
+            if len(bucket) >= 15:
                 raise HTTPException(429, "Try again in a minute")
             result = store.login(
                 credentials.username, credentials.password, request.cookies.get(cookie, "")
             )
             if not result:
-                attempts.append(now)
+                bucket.append(now)
                 raise HTTPException(401, "Invalid username or password")
+            attempts.pop(key, None)
         token, actor = result
         response.set_cookie(
             cookie, token, httponly=True, samesite="strict", secure=tls, max_age=SESSION_SECONDS
