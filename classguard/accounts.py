@@ -10,6 +10,10 @@ import hmac
 import os
 import re
 import secrets
+import time
+from collections import defaultdict
+
+import psycopg
 from datetime import datetime, timedelta, timezone
 from typing import Literal
 
@@ -130,6 +134,18 @@ def _validate_username(username: str):
         _err("INVALID_INPUT", "Invalid username", 400, {"username": "Invalid format"})
 
 
+_RATE_BUCKETS: dict[str, list[float]] = defaultdict(list)
+
+
+def _check_rate(key: str, limit: int, window_seconds: int = 60):
+    now = time.monotonic()
+    hits = [t for t in _RATE_BUCKETS[key] if now - t < window_seconds]
+    if len(hits) >= limit:
+        _err("RATE_LIMITED", "Too many requests, please try again later", 429)
+    hits.append(now)
+    _RATE_BUCKETS[key] = hits
+
+
 # ---------------------------------------------------------------------------
 # Router factory
 # ---------------------------------------------------------------------------
@@ -164,7 +180,9 @@ def create_accounts_router(store, cookie_name: str) -> APIRouter:
 
     # 1. Schools ------------------------------------------------------------
     @router.post("/schools", status_code=status.HTTP_201_CREATED)
-    def register_school(body: SchoolRegisterRequest):
+    def register_school(body: SchoolRegisterRequest, request: Request):
+        ip = request.client.host if request.client else "unknown"
+        _check_rate(f"signup:{ip}", limit=10, window_seconds=300)
         _validate_username(body.principal_username)
         salt = os.urandom(16)
         pw_hash = _derive(body.password, salt)
@@ -253,8 +271,9 @@ def create_accounts_router(store, cookie_name: str) -> APIRouter:
 
     # 2. Invites ------------------------------------------------------------
     @router.post("/invites", status_code=status.HTTP_201_CREATED)
-    def create_invite(body: InviteCreateRequest, actor: dict = Depends(require_roles("principal", "admin"))):
+    def create_invite(body: InviteCreateRequest, actor: dict = Depends(require_roles("principal"))):
         school_id = require_active_school(actor)
+        _check_rate(f"invite_create:{school_id}:{actor['username']}", limit=30, window_seconds=300)
         raw_token = secrets.token_urlsafe(32)
         digest = _digest(raw_token)
         expires_at = datetime.now(timezone.utc) + timedelta(hours=body.expires_in_hours)
@@ -275,7 +294,7 @@ def create_accounts_router(store, cookie_name: str) -> APIRouter:
         }
 
     @router.get("/invites")
-    def list_invites(actor: dict = Depends(require_roles("principal", "admin"))):
+    def list_invites(actor: dict = Depends(require_roles("principal"))):
         school_id = require_active_school(actor)
         with store._tx() as db:
             rows = db.execute(
@@ -286,7 +305,7 @@ def create_accounts_router(store, cookie_name: str) -> APIRouter:
         return {"invites": rows}
 
     @router.delete("/invites/{invite_id}")
-    def delete_invite(invite_id: str, actor: dict = Depends(require_roles("principal", "admin"))):
+    def delete_invite(invite_id: str, actor: dict = Depends(require_roles("principal"))):
         school_id = require_active_school(actor)
         try:
             digest = bytes.fromhex(invite_id)
@@ -303,7 +322,9 @@ def create_accounts_router(store, cookie_name: str) -> APIRouter:
         return {"deleted": True, "id": invite_id}
 
     @router.post("/invites/accept", status_code=status.HTTP_201_CREATED)
-    def accept_invite(body: InviteAcceptRequest):
+    def accept_invite(body: InviteAcceptRequest, request: Request):
+        ip = request.client.host if request.client else "unknown"
+        _check_rate(f"invite_accept:{ip}", limit=20, window_seconds=300)
         _validate_username(body.username)
         digest = _digest(body.token)
         now = datetime.now(timezone.utc)
@@ -366,7 +387,9 @@ def create_accounts_router(store, cookie_name: str) -> APIRouter:
         return {"updated": True, "full_name": body.full_name.strip(), "email": body.email.strip().lower()}
 
     @router.put("/profile/password")
-    def change_password(body: PasswordChangeRequest, actor: dict = Depends(current_user)):
+    def change_password(body: PasswordChangeRequest, request: Request, actor: dict = Depends(current_user)):
+        current_token = request.cookies.get(cookie_name)
+        current_digest = _digest(current_token) if current_token else None
         with store._tx() as db:
             row = db.execute(
                 "SELECT salt, password_hash FROM cg_users WHERE username=%s",
@@ -380,11 +403,15 @@ def create_accounts_router(store, cookie_name: str) -> APIRouter:
                 "UPDATE cg_users SET salt=%s, password_hash=%s WHERE username=%s",
                 (new_salt, new_hash, actor["username"]),
             )
+            if current_digest is not None:
+                db.execute("DELETE FROM cg_sessions WHERE username=%s AND digest<>%s", (actor["username"], current_digest))
+            else:
+                db.execute("DELETE FROM cg_sessions WHERE username=%s", (actor["username"],))
             _audit_scoped(db, actor["username"], "changed password", actor.get("school_id"))
         return {"updated": True}
 
     @router.get("/staff")
-    def list_staff(actor: dict = Depends(require_roles("principal", "admin"))):
+    def list_staff(actor: dict = Depends(require_roles("principal"))):
         school_id = require_active_school(actor)
         with store._tx() as db:
             staff = db.execute(
@@ -407,7 +434,7 @@ def create_accounts_router(store, cookie_name: str) -> APIRouter:
     def update_staff_status(
         username: str,
         body: StaffStatusRequest,
-        actor: dict = Depends(require_roles("principal", "admin")),
+        actor: dict = Depends(require_roles("principal")),
     ):
         school_id = require_active_school(actor)
         with store._tx() as db:
@@ -427,7 +454,7 @@ def create_accounts_router(store, cookie_name: str) -> APIRouter:
     def assign_staff_rooms(
         username: str,
         body: StaffRoomsRequest,
-        actor: dict = Depends(require_roles("principal", "admin")),
+        actor: dict = Depends(require_roles("principal")),
     ):
         school_id = require_active_school(actor)
         with store._tx() as db:
@@ -456,7 +483,7 @@ def create_accounts_router(store, cookie_name: str) -> APIRouter:
 
     # 4. Buildings & Rooms --------------------------------------------------
     @router.get("/buildings")
-    def list_buildings(actor: dict = Depends(require_roles("principal", "admin", "teacher"))):
+    def list_buildings(actor: dict = Depends(require_roles("principal", "teacher"))):
         school_id = require_active_school(actor)
         with store._tx() as db:
             if actor["role"] == "teacher":
@@ -476,13 +503,16 @@ def create_accounts_router(store, cookie_name: str) -> APIRouter:
         return {"buildings": rows}
 
     @router.post("/buildings", status_code=status.HTTP_201_CREATED)
-    def create_building(body: BuildingRequest, actor: dict = Depends(require_roles("principal", "admin"))):
+    def create_building(body: BuildingRequest, actor: dict = Depends(require_roles("principal"))):
         school_id = require_active_school(actor)
         with store._tx() as db:
-            row = db.execute(
-                "INSERT INTO cg_buildings(school_id, name) VALUES (%s, %s) RETURNING id, name",
-                (school_id, body.name.strip()),
-            ).fetchone()
+            try:
+                row = db.execute(
+                    "INSERT INTO cg_buildings(school_id, name) VALUES (%s, %s) RETURNING id, name",
+                    (school_id, body.name.strip()),
+                ).fetchone()
+            except psycopg.errors.UniqueViolation:
+                _err("CONFLICT", "Building name already exists in this school", 409)
             _audit_scoped(db, actor["username"], f"created building {row['name']}", school_id)
         return row
 
@@ -490,21 +520,24 @@ def create_accounts_router(store, cookie_name: str) -> APIRouter:
     def update_building(
         building_id: int,
         body: BuildingRequest,
-        actor: dict = Depends(require_roles("principal", "admin")),
+        actor: dict = Depends(require_roles("principal")),
     ):
         school_id = require_active_school(actor)
         with store._tx() as db:
-            row = db.execute(
-                "UPDATE cg_buildings SET name=%s WHERE id=%s AND school_id=%s RETURNING id, name",
-                (body.name.strip(), building_id, school_id),
-            ).fetchone()
+            try:
+                row = db.execute(
+                    "UPDATE cg_buildings SET name=%s WHERE id=%s AND school_id=%s RETURNING id, name",
+                    (body.name.strip(), building_id, school_id),
+                ).fetchone()
+            except psycopg.errors.UniqueViolation:
+                _err("CONFLICT", "Building name already exists in this school", 409)
             if not row:
                 _err("NOT_FOUND", "Building not found", 404)
             _audit_scoped(db, actor["username"], f"updated building {building_id}", school_id)
         return row
 
     @router.get("/rooms")
-    def list_rooms(actor: dict = Depends(require_roles("principal", "admin", "teacher"))):
+    def list_rooms(actor: dict = Depends(require_roles("principal", "teacher"))):
         school_id = require_active_school(actor)
         with store._tx() as db:
             if actor["role"] == "teacher":
@@ -527,7 +560,7 @@ def create_accounts_router(store, cookie_name: str) -> APIRouter:
         return {"rooms": rows}
 
     @router.post("/rooms", status_code=status.HTTP_201_CREATED)
-    def create_room(body: RoomRequest, actor: dict = Depends(require_roles("principal", "admin"))):
+    def create_room(body: RoomRequest, actor: dict = Depends(require_roles("principal"))):
         school_id = require_active_school(actor)
         with store._tx() as db:
             if not db.execute(
@@ -535,10 +568,13 @@ def create_accounts_router(store, cookie_name: str) -> APIRouter:
                 (body.building_id, school_id),
             ).fetchone():
                 _err("NOT_FOUND", "Building not found", 404)
-            row = db.execute(
-                "INSERT INTO cg_rooms(building_id, name, floor) VALUES (%s, %s, %s) RETURNING id, building_id, name, floor",
-                (body.building_id, body.name.strip(), body.floor.strip()),
-            ).fetchone()
+            try:
+                row = db.execute(
+                    "INSERT INTO cg_rooms(building_id, name, floor) VALUES (%s, %s, %s) RETURNING id, building_id, name, floor",
+                    (body.building_id, body.name.strip(), body.floor.strip()),
+                ).fetchone()
+            except psycopg.errors.UniqueViolation:
+                _err("CONFLICT", "Room name already exists in this building", 409)
             _audit_scoped(db, actor["username"], f"created room {row['name']}", school_id)
         return row
 
@@ -546,7 +582,7 @@ def create_accounts_router(store, cookie_name: str) -> APIRouter:
     def update_room(
         room_id: int,
         body: RoomRequest,
-        actor: dict = Depends(require_roles("principal", "admin")),
+        actor: dict = Depends(require_roles("principal")),
     ):
         school_id = require_active_school(actor)
         with store._tx() as db:
@@ -571,7 +607,7 @@ def create_accounts_router(store, cookie_name: str) -> APIRouter:
     @router.post("/sensor-requests", status_code=status.HTTP_201_CREATED)
     def create_sensor_request(
         body: SensorRequestCreate,
-        actor: dict = Depends(require_roles("teacher", "principal", "admin")),
+        actor: dict = Depends(require_roles("teacher", "principal")),
     ):
         school_id = require_active_school(actor)
         with store._tx() as db:
@@ -603,7 +639,7 @@ def create_accounts_router(store, cookie_name: str) -> APIRouter:
         return row
 
     @router.get("/sensor-requests")
-    def list_sensor_requests(actor: dict = Depends(require_roles("teacher", "principal", "admin", "operator"))):
+    def list_sensor_requests(actor: dict = Depends(require_roles("teacher", "principal", "operator"))):
         # Outside the transaction: this check takes the same lock and would wait for itself.
         school_id = None if actor["role"] == "operator" else require_active_school(actor)
         with store._tx() as db:
@@ -648,7 +684,7 @@ def create_accounts_router(store, cookie_name: str) -> APIRouter:
     def update_sensor_request(
         request_id: int,
         body: SensorRequestUpdate,
-        actor: dict = Depends(require_roles("principal", "admin", "operator")),
+        actor: dict = Depends(require_roles("principal", "operator")),
     ):
         now = datetime.now(timezone.utc)
         with store._tx() as db:
@@ -662,9 +698,11 @@ def create_accounts_router(store, cookie_name: str) -> APIRouter:
             ).fetchone()
             if not sr:
                 _err("NOT_FOUND", "Sensor request not found", 404)
-            if actor["role"] in ("principal", "admin") and sr["school_id"] != actor.get("school_id"):
+            if actor["role"] == "principal":
+                require_active_school(actor)
+            if actor["role"] == "principal" and sr["school_id"] != actor.get("school_id"):
                 _err("NOT_FOUND", "Sensor request not found", 404)
-            if body.status in ("approved", "rejected") and actor["role"] not in ("principal", "admin"):
+            if body.status in ("approved", "rejected") and actor["role"] != "principal":
                 _err("FORBIDDEN", "Only principals can approve or reject requests", 403)
             if body.status == "installed" and actor["role"] != "operator":
                 _err("FORBIDDEN", "Only operators can mark sensors installed", 403)
