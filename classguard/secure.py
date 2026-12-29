@@ -667,6 +667,31 @@ def create_app(store, feed, status, origin, dist=DIST, telegram=None):
             raise HTTPException(409, "Connect Telegram first")
         return Response(status_code=204)
 
+    @app.get("/api/platform/{section}")
+    def platform(section: Literal["devices", "system", "audit"], actor=Depends(user)):
+        if actor["role"] != "operator" or actor["status"] != "active":
+            raise HTTPException(403, "Operator required")
+        with store._tx() as db:
+            if section == "system":
+                db.execute("SELECT 1")
+                return {"database": "connected", **{
+                    key: status.get(key) for key in ("broker", "verifier", "degraded", "queue_depth")
+                }}
+            if section == "devices":
+                rows = db.execute("""SELECT d.name,d.status,d.room_id,d.last_seen,
+                    r.name AS room,b.name AS building,s.name AS school
+                    FROM cg_devices d LEFT JOIN cg_rooms r ON r.id=d.room_id
+                    LEFT JOIN cg_buildings b ON b.id=r.building_id
+                    LEFT JOIN cg_schools s ON s.id=b.school_id
+                    ORDER BY d.name LIMIT 200""").fetchall()
+                return {"devices": rows}
+            # Restrict platform history to deployment and school decisions.
+            rows = db.execute("""SELECT at,username,school_id,action FROM cg_audit
+                WHERE note_id IS NULL AND (action LIKE 'unlinked device %'
+                    OR action ~ '^(registered school [0-9]+|(school|sensor request) [0-9]+ -> [a-z]+)$')
+                ORDER BY id DESC LIMIT 100""").fetchall()
+            return {"entries": rows}
+
     @app.get("/api/settings")
     def settings(actor=Depends(principal)):
         return store.settings(actor["school_id"])

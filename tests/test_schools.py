@@ -229,3 +229,22 @@ def test_transfer_and_suspension(secured):
             db.execute("UPDATE cg_schools SET status='suspended' WHERE id=%s", (b,))
             ws.send_text("refresh")
             assert ws.receive()["code"] == 1008
+
+
+def test_platform_metadata_only(secured):
+    password = secrets.token_urlsafe(20)
+    school, _ = make_school(secured, "A", "room1", password)
+    secured.create_user("ops", password, "operator")
+    secured.create_user("staff", password, "teacher", school)
+    app = create_app(secured, Feed(), {"error": "private", "broker": True}, ORIGIN)
+    with TestClient(app, base_url=ORIGIN, headers={"origin": ORIGIN}) as c:
+        for name in ("room1", "staff", "ops"):
+            c.post("/api/login", json={"username": name, "password": password})
+            for section in ("devices", "system", "audit"):
+                assert c.get("/api/platform/" + section).status_code == (200 if name == "ops" else 403)
+        assert "private" not in c.get("/api/platform/system").text
+        assert c.get("/api/platform/devices").json()["devices"][0]["school"] == "A"
+        assert c.get("/api/platform/audit").json()["entries"] == []
+        assert c.delete("/api/devices/room1/room").status_code == 200
+        assert c.get("/api/platform/audit").json()["entries"][0]["action"] == "unlinked device room1"
+        assert c.get("/api/notes").status_code == 403
