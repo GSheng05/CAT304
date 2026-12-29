@@ -1,3 +1,5 @@
+import Empty from "./Empty";
+import { BellOff } from "lucide-react";
 import { useState } from "react";
 import { api } from "./api";
 import { useResource, when } from "./data";
@@ -22,7 +24,7 @@ export default function PhoneAlerts({version, admin}) {
   return <><div className="page-heading"><h1>Phone Alerts</h1><p>Get new incidents on Telegram when you are away from your computer.</p></div>
     <section className="card detail-body phone-alerts">
       {error && <LoadState error/>}
-      {!data ? !error && <LoadState/> : !data.available ? <p>Telegram alerts are not set up on this server. Ask your administrator.</p> : <>
+      {!data ? !error && <LoadState/> : !data.available ? <Empty icon={BellOff} title="Telegram alerts are not set up on this server.">Use dashboard notifications or contact your administrator to configure phone delivery.</Empty> : <>
         <h2>{data.connected ? "Telegram is connected" : "Telegram is not connected"}</h2>
         {data.error && <p className="notice" role="alert">{data.error} Phone alerts may be delayed. The dashboard still works.</p>}
         {data.principal_connected===false && <p className="notice">No principal has connected Telegram. If nobody responds to an alert, there is no one to tell.</p>}

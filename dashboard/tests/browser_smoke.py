@@ -48,25 +48,70 @@ def check_width(page):
 
 def sign_in(page, url, role, password):
     page.set_default_timeout(5000)
-    page.goto(url)
+    page.goto(url.rstrip("/")+"/#/login")
     page.get_by_label("Username").fill(role)
     page.get_by_label("Password").fill(password)
     page.get_by_role("button", name="Sign in").click()
-    expect(page.locator(".connection")).to_have_text("Listening")
-    expect(page.locator(".empty h3").first).to_have_text("Nothing to note")
+    expect(page.locator(".status-line")).to_have_text("Unknown — Insufficient Status Information")
+    expect(page.get_by_text("Nothing to note", exact=False)).to_be_visible()
     check_width(page)
+
+
+def capture(page, name, width):
+    if destination := os.environ.get("CG_SCREENSHOTS"):
+        page.screenshot(path=Path(destination) / f"{name}-{width}.png", full_page=True)
+
+
+def restricted_sessions(browser, url):
+    # Synthetic future account responses must never initialise a legacy feed.
+    page = browser.new_page()
+    requests = []
+    page.on("request", lambda req: requests.append(req.url) if "/api/" in req.url else None)
+    page.on("websocket", lambda ws: requests.append(ws.url))
+    for role, status, school, expected in [
+        ("teacher", "pending", "pending", "School approval pending"),
+        ("teacher", "active", "suspended", "School access suspended"),
+        ("principal", "active", "rejected", "School application rejected"),
+        ("teacher", "disabled", "active", "Account inactive"),
+        ("operator", "active", None, "Operator workspace required"),
+        ("principal", "active", "active", "School workspace required"),
+        ("teacher", "active", "active", "School workspace required"),
+        ("other", "active", None, "Unsupported account"),
+    ]:
+        actor = dict(username="fixture", role=role, status=status, school_status=school)
+        page.route("**/api/me", lambda route: route.fulfill(json=actor))
+        page.goto(url)
+        expect(page.get_by_role("heading", name=expected)).to_be_visible()
+        if school == "pending":
+            for width, height in [(1440, 900), (768, 1024), (360, 740)]:
+                page.set_viewport_size({"width": width, "height": height})
+                check_width(page)
+                capture(page, "restricted", width)
+        page.unroute("**/api/me")
+    page.route("**/api/me", lambda route: route.fulfill(status=404))
+    page.goto(url)
+    expect(page.get_by_text("Could not check your session.")).to_be_visible()
+    assert requests and all(path.endswith("/api/me") for path in requests)
+    page.close()
 
 
 def run(store, browser):
     feed = Feed()
     password = secrets.token_hex(20)
-    for role in ("teacher", "admin"):
-        store.create_user(role, password, role)
+    db = store.db
+    school = db.execute("INSERT INTO cg_schools(name,status) VALUES ('Fixture','active') RETURNING id").fetchone()["id"]
+    building = db.execute("INSERT INTO cg_buildings(school_id,name) VALUES (%s,'A') RETURNING id", (school,)).fetchone()["id"]
+    room = db.execute("INSERT INTO cg_rooms(building_id,name) VALUES (%s,'B') RETURNING id", (building,)).fetchone()["id"]
+    db.execute("INSERT INTO cg_devices(name,room_id) VALUES ('room1',%s)", (room,))
+    for role in ("teacher", "principal"):
+        store.create_user(role, password, role, school)
+    db.execute("INSERT INTO cg_teacher_rooms(username,room_id) VALUES ('teacher',%s)", (room,))
     with serving(store, feed) as url:
+        restricted_sessions(browser, url)
         teacher = browser.new_page(viewport={"width": 360, "height": 740})
-        admin = browser.new_page(viewport={"width": 1366, "height": 768})
+        principal = browser.new_page(viewport={"width": 1366, "height": 768})
         sign_in(teacher, url, "teacher", password)
-        sign_in(admin, url, "admin", password)
+        sign_in(principal, url, "principal", password)
         note = {
             "level": "high",
             "category": "Test alert",
@@ -74,35 +119,37 @@ def run(store, browser):
             "summary": "Test",
         }
         audio = to_wav(bytes(32000))
-        store.add("incident-1", note, time.time() - 2 * 86400, "demo", audio)
+        store.add("incident-1", note, time.time() - 2 * 86400, "room1", audio)
         feed.publish({"type": "refresh"})
-        for page in (teacher, admin):
+        for page in (teacher, principal):
             page.get_by_text("Open note").click()
             expect(page.locator("audio")).to_have_count(1)
             check_width(page)
         expect(teacher.get_by_text("Delete")).to_have_count(0)
         expect(teacher.get_by_text("Settings")).to_have_count(0)
         teacher.locator("audio").evaluate("audio => audio.play()")
-        teacher.get_by_text("Harmless", exact=True).click()
-        expect(admin.locator(".entry")).to_contain_text("Reviewed: Harmless")
-        admin.get_by_text("Audit log").click()
-        expect(admin.locator("tbody")).to_contain_text("played")
-        expect(admin.locator("tbody")).to_contain_text("reviewed as harmless")
-        admin.get_by_text("Settings").click()
-        admin.locator("[name=retention_days]").fill("1")
-        admin.locator("[name=min_level]").select_option("high")
-        admin.on("dialog", lambda dialog: dialog.accept())
-        admin.get_by_text("Save settings").click()
-        expect(admin.get_by_text("Settings saved.")).to_be_visible()
+        teacher.get_by_role("button", name="Harmless", exact=True).click()
+        expect(principal.get_by_text("Last reviewed by teacher", exact=False)).to_be_visible()
+        expect(principal.locator(".detail-body")).to_contain_text("Harmless")
+        principal.get_by_role("button", name="Audit Log").click()
+        expect(principal.locator("tbody")).to_contain_text("played")
+        expect(principal.locator("tbody")).to_contain_text("reviewed as harmless")
+        principal.get_by_role("button", name="Settings").click()
+        principal.locator("[name=retention_days]").fill("1")
+        principal.locator("[name=min_level]").select_option("high")
+        principal.on("dialog", lambda dialog: dialog.accept())
+        principal.get_by_text("Save settings").click()
+        expect(principal.get_by_text("Settings saved.")).to_be_visible()
         expect(teacher.locator("audio")).to_have_count(0)
-        assert store.settings() == {"retention_days": 1, "min_level": "high"}
-        store.add("incident-2", note, time.time(), "demo", audio)
+        assert store.settings(school) == {"retention_days": 1, "min_level": "high"}
+        store.add("incident-2", note, time.time(), "room1", audio)
         feed.publish({"type": "refresh"})
-        admin.get_by_text("Open note").click()
-        expect(teacher.locator(".entry")).to_have_count(1)
-        admin.get_by_text("Delete").click()
-        expect(teacher.locator(".entry")).to_have_count(0)
-        for page in (admin, teacher):
+        principal.get_by_text("Open note").click()
+        teacher.get_by_text("Open note").click()
+        expect(teacher.locator("audio")).to_have_count(1)
+        principal.get_by_role("button", name="Delete").click()
+        expect(teacher.locator("audio")).to_have_count(0)
+        for page in (principal, teacher):
             page.get_by_text("Sign out").click()
             expect(page.get_by_label("Username")).to_be_visible()
             page.close()
@@ -122,6 +169,18 @@ def check_laptop(browser, folder):
         page.get_by_text("Open note").click()
         expect(page.get_by_text("Delete")).to_be_visible()
         expect(page.get_by_text("Sign out")).to_have_count(0)
+        page.locator("audio").evaluate("audio => audio.play()")
+        page.get_by_role("button", name="Harmless").click()
+        expect(page.get_by_text("Review saved.")).to_be_visible()
+        assert store.get(saved["id"])["outcome"] == "harmless"
+        for width, height in [(1440, 900), (768, 1024), (360, 740)]:
+            page.set_viewport_size({"width": width, "height": height})
+            check_width(page)
+            capture(page, "laptop", width)
+        page.once("dialog", lambda dialog: dialog.accept())
+        page.get_by_role("button", name="Delete").click()
+        expect(page.get_by_text("No retained notes.")).to_be_visible()
+        assert not store.recent()
         page.close()
 
 

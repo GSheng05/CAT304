@@ -1,0 +1,21 @@
+{
+  "candidate": "b8b507ec8685bf0a35a685395ea841109a213274",
+  "synthetic_only": true,
+  "migration_passes": 2,
+  "preserved_rows": {
+    "cg_audit": 5,
+    "cg_notes": 2,
+    "cg_seen": 2,
+    "cg_settings": 1,
+    "cg_users": 2
+  },
+  "role_changes": 1,
+  "review_required": {
+    "unmapped_notes": 1,
+    "unmapped_staff": 0,
+    "invalid_assignments": 0,
+    "legacy_sessions_remaining": 1
+  },
+  "rollback_verified": true,
+  "deployment_approved": false
+}

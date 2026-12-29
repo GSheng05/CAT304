@@ -30,9 +30,9 @@ ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"  # no look-alike characters, for ty
 
 # The same rules as the dashboard (may_see_alerts and SEEN in secure.py), for note n and user u.
 # Checked when an alert is queued and again when it is sent. Keep them in step.
-ALLOWED = """u.status='active' AND u.role <> 'operator'
+ALLOWED = """u.status='active' AND u.role IN ('teacher','principal')
     AND u.school_id IS NOT DISTINCT FROM n.school_id
-    AND (u.school_id IS NULL OR EXISTS (
+    AND ((u.school_id IS NULL AND NOT EXISTS (SELECT 1 FROM cg_schools)) OR EXISTS (
         SELECT 1 FROM cg_schools s WHERE s.id=u.school_id AND s.status='active'))
     AND (u.role <> 'teacher' OR u.school_id IS NULL OR EXISTS (
         SELECT 1 FROM cg_teacher_rooms r WHERE r.username=u.username AND r.room_id=n.room_id))"""
@@ -265,7 +265,7 @@ class Telegram:
                 FROM cg_telegram_queue WHERE username=%s AND kind='alert'
                 ORDER BY created_at DESC LIMIT 1""", (username,)).fetchone()
             principal = db.execute("""SELECT 1 FROM cg_telegram t JOIN cg_users u USING(username)
-                WHERE u.role IN ('principal','admin') AND u.status='active' AND u.school_id IS NOT DISTINCT FROM
+                WHERE u.role='principal' AND u.status='active' AND u.school_id IS NOT DISTINCT FROM
                 (SELECT school_id FROM cg_users WHERE username=%s) LIMIT 1""", (username,)).fetchone()
         return {"available": True, "bot": self.username, "error": next(iter(list(self.errors.values())), None),
                 "connected": bool(connected), "last": last, "mode": mode,
@@ -338,7 +338,7 @@ class Telegram:
                 FROM cg_notes n CROSS JOIN cg_telegram t JOIN cg_users u USING(username)
                 WHERE n.level='high' AND n.outcome IS NULL AND n.expires_at > now()
                 AND n.happened_at BETWEEN extract(epoch FROM now())-%s AND extract(epoch FROM now())-%s
-                AND u.role IN ('principal','admin') AND {ALLOWED}
+                AND u.role='principal' AND {ALLOWED}
                 AND NOT EXISTS (SELECT 1 FROM cg_notes o WHERE o.device=n.device AND o.responder IS NOT NULL
                     AND abs(o.happened_at-n.happened_at) < %s)
                 AND NOT EXISTS (SELECT 1 FROM cg_telegram_queue q JOIN cg_notes o ON o.id=q.note_id

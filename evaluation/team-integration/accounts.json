@@ -1,0 +1,256 @@
+{
+  "scope": "Synthetic integrated API compatibility",
+  "checks": [
+    "HTTP journey with cg_service grants",
+    "approval activates principal",
+    "names alone confer no assignment",
+    "duplicate open request rejected",
+    "installed binding without heartbeat",
+    "operator unlink and repeat conflict"
+  ],
+  "draft_operations_exercised": 21,
+  "additional_operations": [
+    "DELETE /api/devices/{name}/room",
+    "GET /api/schools/{id}",
+    "PUT /api/staff/{username}/rooms"
+  ],
+  "operations": {
+    "POST /api/schools": {
+      "status": 201,
+      "fields": [
+        "principal",
+        "school"
+      ]
+    },
+    "GET /api/schools": {
+      "status": 200,
+      "fields": [
+        "schools"
+      ],
+      "item_fields": [
+        "address",
+        "created_at",
+        "id",
+        "kind",
+        "name",
+        "status"
+      ]
+    },
+    "GET /api/schools/{id}": {
+      "status": 200,
+      "fields": [
+        "address",
+        "created_at",
+        "id",
+        "kind",
+        "min_level",
+        "name",
+        "retention_days",
+        "status"
+      ]
+    },
+    "PUT /api/schools/{id}/status": {
+      "status": 200,
+      "fields": [
+        "id",
+        "status"
+      ]
+    },
+    "POST /api/buildings": {
+      "status": 201,
+      "fields": [
+        "id",
+        "name"
+      ]
+    },
+    "PUT /api/buildings/{id}": {
+      "status": 200,
+      "fields": [
+        "id",
+        "name"
+      ]
+    },
+    "GET /api/buildings": {
+      "status": 200,
+      "fields": [
+        "buildings"
+      ],
+      "item_fields": [
+        "id",
+        "name"
+      ]
+    },
+    "POST /api/rooms": {
+      "status": 201,
+      "fields": [
+        "building_id",
+        "floor",
+        "id",
+        "name"
+      ]
+    },
+    "PUT /api/rooms/{id}": {
+      "status": 200,
+      "fields": [
+        "building_id",
+        "floor",
+        "id",
+        "name"
+      ]
+    },
+    "GET /api/rooms": {
+      "status": 200,
+      "fields": [
+        "rooms"
+      ],
+      "item_fields": [
+        "building_id",
+        "building_name",
+        "floor",
+        "id",
+        "name"
+      ]
+    },
+    "POST /api/invites": {
+      "status": 201,
+      "fields": [
+        "email",
+        "expires_at",
+        "id",
+        "invite_path",
+        "invite_token",
+        "role"
+      ]
+    },
+    "DELETE /api/invites/{id}": {
+      "status": 200,
+      "fields": [
+        "deleted",
+        "id"
+      ]
+    },
+    "GET /api/invites": {
+      "status": 200,
+      "fields": [
+        "invites"
+      ],
+      "item_fields": [
+        "email",
+        "expires_at",
+        "id",
+        "role",
+        "used_at"
+      ]
+    },
+    "POST /api/invites/accept": {
+      "status": 201,
+      "fields": [
+        "role",
+        "room_id",
+        "school_id",
+        "status",
+        "username"
+      ]
+    },
+    "GET /api/profile": {
+      "status": 200,
+      "fields": [
+        "email",
+        "full_name",
+        "role",
+        "school_id",
+        "status",
+        "username"
+      ]
+    },
+    "PUT /api/profile": {
+      "status": 200,
+      "fields": [
+        "email",
+        "full_name",
+        "updated"
+      ]
+    },
+    "GET /api/staff": {
+      "status": 200,
+      "fields": [
+        "staff"
+      ],
+      "item_fields": [
+        "email",
+        "full_name",
+        "role",
+        "rooms",
+        "status",
+        "username"
+      ]
+    },
+    "PUT /api/staff/{username}/status": {
+      "status": 200,
+      "fields": [
+        "status",
+        "username"
+      ]
+    },
+    "PUT /api/staff/{username}/rooms": {
+      "status": 200,
+      "fields": [
+        "room_ids",
+        "username"
+      ]
+    },
+    "POST /api/sensor-requests": {
+      "status": 201,
+      "fields": [
+        "id",
+        "requested_at",
+        "requested_by",
+        "room_id",
+        "status"
+      ]
+    },
+    "PUT /api/sensor-requests/{id}": {
+      "status": 200,
+      "fields": [
+        "decided_by",
+        "device_name",
+        "id",
+        "status"
+      ]
+    },
+    "GET /api/sensor-requests": {
+      "status": 200,
+      "fields": [
+        "requests"
+      ],
+      "item_fields": [
+        "building_name",
+        "decided_at",
+        "decided_by",
+        "id",
+        "installed_at",
+        "requested_at",
+        "requested_by",
+        "room_id",
+        "room_name",
+        "school_id",
+        "school_name",
+        "status"
+      ]
+    },
+    "DELETE /api/devices/{name}/room": {
+      "status": 200,
+      "fields": [
+        "device_name",
+        "room_id"
+      ]
+    },
+    "PUT /api/profile/password": {
+      "status": 200,
+      "fields": [
+        "updated"
+      ]
+    }
+  },
+  "decision_projection_differs": true
+}

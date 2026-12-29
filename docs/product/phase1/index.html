@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>ClassGuard · Phase 1 design review</title>
+    <link rel="stylesheet" href="preview.css" />
+  </head>
+  <body>
+    <a href="#main" class="skip">Skip to content</a>
+    <div class="review">
+      <div class="wrap row">
+        <strong>Design review</strong><span class="wide">/</span
+        ><select id="scene" aria-label="Preview screen"></select>
+        <span class="grow"></span><span class="wide">Synthetic data</span>
+        <select id="scenario" aria-label="Preview state"></select
+        ><button
+          id="reset"
+          aria-label="Reset prototype"
+          title="Reset prototype"
+        ></button>
+      </div>
+    </div>
+    <div id="shell"></div>
+    <dialog id="modal" aria-labelledby="modalTitle"></dialog>
+    <div id="toast" role="status"></div>
+    <script src="icons.js"></script>
+    <script src="preview.js"></script>
+  </body>
+</html>

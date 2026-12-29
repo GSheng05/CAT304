@@ -58,3 +58,23 @@ A sequential three-run browser benchmark measured 9.610–11.046 seconds from sy
 Supervisor-directed edge hardware change only. Exact upstream selina baseline 4b0dda2 (tree 0b3404ab); the Phase 3 evaluation and dashboard release are preserved. CPU-first native edge setup, hardware/runtime preflight, independent configurable ASR device selection and bounded backend diagnostics added. Jetson module/JetPack and physical acceptance remain pending; see HARDWARE-HANDOFF.md.
 
 Validation completed locally: 109 tests, dashboard lint/build, clean edge-only acoustic/semantic installation, both complete quickstart browser checks with broker recovery, actual CPU fallback and 34 ARM64 wheel downloads. GPU availability simulations are not GPU execution. Exact physical Jetson model and all hardware acceptance remain open.
+
+## Product Phase 1 · 28 December 2026
+
+[Interactive previews and validation](docs/product/PROGRESS.md#preview-evidence) submitted for design review. Production UI unchanged.
+
+## Product Phase 2 · 29 December 2026
+
+[Rehearsal, integration evidence and continuation](docs/product/PROGRESS.md#sec-01--current-continuation-point--29-december-2026). Scoped production onboarding depends on team integration and contract confirmation.
+
+## Team software integration · 29 December 2026
+
+See [integrated baseline, validation and next owners](docs/product/PROGRESS.md#team-integration). Run the school demo with the optional --school flag. Physical validation and production release remain open.
+
+## Approved React portals · 29 December 2026
+
+See [the integration log](docs/product/PROGRESS.md) for role routing, scoped APIs, onboarding and validation. School provisioning is now the quickstart default.
+
+## Team review and UI refinement · 29 December 2026
+
+See [production review](docs/product/PROGRESS.md) and [portal walkthrough](docs/DASHBOARD.md). The public site now has a separate sign-in destination. The delivered code runs from the standard school quickstart.

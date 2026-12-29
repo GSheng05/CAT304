@@ -1,0 +1,28 @@
+digraph ClassGuard {
+ graph [rankdir=LR, bgcolor="white", pad=.3, nodesep=.35, ranksep=.7,
+        label="ClassGuard   /   PostgreSQL     •     Parent → referencing table     ·     Selected columns", labelloc=t, fontname="Helvetica", fontsize=18, fontcolor="#153D32"]
+ node [shape=record, style=filled, fontname="Helvetica", fontsize=11, color="#94B4A5", fillcolor="#F3F8F5", fontcolor="#153D32", margin=".14,.10"]
+ edge [arrowsize=.65, color="#58786B"]
+ schools [label="{cg_schools|id · status\lretention_days · min_level\ltelegram_mode\l}"]
+ buildings [label="{cg_buildings|id · school_id · name}"]
+ rooms [label="{cg_rooms|id · building_id\lname · floor\l}"]
+ devices [label="{cg_devices|id · name (unique)\lroom_id (nullable)\lstatus · last_seen\l}"]
+ requests [label="{cg_sensor_requests|id · room_id · status\lrequested_by · decided_by\linstalled_at\l}"]
+ staff [label="{cg_users|username · role\lschool_id (nullable) · status\l}"]
+ invites [label="{cg_invites|token_digest · school_id\lexpires_at · used_at\l}"]
+ assignments [label="{cg_teacher_rooms|username + room_id}"]
+ sessions [label="{cg_sessions|digest · username · expires_at}"]
+ seen [label="{cg_seen|event_id · forget_after}"]
+ notes [label="{cg_notes|id · event_id (unique)\lschool_id · room_id · device\ldetails · audio · expires_at\loutcome · revision · responder\l}",fillcolor="#D6EDE1"]
+ telegram [label="{cg_telegram|username · chat_id}"]
+ queue [label="{cg_telegram_queue|note_id + username + kind\lstate · message_id\l}"]
+ settings [label="{cg_settings|singleton · key_check\lstandalone defaults\l}"]
+ audit [label="{cg_audit|id · at · username · action\lschool_id · note_id (no FK)\l}"]
+ schools -> {buildings staff invites notes}
+ buildings -> rooms
+ rooms -> {devices requests assignments notes}
+ staff -> {sessions assignments requests telegram}
+ seen -> notes
+ notes -> queue
+ telegram -> queue
+}

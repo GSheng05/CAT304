@@ -18,12 +18,12 @@ function PolicyForm({initial,verifier}) {
     catch {setMessage("Could not save settings.");} finally {setBusy(false);}
   }
   return <form className="card settings-form" onSubmit={save}>
-    <h2>Detection and alert policy</h2><label>Minimum alert priority<select name="min_level" defaultValue={initial.min_level}>
+    <section><h2>Detection and alert policy</h2><label>Minimum alert priority<select name="min_level" defaultValue={initial.min_level}>
       <option value="review">Review and high</option><option value="high">High only</option></select></label>
     <p className="muted">High only excludes future review-level incidents. Verifier · {verifier || "Unknown"}</p>
-    <h2>Evidence retention</h2><label>Keep evidence for (days)<input type="number" name="retention_days" min="1" max="365" required defaultValue={initial.retention_days}/></label>
+    </section><section><h2>Evidence retention</h2><label>Keep evidence for (days)<input type="number" name="retention_days" min="1" max="365" required defaultValue={initial.retention_days}/></label>
     <p className="notice">Shortening retention can permanently remove existing evidence.</p>
-    <button className="primary" disabled={busy}>Save settings</button><p role="status">{message}</p>
+    </section><button className="primary" disabled={busy}>Save settings</button><p role="status">{message}</p>
   </form>;
 }
 function Audit({version}) {
@@ -37,8 +37,8 @@ function Audit({version}) {
     <label>User<input value={actor} onChange={change(setActor)}/></label><label>Action<input value={action} onChange={change(setAction)}/></label>
     <label>From<input type="date" value={from} onChange={change(setFrom)}/></label><label>Through<input type="date" value={to} onChange={change(setTo)}/></label></div>
     <section className="card"><div className="card-head"><h2>Recorded actions</h2><span>{data?.total ?? "—"}</span></div>
-      {!valid ? <p className="card-body">Choose a valid date range.</p> : error ? <LoadState error/> : !data ? <LoadState/> : <div className="scroll"><table><thead><tr><th>Time</th><th>User</th><th>Action</th><th>Incident</th></tr></thead>
-        <tbody>{data.entries.map((r,i)=><tr key={i}><td>{when(r.at)}</td><td>{r.username}</td><td>{r.action}</td><td>{r.note_id ?? "—"}</td></tr>)}</tbody></table>
+      {!valid ? <p className="card-body">Choose a valid date range.</p> : error ? <LoadState error/> : !data ? <LoadState/> : <div className="scroll"><table className="audit-table"><thead><tr><th>Time</th><th>User</th><th>Action</th><th>Incident</th></tr></thead>
+        <tbody>{data.entries.map((r,i)=><tr key={i}><td data-label="Time">{when(r.at)}</td><td data-label="User">{r.username}</td><td data-label="Action">{r.action}</td><td data-label="Incident">{r.note_id ?? "—"}</td></tr>)}</tbody></table>
         {!data.entries.length && <p className="card-body">No matching actions.</p>}</div>}
       <div className="pagination"><button disabled={!offset} onClick={()=>setOffset(Math.max(0,offset-50))}>Previous</button>
         <button disabled={!data || offset+50>=data.total} onClick={()=>setOffset(offset+50)}>Next</button></div></section></>;

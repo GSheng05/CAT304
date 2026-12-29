@@ -27,7 +27,7 @@ def check(store, browser):
     with serving(store, feed) as url:
         page = browser.new_page()
         page.set_default_timeout(6000)
-        page.goto(url)
+        page.goto(url.rstrip("/")+"/#/login")
         page.get_by_label("Username").fill("teacher")
         page.get_by_label("Password").fill(password)
 

@@ -132,6 +132,12 @@ def test_live_status_stays_with_the_sensor_school(secured):  # noqa: F811
             with client.websocket_connect("wss://classguard.test/ws") as socket:
                 feed.publish({"type": "status", "status": full})
                 assert socket.receive_json() == {"type": "status", "status": expected}
+                # Let the app process disconnect before TestClient cancels its task.
+                socket.close()
+                deadline = time.monotonic() + 3
+                while feed.clients and time.monotonic() < deadline:
+                    time.sleep(0.01)
+                assert not feed.clients
 
         check("principal_a", full)
         check("principal_b", none)
@@ -160,3 +166,96 @@ def test_only_operator_can_unlink_a_sensor(secured):  # noqa: F811
     assert one("SELECT room_id FROM cg_devices WHERE name='room1'")["room_id"] is None
     entry = one("SELECT username, school_id FROM cg_audit WHERE action='unlinked device room1'")
     assert (entry["username"], entry["school_id"]) == ("operator1", school)
+
+
+def test_transfer_and_suspension(secured):
+    """Use the same session through revocation and the real installation route."""
+    password = secrets.token_urlsafe(20)
+    a, old = make_school(secured, "A", "room1", password)
+    scope = secured.candidate_scope("room1")
+    assert scope[0] == a
+    b, _ = make_school(secured, "B", "other", password)
+    db = secured.db
+    room = db.execute("SELECT room_id FROM cg_devices WHERE name='other'").fetchone()["room_id"]
+    secured.create_user("ops", password, "operator")
+    secured.create_user("unplaced", password, "principal")
+    secured.create_user("staff", password, "teacher", b)
+    app = create_app(secured, Feed(), {"edge": {"capture_ok": True}}, ORIGIN)
+    with TestClient(app, base_url=ORIGIN, headers={"origin": ORIGIN}) as c:
+        def login(name):
+            assert c.post("/api/login", json={"username": name, "password": password}).status_code == 200
+
+        login("other")
+        invite = c.post("/api/invites", json={"email": "fixture@example.test"}).json()
+        request = c.post("/api/sensor-requests", json={"room_id": room}).json()
+        url = f"/api/sensor-requests/{request['id']}"
+        db.execute("UPDATE cg_schools SET status='suspended' WHERE id=%s", (b,))
+        for state in ("approved", "rejected"):
+            assert c.put(url, json={"status": state}).status_code == 403
+        assert c.get("/api/monitor").status_code == 403
+        assert c.post("/api/invites/accept", json={
+            "token": invite["invite_token"], "username": "test_teacher", "full_name": "Test Teacher",
+            "password": password, "building_name": "Block A", "room_name": "Room", "floor": "1"
+        }).status_code == 403
+        db.execute("UPDATE cg_schools SET status='active' WHERE id=%s", (b,))
+        assert c.put(url, json={"status": "approved"}).status_code == 200
+        login("ops")
+        install = {"status": "installed", "device_name": "room1"}
+        assert c.put(url, json=install).status_code == 409
+        db.execute("UPDATE cg_devices SET last_seen=now() WHERE name='room1'")
+        assert c.delete("/api/devices/room1/room").json() == {"device_name": "room1", "room_id": None}
+        assert c.delete("/api/devices/room1/room").status_code == 409
+        assert db.execute("SELECT last_seen FROM cg_devices WHERE name='room1'").fetchone()["last_seen"] is None
+        assert secured.candidate_scope("room1") is None
+        gap = secured.add("gap", {"level": "high"}, time.time(), "room1", b"fixture")["id"]
+        db.execute("UPDATE cg_schools SET status='suspended' WHERE id=%s", (b,))
+        assert c.put(url, json=install).status_code == 403
+        db.execute("UPDATE cg_schools SET status='active' WHERE id=%s", (b,))
+        assert c.put(url, json=install).status_code == 200
+        with pytest.raises(ValueError, match="Sensor moved"):
+            secured.add("late", {"level": "high"}, time.time(), "room1", b"fixture", expected_scope=scope)
+        new = secured.add("new", {"level": "high"}, time.time(), "room1", b"fixture")["id"]
+        for name in ("ops", "unplaced"):
+            login(name)
+            assert c.get("/api/monitor").status_code == 403
+        login("room1")
+        assert c.get("/api/monitor").json()["ids"] == [old]
+        assert c.get(f"/api/notes/{new}/audio").status_code == 404
+        assert c.get("/api/audit?q=unlinked").json()["total"] == 1
+        login("other")
+        assert c.get("/api/audit?q=unlinked").json()["total"] == 0
+        for note in (old, gap):
+            assert c.get(f"/api/notes/{note}").status_code == 404
+        assert c.get(f"/api/notes/{new}/audio").content == b"fixture"
+        login("staff")
+        assert c.get("/api/campus").json()["rooms"] == []
+        assert "edge" not in c.get("/api/monitor").json()["status"]
+        db.execute("INSERT INTO cg_teacher_rooms VALUES ('staff',%s)", (room,))
+        [assigned] = c.get("/api/campus").json()["rooms"]
+        assert assigned["id"] == room and "room1" in assigned["devices"]
+        assert new in assigned["attention"] and old not in assigned["attention"]
+        assert new in c.get("/api/monitor").json()["ids"]
+        with c.websocket_connect("wss://classguard.test/ws") as ws:
+            db.execute("UPDATE cg_schools SET status='suspended' WHERE id=%s", (b,))
+            ws.send_text("refresh")
+            assert ws.receive()["code"] == 1008
+
+
+def test_platform_metadata_only(secured):
+    password = secrets.token_urlsafe(20)
+    school, _ = make_school(secured, "A", "room1", password)
+    secured.create_user("ops", password, "operator")
+    secured.create_user("staff", password, "teacher", school)
+    app = create_app(secured, Feed(), {"error": "private", "broker": True}, ORIGIN)
+    with TestClient(app, base_url=ORIGIN, headers={"origin": ORIGIN}) as c:
+        for name in ("room1", "staff", "ops"):
+            c.post("/api/login", json={"username": name, "password": password})
+            for section in ("devices", "system", "audit"):
+                assert c.get("/api/platform/" + section).status_code == (200 if name == "ops" else 403)
+        assert c.get("/api/campus").status_code == 403
+        assert "private" not in c.get("/api/platform/system").text
+        assert c.get("/api/platform/devices").json()["devices"][0]["school"] == "A"
+        assert c.get("/api/platform/audit").json()["entries"] == []
+        assert c.delete("/api/devices/room1/room").status_code == 200
+        assert c.get("/api/platform/audit").json()["entries"][0]["action"] == "unlinked device room1"
+        assert c.get("/api/notes").status_code == 403

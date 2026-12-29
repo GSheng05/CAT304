@@ -73,6 +73,14 @@ Team testing found that crying while saying "help me" gave a phrase alert with n
 
 One event can still make two alerts: a quick review alert for the sound, then a high alert with the words and the sound. The first is kept so that crying without words is not delayed by Whisper.
 
+## Product Phase 1 · 28 December 2026
+
+[Design submission D10](docs/product/DECISIONS.md) records proposals only. Human approval is pending.
+
+## Product implementation · 29 December 2026
+
+[Decisions D12 and D13](docs/product/DECISIONS.md) record design authority and separate session boundaries. Preserve the production school integration gate.
+
 ## Telegram alerts (29 December 2026)
 
 - **Privacy change to review.** The system was fully local. With Telegram on, the alert type, room and time go to Telegram, outside the school. Recordings, transcripts and the matched phrase do not. It is off by default and each person opts in.
@@ -83,3 +91,15 @@ One event can still make two alerts: a quick review alert for the sound, then a 
 - Recordings can also be sent to Telegram, but only when a school's principal turns it on. This is for demos with the team's own voices. It weakens retention and playback logging, so it needs approval before any real use. A **Listen** button that opens the dashboard is the intended long-term option.
 - Responding is saved on the incident, so Telegram and the dashboard share it. A response or a review stops the 2-minute reminder to principals. Reminders are for high priority alerts only, to limit noise. One response covers the same room for 10 minutes.
 - `cg_notes` has two new columns that the server always reads. Run `deploy/telegram-migration.sql` before upgrading an existing server, even if Telegram is off.
+
+## School integration · 29 December 2026
+
+[D14](docs/product/DECISIONS.md) records the authorised software integration, principal migration, room-level access and transfer safeguards. Use the [school runbook](docs/SCHOOL-UPGRADE.md) before deployment.
+
+## Approved portals · 29 December 2026
+
+[D15](docs/product/DECISIONS.md) records the React migration and Person 3 reconciliation scope.
+
+## Production workspace review · 29 December 2026
+
+[D16](docs/product/DECISIONS.md) records the public route split, responsive role workflows, browser session synchronisation and team diagram integration.
