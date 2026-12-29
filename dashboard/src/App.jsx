@@ -8,6 +8,7 @@ import Admin from "./Admin";
 import PhoneAlerts from "./PhoneAlerts";
 import { useFeed } from "./useFeed";
 import { Overview, Incidents, Analytics, Health } from "./Pages";
+import Reports from "./Reports";
 
 export default function App() {
   return <Session workspace={Workspace} />;
@@ -246,8 +247,11 @@ function Shell({ user, logout, feed }) {
                       username={user.username}
                     />
                   )}
-                  {["analytics", "reports"].includes(page) && (
-                    <Analytics title={labels[page]} version={feed.version} />
+                  {page === "analytics" && (
+                    <Analytics version={feed.version} />
+                  )}
+                  {page === "reports" && (
+                    <Reports schoolId={user.school_id} version={feed.version} />
                   )}
                   {page === "health" && (
                     <Health
