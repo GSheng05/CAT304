@@ -1,9 +1,11 @@
+> **Old document, kept for the project record.** Parts of it are out of date. For the current way, see [laptop/README.md](../../laptop/README.md).
+
 # Jetson handoff
 
 For whoever has the Jetson next. Last updated 24 December 2026.
 
 This has the results from our actual Jetson and the next steps. For the full installation
-and acceptance checklist, see [HARDWARE-HANDOFF.md](HARDWARE-HANDOFF.md).
+and acceptance checklist, see [HARDWARE-HANDOFF.md](../../HARDWARE-HANDOFF.md).
 
 ## In short
 
@@ -92,9 +94,9 @@ and saves nothing:
 
 ### 3. Connect it to the laptop
 
-Run the demo in [README.md](README.md) on the laptop first. That demo works only inside the
+Run the demo in [README.md](../../README.md) on the laptop first. That demo works only inside the
 laptop, so the Jetson cannot join it. To connect them, follow "Verification host" and then
-"Native edge installation" in [HARDWARE-HANDOFF.md](HARDWARE-HANDOFF.md). This needs
+"Native edge installation" in [HARDWARE-HANDOFF.md](../../HARDWARE-HANDOFF.md). This needs
 certificates, a database and a message broker, so plan a full session for it.
 
 ### 4. Measure it
@@ -191,7 +193,7 @@ them as classroom accuracy.
 | `/opt/ros` or `lark` in an error | `unset PYTHONPATH`, then try again |
 | A download stops or times out | Run the script again, or use a phone hotspot or cable instead of campus Wi-Fi |
 | No USB microphone in the list | Try another USB port, then run `arecord -l` |
-| Microphone "cannot provide mono 16 kHz" | See "Native edge installation" in [HARDWARE-HANDOFF.md](HARDWARE-HANDOFF.md) |
+| Microphone "cannot provide mono 16 kHz" | See "Native edge installation" in [HARDWARE-HANDOFF.md](../../HARDWARE-HANDOFF.md) |
 
 ## Sources
 
