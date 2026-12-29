@@ -17,7 +17,8 @@ from tests.test_secure import temporary_postgres
 def run(store, url, browser):
     password = secrets.token_urlsafe(20)
     store.create_user("operator", password, "operator")
-    page = browser.new_page(viewport={"width": 1440, "height": 900})
+    context = browser.new_context(viewport={"width": 1440, "height": 900})
+    page = context.new_page()
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.on("dialog", lambda d: d.accept())
@@ -178,7 +179,10 @@ def run(store, url, browser):
         login(role)
         page.locator(".recent-list button").first.wait_for()
         inspect_page(role+"-populated")
-        page.locator(".recent-list button").first.click()
+        if role == "teacher":
+            click("Review incident")
+        else:
+            page.locator(".recent-list button").first.click()
         page.locator("audio").wait_for()
         inspect_page(role+"-evidence")
         click("Sign out")
@@ -188,6 +192,17 @@ def run(store, url, browser):
     page.get_by_text("Unassigned",exact=False).first.wait_for()
     page.goto(url+"/#/incidents")
     page.get_by_text("Page unavailable").wait_for()
+    other = page.context.new_page()
+    other.goto(url + "/#/devices")
+    expect(other.locator("h1")).to_have_text("Devices")
+    click("Sign out")
+    expect(other.get_by_label("Username")).to_be_visible()
+    other.goto(url + "/#/login")
+    expect(other.get_by_label("Username")).to_be_visible()
+    login("operator")
+    expect(other.locator("h1")).to_have_text("Overview")
+    other.close()
+    context.close()
     assert not errors, errors
     print("PASS public, operator, principal, teacher, history, onboarding, assignment, install and unlink")
 

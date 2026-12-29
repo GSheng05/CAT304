@@ -1,7 +1,7 @@
 import Empty from "./Empty";
 import { LoadState } from "./LoadState";
 import { useState } from "react";
-import { Activity, CheckCheck, ClipboardList, Headphones, ShieldAlert } from "lucide-react";
+import { DoorOpen, ArrowRight, Activity, CheckCheck, ClipboardList, Headphones, ShieldAlert } from "lucide-react";
 import { api } from "./api";
 import { outcomeName, query, range, resolved, useResource, when } from "./data";
 
@@ -27,34 +27,44 @@ function ClassroomSummary({version,navigate,principal}) {
     <button onClick={()=>navigate(principal?"campus":"rooms")}>{principal?"Explore campus":"View classrooms"}</button></div>
     <div className="card-body">{!rooms.length ? <Empty title="No classrooms assigned">{principal?"Add a building and classroom in Campus.":"Ask your principal to assign rooms to your account."}</Empty> : principal ?
       <div className="coverage"><strong>{rooms.filter(r=>r.devices.length).length} of {rooms.length} listed classrooms have an active sensor assignment.</strong><progress aria-label="Classrooms assigned sensors" max={rooms.length} value={rooms.filter(r=>r.devices.length).length}/><small>Assignments do not confirm live connectivity.</small></div> :
-      <div className="shortcuts">{rooms.slice(0,5).map(r=><button key={r.id} onClick={()=>navigate("rooms",r.id)}>{r.building_name} / {r.name} · {r.devices.length ? "Assigned":"No sensor"}</button>)}</div>}
+      <div className="room-links">{rooms.slice(0,5).map(r=><button key={r.id} onClick={()=>navigate("rooms",r.id)}><DoorOpen size={18}/><span>{r.building_name} / {r.name}</span><small>{r.devices.length ? "Sensor assigned":"No sensor"}</small><ArrowRight size={16}/></button>)}</div>}
     </div></section>;
 }
 export function Overview({version,navigate,mode,user}) {
   const {data,error}=useResource("analytics",version);
+  const teacher=user.school_id && user.role==="teacher";
   const recent=useResource("incidents?sort=priority&limit=5",version);
+  const notes=recent.data?.notes || [];
+  const priority=teacher && !recent.error && notes.find(n=>n.level==="high" && !resolved(n.outcome));
+  const other=notes.filter(n=>n!==priority);
   const rows=data?.groups || [];
   const metrics=[["Total incidents",sum(rows),ClipboardList,""],["Awaiting review",sum(rows,r=>["pending","unsure"].includes(r.outcome)),Activity,"attention"],
     ["High priority",sum(rows,r=>r.level==="high"),ShieldAlert,"urgent"],["Reviewed",sum(rows,r=>resolved(r.outcome)),CheckCheck,"success"]];
+  const metricsView=error ? <LoadState error/> : !data ? <LoadState/> : <div className="metrics">{metrics.map(([label,n,Icon,tone],i)=>
+      <button className="metric" key={label} onClick={()=>navigate("incidents",null,i===1?"pending":i===2?"high":i===3?"reviewed":"all")}>
+        <span className={"metric-icon "+tone}><Icon size={21}/></span><span>{label}</span><strong>{n}</strong></button>)}</div>;
   return <>
     <Heading title="Overview">{!user.school_id?"Monitoring summary":user.role==="principal"?"School safety":"My day"} · All retained incidents</Heading>
-    {error ? <LoadState error/> : !data ? <LoadState/> : <div className="metrics">{metrics.map(([label,n,Icon,tone],i)=>
-      <button className="metric" key={label} onClick={()=>navigate("incidents",null,i===1?"pending":i===2?"high":i===3?"reviewed":"all")}>
-        <span className={"metric-icon "+tone}><Icon size={21}/></span><span>{label}</span><strong>{n}</strong></button>)}</div>}
+    {!teacher && metricsView}
     <div className="overview-grid">
       <div className="rail">
-        {user.role==="teacher" && user.school_id && <ClassroomSummary version={version} navigate={navigate} principal={false}/>}
-    <section className="card"><div className="card-head"><h2>Recent incidents</h2><button onClick={()=>navigate("incidents")}>All incidents</button></div>
-      {recent.error ? <LoadState error/> : !recent.data ? <LoadState/> : recent.data.notes.length ?
-      <div className="recent-list">{recent.data.notes.map(n=><button key={n.id} onClick={()=>navigate("incidents",n.id)}><Pill level={n.level}/><strong>{n.category}</strong><span>{when(n.happened_at)}</span></button>)}</div> :
-      <Empty icon={ClipboardList} title="Nothing to note">No retained incidents are available. New alerts will appear here for review.</Empty>}</section>
+        {priority && <section className="priority-case">
+          <Pill level="high"/><h2>{priority.category}</h2>
+          <p>{priority.device} · {when(priority.happened_at)}</p>
+          <button className="primary" onClick={()=>navigate("incidents",priority.id)}>Review incident <ArrowRight size={16}/></button>
+        </section>}
+    <section className="card"><div className="card-head"><h2>{priority ? "Other incidents" : "Recent incidents"}</h2><button onClick={()=>navigate("incidents")}>All incidents</button></div>
+      {recent.error ? <LoadState error/> : !recent.data ? <LoadState/> : other.length ?
+      <div className="recent-list">{other.map(n=><button key={n.id} onClick={()=>navigate("incidents",n.id)}><Pill level={n.level}/><strong>{n.category}</strong><span>{when(n.happened_at)}</span></button>)}</div> :
+      priority ? <Empty title="No other recent incidents"/> : <Empty icon={ClipboardList} title="Nothing to note">No retained incidents are available. New alerts will appear here for review.</Empty>}</section>
       </div>
       <div className="rail">
-    {user.school_id && user.role==="principal" && <ClassroomSummary version={version} navigate={navigate} principal={user.role==="principal"}/>}
+    {Boolean(user.school_id) && <ClassroomSummary version={version} navigate={navigate} principal={user.role==="principal"}/>}
       <section className="card"><div className="card-head"><h2>Monitoring status</h2></div><div className="card-body">
         <p className={"status-line "+stateTone(mode)}><i/> {mode}</p><button onClick={()=>navigate("health")}>View system health</button></div></section>
       </div>
     </div>
+      {teacher && metricsView}
       <section className="card"><div className="card-head"><h2>Incident activity</h2><span>All retained · UTC days</span></div>
         {data ? <Trend rows={rows}/> : <LoadState error={error}/>}</section>
   </>;
@@ -93,7 +103,7 @@ function DetailRecord({id,admin,username,changed,close,version}) {
       {note.timestamps && <dl className="telemetry">{[["Detected block",note.timestamps.detected_block_at],["Candidate created",note.timestamps.candidate_created_at],
         ["Verification completed",note.timestamps.verified_at]].filter(([,v])=>v!=null).map(([k,v])=><div key={k}><dt>{k}</dt><dd>{when(v)}</dd></div>)}</dl>}</section>
     <section><h3>Evidence</h3><p className="muted">{note.audio_seconds == null ? "Duration unavailable" : note.audio_seconds.toFixed(1)+" seconds"} · Expires {when(note.expires_at)}</p>
-      <audio controls preload="none" src={"/api/notes/"+id+"/audio"} onError={()=>setMessage("Audio could not be played. Check evidence availability.")}/>
+      <audio aria-label="Incident audio evidence" controls preload="none" src={"/api/notes/"+id+"/audio"} onError={()=>setMessage("Audio could not be played. Check evidence availability.")}/>
       {note.quote && <blockquote>{note.quote}</blockquote>}
       {note.transcript && <><h4>Automatic transcript</h4><p>{note.transcript}</p></>}
       <small>Automated assessments and transcripts require human verification.</small></section>
@@ -117,7 +127,7 @@ export function Incidents({version,selected,select,admin,username,initialFilter}
   const {data,error}=useResource(valid?path:"incidents?limit=1",version+local);
   const change=fn=>e=>{fn(e.target.value);setOffset(0);setFilter("all");};
   return <>
-    {filter!=="all" && <button onClick={()=>setFilter("all")}>Clear summary filter</button>}
+    {filter!=="all" && <button onClick={()=>{setOffset(0);setFilter("all");select(null,"all");}}>Clear summary filter</button>}
     <Heading title="Incidents">Search and review retained evidence.</Heading>
     <div className="filters-box card">
       <label>Search metadata<input value={q} onChange={change(setQ)} placeholder="Category, device or ID"/></label>
@@ -154,8 +164,9 @@ export function Analytics({version,title="Analytics"}) {
     {title==="Reports" && valid && !error && rows.length>0 && <div><button onClick={()=>window.print()}>Print report</button></div>}
     <div className="range-controls">{[["today","Today"],["7","Last 7 days"],["30","Last 30 days"],["custom","Custom"]].map(([k,v])=><button aria-pressed={period===k} key={k} onClick={()=>setPeriod(k)}>{v}</button>)}
       {period==="custom" && <><label>From<input type="date" value={from} onChange={e=>setFrom(e.target.value)}/></label><label>Through<input type="date" value={to} onChange={e=>setTo(e.target.value)}/></label></>}</div>
-    {!valid ? <p>Choose a valid date range.</p> : error ? <LoadState error/> : !data ? <LoadState/> :
-      <div className="analytics-grid">{[["Incident trends · UTC days",<Trend key="trend" rows={rows}/>],["Category distribution",<Bars key="cat" items={group("category")}/>],
+    {!valid ? <p>Choose a valid date range.</p> : error ? <LoadState error/> : !data ? <LoadState/> : !rows.length ?
+      <section className="card"><Empty title="No retained incidents in this range" icon={Activity}>Select a wider date range to see trends and review outcomes.</Empty></section> :
+      <div className="analytics-grid report-grid">{[["Incident trends · UTC days",<Trend key="trend" rows={rows}/>],["Category distribution",<Bars key="cat" items={group("category")}/>],
       ["Severity distribution",<Bars key="sev" items={group("level")}/>],["Review outcomes",<Bars key="out" items={group("outcome")}/>],
       ["Detected and confirmed",<Bars key="conf" items={[["Detected",sum(rows)],["Confirmed by staff",sum(rows,r=>r.outcome==="real")],["Unresolved",sum(rows,r=>!resolved(r.outcome))]]}/>]].map(([title,content])=>
         <section className="card" key={title}><div className="card-head"><h2>{title}</h2></div>{content}</section>)}</div>}
@@ -171,7 +182,7 @@ export function Health({status,online,mode}) {
     : "Unknown";
   return <><Heading title="System Health">Current service telemetry and recorded counters.</Heading>
     <section className="card"><div className="card-head"><h2>Operating state</h2></div><p className={"card-body status-line "+stateTone(mode)}><i/> {mode}</p></section>
-    <div className="analytics-grid">{[
+    <div className="analytics-grid health-grid">{[
       ["Edge device",online && edge ? mode : "Unknown"],["Audio capture",capture],
       ["Acoustic gate",edge?.profile || "Unknown"],["Speech screening",online && edge ? edge.semantic?(edge.asr_backend ? "Local · "+edge.asr_backend.toUpperCase() : Object.hasOwn(edge,"asr_backend") ? "Local · unavailable" : "Local opt-in"):"Off":"Unknown"],
       ["MQTT broker",!online || status?.broker == null?"Unknown":status.broker?"Connected":"Disconnected"],

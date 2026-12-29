@@ -36,7 +36,7 @@ function Login({ onSuccess, expired }) {
   </form>;
 }
 
-export default function Session({ children }) {
+export default function Session({ workspace: Workspace }) {
   const sessionChannel = useRef(null);
   const [user, setUser] = useState(null);
   const [state, setState] = useState("checking");
@@ -88,6 +88,19 @@ export default function Session({ children }) {
     setState("login");
   }
 
+  // A second tab may already be on the login page when the shared cookie changes.
+  useEffect(() => {
+    if (!user) return;
+    function redirectPublicRoute() {
+      if (["login", "register", "how", "privacy", "faq", "submitted", "joined"].includes(location.hash.slice(2))) {
+        location.replace("#/overview");
+      }
+    }
+    redirectPublicRoute();
+    window.addEventListener("hashchange", redirectPublicRoute);
+    return () => window.removeEventListener("hashchange", redirectPublicRoute);
+  }, [user]);
+
   if (state === "laptop") return <Laptop />;
   const restriction = user && accessMessage(user);
   if (restriction) return <main className="auth"><section className="panel">
@@ -97,7 +110,7 @@ export default function Session({ children }) {
     </div>
     <button className="primary" onClick={logout}>Sign out</button>
   </section></main>;
-  if (user) return children(user, logout);
+  if (user) return <Workspace user={user} logout={logout} />;
   return <Public expired={state==="expired"} available={state==="login" || state==="expired"} brand={<Brand/>}>
     {state === "checking" && <p role="status">Checking session…</p>}
     {state === "offline" && <><p role="alert">Could not check your session.</p>
@@ -105,9 +118,7 @@ export default function Session({ children }) {
     {state === "retry" && <><p role="alert">Sign out could not be confirmed. Your session may still be active.</p>
       <button className="primary" onClick={logout}>Retry sign out</button></>}
     {["expired", "login"].includes(state) && <Login expired={state === "expired"} onSuccess={account => {
-      if (["login","how","schools","privacy","faq","submitted","joined"].includes(location.hash.slice(2))) {
-        if (account.role !== "operator" || location.hash !== "#/schools") location.replace("#/overview");
-      }
+      if (account.role !== "operator" && location.hash === "#/schools") location.replace("#/overview");
       setUser(account || {});
       notifyTabs();
     }} />}

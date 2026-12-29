@@ -397,7 +397,7 @@ def main():
             client.delete(path).raise_for_status()
             assert not state()["notes"] and client.get(path + "/audio").status_code == 404
             if page:
-                page.locator(".entry").wait_for(state="detached")
+                page.locator("audio").wait_for(state="detached")
             result["deleted"] = True
             print(json.dumps(result, indent=2))
             if args.result:

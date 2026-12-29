@@ -10,11 +10,7 @@ import { useFeed } from "./useFeed";
 import { Overview, Incidents, Analytics, Health } from "./Pages";
 
 export default function App() {
-  return (
-    <Session>
-      {(user, logout) => <Workspace user={user} logout={logout} />}
-    </Session>
-  );
+  return <Session workspace={Workspace} />;
 }
 
 function Workspace({ user, logout }) {
@@ -48,6 +44,21 @@ function Shell({ user, logout, feed }) {
   useEffect(() => {
     document.title = (valid ? labels[page] : "Unavailable") + " · ClassGuard";
   }, [page, valid]);
+  useEffect(() => {
+    window.scrollTo(0,0);
+  }, [path]);
+  useEffect(() => {
+    const dismiss = event => {
+      if (event.key === "Escape") {
+        if (notifications) document.querySelector('[aria-label="Notifications"]')?.focus();
+        else if (menu) document.querySelector(".menu-toggle")?.focus();
+        setMenu(false);
+        setNotifications(false);
+      }
+    };
+    window.addEventListener("keydown", dismiss);
+    return () => window.removeEventListener("keydown", dismiss);
+  }, [menu, notifications]);
   const [permission, setPermission] = useState(() =>
     "Notification" in window ? Notification.permission : "unsupported",
   );
@@ -230,7 +241,7 @@ function Shell({ user, logout, feed }) {
                       initialFilter={initialFilter}
                       version={feed.version}
                       selected={selected}
-                      select={(id) => navigate("incidents", id, initialFilter)}
+                      select={(id, filter=initialFilter) => navigate("incidents", id, filter)}
                       admin={admin}
                       username={user.username}
                     />
