@@ -1,3 +1,5 @@
+> **Old document, kept for the project record.** Parts of it are out of date.
+
 # ClassGuard · split prototype checklist
 
 ## Before the report deadline
@@ -25,7 +27,7 @@
 
 - [ ] Resolve ethics, consent, retention, withdrawal, key custody, audit disposal and emergency response responsibilities.
 - [ ] Test real hum suppression and previously implemented post-trigger context without routinely forwarding speech. Tune thresholds only on authorised development clips.
-- [ ] Run the [Jetson acceptance checklist](HARDWARE-HANDOFF.md). Include USB input, resource load, thermal and power measurements, network loss, restart and real phone trust.
+- [ ] Run the [Jetson acceptance checklist](../../HARDWARE-HANDOFF.md). Include USB input, resource load, thermal and power measurements, network loss, restart and real phone trust.
 - [ ] Measure held-out English speech with speaker separation, real high-energy events, mixed voices, classroom noise, continuous negative hours and timing percentiles.
 - [ ] Validate model reliability, failures under sustained load and privacy controls. Revisit Malay and Mandarin only with separate data and approval.
 - [ ] Validate service monitoring, database reconnection, audit governance, key rotation, backup expiry and network egress controls.

@@ -114,7 +114,7 @@ GitHub showed no open PRs at inspection. combined pointed to 1529496, jetson-edg
 | NTF-01, MSG-01 | useFeed.js and api.js provide WebSocket plus timed monitor polling, session-local queue of up to 100 deduplicated IDs and generic browser notices | No durable per-recipient history/read state or account/deployment events. Re-authorise live messages and links before tenancy. |
 | VAL-01, HW-01, DOC-01 | deploy/quickstart.sh, deploy/demo.py, tests/, dashboard/tests/, evaluation/, setup.ps1, systemd, hardware and report guides | Current isolated demos cover only part of 12-step rehearsal. School onboarding, fleet, scoped reports and release evidence missing. |
 
-**Hardware chronology.** [Jetson notes](../../JETSON-HANDOFF.md) describe the earlier single-device test. [Hardware handoff](../../HARDWARE-HANDOFF.md) records 27 December team-confirmed input on Orin Nano Developer Kit Super 8 GB, JetPack 6 R36.4.7, Python 3.10.12. Input alone cannot establish split delivery. Record microphone, gain, running SHA, physical event ID, recovery, resource use and phone trust. Preserve [historical evaluation](../../TESTING.md). Do not infer new distress accuracy from earlier synthetic or proxy results.
+**Hardware chronology.** [Jetson notes](../history/JETSON-HANDOFF.md) describe the earlier single-device test. [Hardware handoff](../../HARDWARE-HANDOFF.md) records 27 December team-confirmed input on Orin Nano Developer Kit Super 8 GB, JetPack 6 R36.4.7, Python 3.10.12. Input alone cannot establish split delivery. Record microphone, gain, running SHA, physical event ID, recovery, resource use and phone trust. Preserve [historical evaluation](../../TESTING.md). Do not infer new distress accuracy from earlier synthetic or proxy results.
 
 ## Coordination map
 
