@@ -1,6 +1,8 @@
 """Run with PYTHONPATH=. after building dashboard. No production services."""
 import os
 import secrets
+import time
+from classguard.engine import to_wav
 import tempfile
 from contextlib import closing
 from pathlib import Path
@@ -20,6 +22,15 @@ def run(store, url, browser):
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.on("dialog", lambda d: d.accept())
     page.set_default_timeout(6000)
+
+    sizes = [(1852,960),(1366,768),(768,1024),(360,740)]
+    def inspect_page(name):
+        for w,h in sizes:
+            page.set_viewport_size({"width":w,"height":h})
+            page.evaluate("document.fonts.ready")
+            check_width(page)
+            capture(page,name,w)
+        page.set_viewport_size({"width":1440,"height":900})
 
     def click(name):
         page.get_by_role("button", name=name, exact=True).first.click()
@@ -45,7 +56,7 @@ def run(store, url, browser):
         nav = page.locator("nav.tabs")
         names = nav.locator("button").all_text_contents()
         assert len(names) >= 6
-        for w,h in [(1440,900),(768,1024),(360,740)]:
+        for w,h in sizes:
             page.set_viewport_size({"width":w,"height":h})
             for name in names:
                 if w <= 800:
@@ -69,23 +80,43 @@ def run(store, url, browser):
         active(names[1])
         click("Profile")
         expect(page.locator("h1")).to_have_text("Profile")
+        page.get_by_label("Full name").wait_for()
+        inspect_page(role+"-profile")
 
     page.goto(url)
-    page.wait_for_selector('[name="username"]')
+    page.locator(".hero img").wait_for()
+    inspect_page("public")
+    page.get_by_role("link", name="Sign in",exact=True).click()
+    page.get_by_label("Username").wait_for()
+    inspect_page("login")
     for name in ("How it works","For schools","Privacy","FAQ"):
         click(name)
         expect(page.locator("[aria-current=page]")).to_have_text(name)
-    page.get_by_text("Register your school",exact=False).first.click()
+        inspect_page(name.replace(" ","-"))
+    page.get_by_role("link",name="Register your school").first.click()
+    page.locator('[name="school_name"]').wait_for()
+    inspect_page("register")
     fill(school_name="Meranti Demo School",address="Synthetic campus",principal_name="Demo Principal",
          principal_email="principal@example.test",principal_username="principal",password=password)
     click("Submit application")
     page.wait_for_url("**/#/submitted")
     login("operator")
     tabs("operator")
+    fill(full_name="Demo Operator",email="operator@example.test")
+    click("Update profile")
+    page.get_by_text("Changes saved.").wait_for()
+    page.reload()
+    expect(page.get_by_label("Full name")).to_have_value("Demo Operator")
+    click("Overview")
+    page.locator(".metric").nth(1).click()
+    active("Schools")
+    expect(page.get_by_label("School status")).to_have_value("active")
+    page.get_by_label("School status").select_option("all")
     click("Schools")
     click("View school")
     page.reload()
     active("Schools")
+    inspect_page("school-detail")
     click("Activate")
     expect(page.get_by_text("Suspend",exact=True)).to_be_visible()
     click("Sign out")
@@ -97,6 +128,7 @@ def run(store, url, browser):
     click("Add classroom")
     click("View classroom")
     active("Campus")
+    inspect_page("classroom-detail")
     click("People")
     fill(email="teacher@example.test")
     click("Invite teacher")
@@ -104,6 +136,8 @@ def run(store, url, browser):
     click("Sign out")
     page.wait_for_selector('[name="username"]')
     page.goto(link)
+    page.locator('[name="full_name"]').wait_for()
+    inspect_page("invite")
     fill(full_name="Demo Teacher",username="teacher",password=password)
     click("Accept invitation")
     page.wait_for_url("**/#/joined")
@@ -131,6 +165,24 @@ def run(store, url, browser):
     fill(device_name="room1")
     click("Install")
     page.get_by_text("installed",exact=False).first.wait_for()
+    click("Devices")
+    page.get_by_role("button",name="Unlink").wait_for()
+    inspect_page("inventory-assigned")
+    click("Sign out")
+    # Synthetic fixture in the disposable database, never a model result.
+    for i,category in enumerate(["Call for help","Possible distress","Possible hazard"]):
+        store.add(f"demo-{i}",dict(level="review" if i else "high",category=category,
+            summary="Synthetic review example",reason="Browser test",source="Synthetic fixture"),
+            time.time()-300*i,"room1",to_wav(bytes(32000)))
+    for role in ("teacher","principal"):
+        login(role)
+        page.locator(".recent-list button").first.wait_for()
+        inspect_page(role+"-populated")
+        page.locator(".recent-list button").first.click()
+        page.locator("audio").wait_for()
+        inspect_page(role+"-evidence")
+        click("Sign out")
+    login("operator")
     click("Devices")
     click("Unlink")
     page.get_by_text("Unassigned",exact=False).first.wait_for()

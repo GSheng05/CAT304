@@ -1,3 +1,4 @@
+import Empty from "./Empty";
 import { LoadState } from "./LoadState";
 import { useState } from "react";
 import { Activity, CheckCheck, ClipboardList, Headphones, ShieldAlert } from "lucide-react";
@@ -11,7 +12,7 @@ const sum = (rows, test=()=>true) => rows.filter(test).reduce((a,r)=>a+Number(r.
 const stateTone = mode => mode.startsWith("Live Mode") ? "healthy" : /Offline|Disconnected/.test(mode) ? "critical" : "warning";
 function Bars({items}) {
   const max=Math.max(1,...items.map(x=>x[1]));
-  return items.length ? <div className="bars">{items.map(([label,n])=><div key={label}><span>{label}</span><div className="track"><i style={{width:(n/max*100)+"%"}}/></div><b>{n}</b></div>)}</div> : <p className="muted">No records in this range.</p>;
+  return items.length ? <div className="bars">{items.map(([label,n])=><div key={label}><span>{label}</span><div className="track"><i style={{width:(n/max*100)+"%"}}/></div><b>{n}</b></div>)}</div> : <Empty icon={Activity} title="No activity to chart">No incidents were recorded in this range.</Empty>;
 }
 function Trend({rows}) {
   const days = [...new Set(rows.map(r=>r.day))].sort((a,b)=>a-b);
@@ -24,8 +25,8 @@ function ClassroomSummary({version,navigate,principal}) {
   return <section className="card"><div className="card-head">
     <h2>{principal?"Campus coverage":"Assigned classrooms"}</h2>
     <button onClick={()=>navigate(principal?"campus":"rooms")}>{principal?"Explore campus":"View classrooms"}</button></div>
-    <div className="card-body">{!rooms.length ? "No classrooms assigned." : principal ?
-      <p>{rooms.filter(r=>r.devices.length).length} of {rooms.length} listed classrooms have an active sensor assignment.</p> :
+    <div className="card-body">{!rooms.length ? <Empty title="No classrooms assigned">{principal?"Add a building and classroom in Campus.":"Ask your principal to assign rooms to your account."}</Empty> : principal ?
+      <div className="coverage"><strong>{rooms.filter(r=>r.devices.length).length} of {rooms.length} listed classrooms have an active sensor assignment.</strong><progress aria-label="Classrooms assigned sensors" max={rooms.length} value={rooms.filter(r=>r.devices.length).length}/><small>Assignments do not confirm live connectivity.</small></div> :
       <div className="shortcuts">{rooms.slice(0,5).map(r=><button key={r.id} onClick={()=>navigate("rooms",r.id)}>{r.building_name} / {r.name} · {r.devices.length ? "Assigned":"No sensor"}</button>)}</div>}
     </div></section>;
 }
@@ -37,20 +38,25 @@ export function Overview({version,navigate,mode,user}) {
     ["High priority",sum(rows,r=>r.level==="high"),ShieldAlert,"urgent"],["Reviewed",sum(rows,r=>resolved(r.outcome)),CheckCheck,"success"]];
   return <>
     <Heading title="Overview">{!user.school_id?"Monitoring summary":user.role==="principal"?"School safety":"My day"} · All retained incidents</Heading>
-    {user.school_id && <ClassroomSummary version={version} navigate={navigate} principal={user.role==="principal"}/>}
     {error ? <LoadState error/> : !data ? <LoadState/> : <div className="metrics">{metrics.map(([label,n,Icon,tone],i)=>
       <button className="metric" key={label} onClick={()=>navigate("incidents",null,i===1?"pending":i===2?"high":i===3?"reviewed":"all")}>
         <span className={"metric-icon "+tone}><Icon size={21}/></span><span>{label}</span><strong>{n}</strong></button>)}</div>}
     <div className="overview-grid">
-      <section className="card"><div className="card-head"><h2>Incident activity</h2><span>All retained · UTC days</span></div>
-        {data ? <Trend rows={rows}/> : <LoadState error={error}/>}</section>
-      <section className="card"><div className="card-head"><h2>Monitoring status</h2></div><div className="card-body">
-        <p className={"status-line "+stateTone(mode)}><i/> {mode}</p><button onClick={()=>navigate("health")}>View system health</button></div></section>
-    </div>
+      <div className="rail">
+        {user.role==="teacher" && user.school_id && <ClassroomSummary version={version} navigate={navigate} principal={false}/>}
     <section className="card"><div className="card-head"><h2>Recent incidents</h2><button onClick={()=>navigate("incidents")}>All incidents</button></div>
       {recent.error ? <LoadState error/> : !recent.data ? <LoadState/> : recent.data.notes.length ?
       <div className="recent-list">{recent.data.notes.map(n=><button key={n.id} onClick={()=>navigate("incidents",n.id)}><Pill level={n.level}/><strong>{n.category}</strong><span>{when(n.happened_at)}</span></button>)}</div> :
-      <p className="card-body muted">Nothing to note. No retained incidents are available.</p>}</section>
+      <Empty icon={ClipboardList} title="Nothing to note">No retained incidents are available. New alerts will appear here for review.</Empty>}</section>
+      </div>
+      <div className="rail">
+    {user.school_id && user.role==="principal" && <ClassroomSummary version={version} navigate={navigate} principal={user.role==="principal"}/>}
+      <section className="card"><div className="card-head"><h2>Monitoring status</h2></div><div className="card-body">
+        <p className={"status-line "+stateTone(mode)}><i/> {mode}</p><button onClick={()=>navigate("health")}>View system health</button></div></section>
+      </div>
+    </div>
+      <section className="card"><div className="card-head"><h2>Incident activity</h2><span>All retained · UTC days</span></div>
+        {data ? <Trend rows={rows}/> : <LoadState error={error}/>}</section>
   </>;
 }
 function DetailRecord({id,admin,username,changed,close,version}) {
@@ -128,13 +134,13 @@ export function Incidents({version,selected,select,admin,username,initialFilter}
     <div className={"incident-layout "+(selected!=null?"has-selection":"")}>
       <section className="card"><div className="card-head"><h2>Incident list</h2><span>{data?.total ?? "—"} records</span></div>
         {!valid ? <p className="card-body">Choose a valid date range.</p> : error ? <LoadState error/> : !data ? <LoadState/> : data.notes.length ? <div className="recent-list">{data.notes.map(n=><button className={selected===n.id?"selected":""} key={n.id} onClick={()=>select(n.id)}>
-          <Pill level={n.level}/><strong>{n.category}</strong><span>{when(n.happened_at)}</span><StatusPill outcome={n.outcome}/></button>)}</div> : <p className="card-body muted">No matching incidents.</p>}
+          <Pill level={n.level}/><strong>{n.category}</strong><span>{when(n.happened_at)}</span><StatusPill outcome={n.outcome}/></button>)}</div> : <Empty title="No matching incidents">Try a wider date range or fewer filters.</Empty>}
         <div className="pagination"><button disabled={!offset} onClick={()=>setOffset(Math.max(0,offset-25))}>Previous</button>
           <span>{data?.total ? offset+1 : 0}–{Math.min(offset+25,data?.total || 0)}</span>
           <button disabled={!data || offset+25>=data.total} onClick={()=>setOffset(offset+25)}>Next</button></div></section>
       <section className="card detail-card"><div className="card-head"><h2><Headphones size={19}/> Incident details</h2>
         {selected!=null && <button className="back-list" onClick={()=>select(null)}>Back to list</button>}</div>
-        {selected!=null ? <DetailRecord username={username} key={selected} id={selected} admin={admin} version={version} close={()=>select(null)} changed={()=>setLocal(v=>v+1)}/> : <p className="card-body muted">Select an incident to review its evidence.</p>}</section>
+        {selected!=null ? <DetailRecord username={username} key={selected} id={selected} admin={admin} version={version} close={()=>select(null)} changed={()=>setLocal(v=>v+1)}/> : <Empty icon={Headphones} title="Select an incident to review its evidence.">Check the audio and context before recording a decision.</Empty>}</section>
     </div>
   </>;
 }

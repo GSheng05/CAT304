@@ -48,12 +48,12 @@ def check_width(page):
 
 def sign_in(page, url, role, password):
     page.set_default_timeout(5000)
-    page.goto(url)
+    page.goto(url.rstrip("/")+"/#/login")
     page.get_by_label("Username").fill(role)
     page.get_by_label("Password").fill(password)
     page.get_by_role("button", name="Sign in").click()
     expect(page.locator(".status-line")).to_have_text("Unknown — Insufficient Status Information")
-    expect(page.get_by_text("Nothing to note.", exact=False)).to_be_visible()
+    expect(page.get_by_text("Nothing to note", exact=False)).to_be_visible()
     check_width(page)
 
 

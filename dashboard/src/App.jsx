@@ -94,7 +94,7 @@ function Shell({ user, logout, feed }) {
           <div className="bar-actions">
             {feed && (
               <>
-                <span className="connection">
+                <span className="connection" data-online={feed.online && !feed.failed}>
                   {feed.online && !feed.failed ? "Connected" : "Reconnecting"}
                 </span>
                 <button
@@ -207,6 +207,7 @@ function Shell({ user, logout, feed }) {
                 page,
               ) ? (
                 <Operations
+                  filterStatus={initialFilter}
                   key={path}
                   page={page}
                   detail={selected}

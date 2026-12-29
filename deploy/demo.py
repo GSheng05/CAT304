@@ -210,7 +210,7 @@ def main():
                 ignore_https_errors=True, viewport={"width": 390, "height": 844}
             )
             page.set_default_timeout(6000)
-            page.goto(url)
+            page.goto(url.rstrip("/")+"/#/login")
             page.get_by_label("Username").fill("teacher")
             page.get_by_label("Password").fill(passwords["teacher"])
             page.get_by_role("button", name="Sign in").click()

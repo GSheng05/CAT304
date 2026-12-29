@@ -72,7 +72,7 @@ def main():
                     page.get_by_label("Password").fill("Synthetic-test-password-42")
                     page.get_by_role("button",name="Sign in").click()
                     page.get_by_role("heading",name="Overview").wait_for()
-                page.goto(url);shot("01-sign-in");login("principal")
+                page.goto(url.rstrip("/")+"/#/login");shot("01-sign-in");login("principal")
                 page.get_by_role("button",name="Total incidents").wait_for()
                 assert "125" in page.get_by_role("button",name="Total incidents").inner_text()
                 shot("02-overview");checks.append("aggregate beyond 100")
