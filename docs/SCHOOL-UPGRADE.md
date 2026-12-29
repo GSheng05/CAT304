@@ -39,7 +39,7 @@ Stop the Jetson first. Drain MQTT and the server queue and wait beyond the 30-se
 
 ## Disposable rehearsal
 
-Use Linux or WSL2 with the demo dependencies, Node, OpenSSL and Playwright Chromium. Run from the repository root. Use CHROMIUM_PATH for a locally installed Chromium. The school option uses random credentials, a private temporary database, generated WAVs, disposable TLS and real HTTP account operations. Registration and invitation UI remain with Person 3. No Jetson, microphone, real students or external messaging are involved.
+Use Linux or WSL2 with the demo dependencies, Node, OpenSSL and Playwright Chromium. Run from the repository root. Use CHROMIUM_PATH for a locally installed Chromium. The school option uses random credentials, a private temporary database, generated WAVs, disposable TLS and real HTTP account operations. The quickstart enables school provisioning by default. To exercise registration and invitation in the running UI, follow the [portal walkthrough](DASHBOARD.md). No Jetson, microphone, real students or external messaging are involved.
 
 ```sh
 sh deploy/quickstart.sh --school --check --browser --realtime

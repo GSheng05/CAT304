@@ -1,5 +1,7 @@
 # Role and permission contract
 
+D15 supersedes the API-only portal note. Active Operator has a dedicated portal with bounded platform metadata and no incident feed. Campus reads require an active school and current room grants for teachers. See [API contract](API_CONTRACT.md).
+
 ## Integrated authority · D14
 
 The [schema](../../classguard/schema.sql) converts legacy admin to principal. Confirm identities before migration. Operator has no school and cannot monitor, access recordings, review or use school settings. Operator manages schools, lists deployments, installs and unlinks. Principal manages invitations, staff room grants, rooms, sensor decisions, retention, review, deletion and audit in their own active school. Teacher sees assigned rooms, requests devices there and reviews assigned incidents. No room means no alerts. Teacher request history currently filters by requester and school, so former room metadata remains a Person 2 gap. A suspended school loses monitoring and sensor decisions, including on an open socket upon revalidation. Session revocation on suspension is still pending. A pending identity can inspect its status. Self-profile routes need separate policy review.

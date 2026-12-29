@@ -1,5 +1,7 @@
 # Product architecture and data boundaries
 
+D15 adds fragment-based React role workspaces and four restricted read projections in the existing FastAPI application. Operator never starts the staff feed. The schema, inference pipeline and transport stay unchanged.
+
 Read [engineering architecture](../../ARCHITECTURE.md), [security](../SECURITY.md), [hardware](../../HARDWARE-HANDOFF.md) and [engineering decisions](../../DECISIONS.md) alongside this delta. Baseline is recorded in [progress](PROGRESS.md).
 
 ## Existing system · DET-01, SEC-01, DAT-01, REL-01

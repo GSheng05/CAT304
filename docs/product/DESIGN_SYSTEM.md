@@ -1,5 +1,7 @@
 # Premium design direction · UX-01 and UX-02
 
+D15 records explicit approval of Review 02 and implementation in React. Horizontal routing supersedes the former production sidebar. Refer to [portal operation](../DASHBOARD.md).
+
 ## Binding direction
 
 The premium brief supersedes older sidebar guidance for visual design and navigation. Preserve ClassGuard’s forest-green identity, neutral surfaces, readable professional typography, status semantics, accessibility and working staff tasks. The existing sidebar remains in production during specification and preview review.

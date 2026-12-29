@@ -1,5 +1,18 @@
 # Shared API contract · SEC-01 and API-01
 
+## Additive reads · D15
+
+Keep the existing account router, names, session checks and response envelopes. The following paths are implemented on selina. Document review proposals remain unconfirmed.
+
+| GET path | Authorisation and output |
+|---|---|
+| /api/platform/devices | Active Operator only. devices contains up to 200 devices with name, status, room_id, room, building, school and nullable last_seen. |
+| /api/platform/system | Active Operator only. database, broker, verifier, degraded and queue_depth only. Unknown values can be null. |
+| /api/platform/audit | Active Operator only. entries contains the latest 100 school registration, decision, request transition and unlink events. Excludes incidents and invitation events. |
+| /api/campus | Active Principal or Teacher. Up to 200 rooms in school, restricted by assignment for teachers. id, name, floor, building_name, school_name, devices (active bindings) and attention (up to five latest retained unresolved IDs). Recheck access on every incident read. |
+
+These bounded lists are partial views. No new mutations, tables, certificate identities or external messages.
+
 ## Existing executable contract
 
 Authority is [secure.py](../../classguard/secure.py) and the [React client](../../dashboard/src/api.js). Paths below use /api unless stated. JSON requests, same origin, HttpOnly SameSite Strict session, Secure on HTTPS, eight-hour lifetime. Host, scheme and Origin checks apply. Login is limited after 15 recent failures in a process-wide minute window. No-store responses. Never persist a session token in browser storage.

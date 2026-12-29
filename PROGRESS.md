@@ -70,3 +70,7 @@ Validation completed locally: 109 tests, dashboard lint/build, clean edge-only a
 ## Team software integration · 29 December 2026
 
 See [integrated baseline, validation and next owners](docs/product/PROGRESS.md#team-integration). Run the school demo with the optional --school flag. Physical validation and production release remain open.
+
+## Approved React portals · 29 December 2026
+
+See [the integration log](docs/product/PROGRESS.md) for role routing, scoped APIs, onboarding and validation. School provisioning is now the quickstart default.

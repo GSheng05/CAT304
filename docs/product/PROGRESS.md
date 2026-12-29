@@ -1,3 +1,13 @@
+# React portal integration · 29 December 2026
+
+D15 supersedes the earlier website gap for the implemented workflows. Fetched upstream selina 6881444, software b8b507e and main 2eaa990. Both team tips already included. No additional merge. Commits 8fe5586 and 0247f73 cover protected reads. a57c1a0 covers React, browser tests and launcher. See [walkthrough](../DASHBOARD.md) and [read projections](API_CONTRACT.md).
+
+- Linux x86-64, disposable PostgreSQL, synthetic data, Chromium 158. Python pytest -q passed 177 tests with four deprecation warnings. Dashboard lint and Vite production build passed.
+- PYTHONPATH=. python dashboard/tests/portals.py exercised public navigation, school registration and activation, private invitation acceptance, building and classroom creation, teacher assignment, request, approval, install and unlink. Verified active tab and underline at 1440×900, 768×1024 and 360×740 across 23 role destinations, nested school and campus routes, history and reload. Initial test raced logout. Wait for the actual sign-in form. Final journey passed. CG_SCREENSHOTS selects the synthetic capture directory.
+- python -m tests.dashboard_acceptance --chromium /tmp/chromium --screenshots /tmp/real passed nine groups at five widths. dashboard/tests/browser_smoke.py and live_health.py passed. Set PYTHONPATH=. and CHROMIUM_PATH to your local executable. Inspected rendered desktop, tablet and phone samples.
+- sh deploy/quickstart.sh --check --browser passed, including the real acoustic models, synthetic impulse, broker restart, WAV round trip, review and deletion. Repeated python -m deploy.demo --school --check --browser after the final session adjustment. No semantic model, physical device, Windows or classroom claim.
+- Follow up with Person 3 on layout parity, additional forms and further accessibility testing. Person 2 owns remaining account throttling, revocation and duplicate-name errors. Phase 5 still needs approved case assignment, escalation and notes contracts. No fabricated case actions, floor plans or device connectivity. Platform and campus results are bounded. Print uses the browser. Check remaining security and hardware gates before production. The previous role/API-only and optional school launcher notes below describe earlier revisions.
+
 # Team integration
 
 29 December 2026 · SEC-01, ORG-01, API-01, SNS-01, REL-01. This entry supersedes the earlier candidate-only notes. The user supplied the TEAM-HANDOFF.md text directly. The fetched trees did not contain that filename.

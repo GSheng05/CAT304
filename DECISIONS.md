@@ -95,3 +95,7 @@ One event can still make two alerts: a quick review alert for the sound, then a 
 ## School integration · 29 December 2026
 
 [D14](docs/product/DECISIONS.md) records the authorised software integration, principal migration, room-level access and transfer safeguards. Use the [school runbook](docs/SCHOOL-UPGRADE.md) before deployment.
+
+## Approved portals · 29 December 2026
+
+[D15](docs/product/DECISIONS.md) records the React migration and Person 3 reconciliation scope.

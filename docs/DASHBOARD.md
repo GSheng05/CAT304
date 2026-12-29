@@ -1,5 +1,16 @@
 # Staff dashboard
 
+## Integrated portals · D15
+
+Run `sh deploy/quickstart.sh` in Linux or WSL2. This creates a temporary school through the account APIs and prints three random sign-ins. Use separate browser profiles to demonstrate different roles. The React client serves the public site and role workspaces from the same build. In production, use [the security guide](SECURITY.md) and the [upgrade sequence](SCHOOL-UPGRADE.md). Never use the temporary identities or demo certificates in production.
+
+- From the public page, register a school. Operator opens Schools, selects a record and activates it. Pending staff can sign out and sign in again after approval.
+- Principal creates a building and classroom under Campus, then invites a teacher through People. Share the one-time link privately. The teacher opens it while signed out. Principal refreshes People, expands Assignments and saves the selected rooms.
+- Teacher opens Requests and requests a sensor. Principal approves in Devices. Operator records installation under Deployments. Follow the stop and drain instructions before unlinking. The current MQTT topic only supports room1. Assignment records do not prove connectivity.
+- School staff use System Health for monitoring, Phone Alerts for optional messaging and their username for profile changes. Principal Reports supports printing aggregate results. Operator System and Audit show limited service and deployment metadata only.
+
+URLs use fragments such as `#/schools/1`, `#/campus/1` and `#/incidents/1`. Main navigation uses the first segment to determine the current tab. Back and forward preserve these destinations. List search and pagination remain local component state. Never put invitation URLs into screenshots or logs.
+
 The dashboard uses the same origin as FastAPI and the authenticated WebSocket. Build it from the repository root using Node.js 22 or 24.
 
 ```sh
@@ -14,10 +25,10 @@ npm --prefix dashboard run build
 - **Incidents** searches metadata, category, severity, review status and dates. Results are paginated on the server. Select a record to inspect the assessment, timestamps, evidence, sound labels and review history. Audio is released only on an authenticated request.
 - **Analytics** aggregates retained PostgreSQL records for the selected local date range. Trend buckets use UTC days. Review outcomes describe staff decisions and do not measure model accuracy.
 - **System Health** distinguishes listening, replay, completed replay, degraded, offline and unknown states. Counters are cumulative. A new failure affects the state for 60 seconds, while an active error or unavailable component remains visible.
-- **Audit Log** and **Settings** are administrator-only. Audit filters and pagination operate on the server. Shortening retention can immediately remove evidence. Increasing retention does not extend existing expiry dates.
+- **Audit Log** and **Settings** are principal-only. Audit filters and pagination operate on the server. Shortening retention can immediately remove evidence. Increasing retention does not extend existing expiry dates.
 - Review **Needs further review** remains unresolved. A revision check prevents overwriting another staff member's review. Reload the latest result after a conflict.
 
-Teachers can review and play evidence. Administrators can also delete records and change policy. Permissions are enforced by the API. Staff must verify automated assessments and transcripts.
+Teachers can review and play evidence. Principals can also delete records and change policy. Permissions are enforced by the API. Staff must verify automated assessments and transcripts.
 
 ## Notifications and connection
 
