@@ -24,7 +24,7 @@ If a part fails, the message says which one. Open its minimised window to see wh
 
 For a demo, people can open ClassGuard on their own phones through a free Tailscale or Cloudflare link. The dashboard, database and devices stay where they are.
 
-Set `PUBLIC_LINK=tailscale` or `PUBLIC_LINK=cloudflare` in `classguard-settings.txt`. **Tailscale is the one that worked for us.** New Cloudflare links were never switched on when we tried (30 December 2026, [cloudflared issue 1835](https://github.com/cloudflare/cloudflared/issues/1835)).
+It uses Tailscale unless `classguard-settings.txt` says `PUBLIC_LINK=cloudflare`. **Tailscale is the one that worked for us.** New Cloudflare links were never switched on when we tried (30 December 2026, [cloudflared issue 1835](https://github.com/cloudflare/cloudflared/issues/1835)).
 
 1. Once, for Tailscale: download the Linux `amd64` file from [Tailscale's static binaries](https://pkgs.tailscale.com/stable/#static) and put `tailscale` and `tailscaled` in `~/classguard-tailscale` in Ubuntu. The first start shows a link to sign in, and one to allow public links (Funnel).
    For Cloudflare: download `cloudflared-windows-amd64.exe` from [Cloudflare's releases](https://github.com/cloudflare/cloudflared/releases) and save it in this folder as `cloudflared.exe`.

@@ -24,7 +24,7 @@ function Save-Settings($values) {
                "# MIC is pi (Raspberry Pi) or jetson (a microphone plugged into the Jetson).",
                "# PUBLIC_LINK is cloudflare or tailscale. See README.md.",
                "# PUBLIC_PASSWORD_CHECK=off lets accounts with easy passwords use the public demo link. Anyone with the link could guess them.")
-    if (-not $values.PUBLIC_LINK) { $values.PUBLIC_LINK = "cloudflare" }
+    if (-not $values.PUBLIC_LINK) { $values.PUBLIC_LINK = "tailscale" }
     if (-not $values.PUBLIC_PASSWORD_CHECK) { $values.PUBLIC_PASSWORD_CHECK = "on" }
     foreach ($name in "MIC", "JETSON_HOST", "JETSON_USER", "JETSON_IP", "PI_HOST", "PI_USER", "PI_IP", "PUBLIC_LINK", "PUBLIC_PASSWORD_CHECK") { $lines += "$name=$($values[$name])" }
     Set-Content -Path $Settings -Value $lines -Encoding ascii
@@ -213,7 +213,7 @@ switch ($Action) {
         Write-Host "`n  ClassGuard public demo link`n" -ForegroundColor Cyan
         $tunnel = Join-Path $Root "cloudflared.exe"
         $port = if ($env:CG_PUBLIC_PORT) { $env:CG_PUBLIC_PORT } else { "48810" }
-        if ($config.PUBLIC_LINK -ne "tailscale" -and -not (Test-Path $tunnel)) { Stop-With "cloudflared.exe is missing from this folder. See README.md." }
+        if ($config.PUBLIC_LINK -eq "cloudflare" -and -not (Test-Path $tunnel)) { Stop-With "cloudflared.exe is missing from this folder. See README.md." }
         if (Test-Web) { Say "The dashboard is already running" } else {
             $window = Start-Part "start-dashboard"
             if (-not (Wait-For "the dashboard" 150 { Test-Web } $window)) { Stop-With "Look at the dashboard window for the reason." }
@@ -231,7 +231,7 @@ switch ($Action) {
             if ((Read-Host "  Continue? (y/n)") -ne "y") { Stop-With "The public link was not started." }
         }
         Invoke-Ubuntu "public-stop"
-        if ($config.PUBLIC_LINK -eq "tailscale") { Invoke-Ubuntu "public-tailscale" $mode; return }
+        if ($config.PUBLIC_LINK -ne "cloudflare") { Invoke-Ubuntu "public-tailscale" $mode; return }
         $log = Join-Path $env:TEMP "classguard-tunnel-$PID.log"; $link = $null; $line = $null; $door = $null
         try {
             # HTTP/2, because campus Wi-Fi often blocks the default connection type
