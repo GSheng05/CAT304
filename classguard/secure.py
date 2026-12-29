@@ -667,6 +667,26 @@ def create_app(store, feed, status, origin, dist=DIST, telegram=None):
             raise HTTPException(409, "Connect Telegram first")
         return Response(status_code=204)
 
+    @app.get("/api/campus")
+    def campus(actor=Depends(staff)):
+        teacher = own_rooms_only(actor)
+        with store._tx() as db:
+            rooms = db.execute("""
+                SELECT r.id,r.name,r.floor,b.name AS building_name,s.name AS school_name,
+                    ARRAY(SELECT d.name FROM cg_devices d WHERE d.room_id=r.id
+                        AND d.status='active' ORDER BY d.name) AS devices,
+                    ARRAY(SELECT n.id FROM cg_notes n WHERE n.room_id=r.id
+                        AND n.school_id=b.school_id AND n.expires_at>now()
+                        AND (n.outcome IS NULL OR n.outcome='unsure')
+                        ORDER BY n.happened_at DESC LIMIT 5) AS attention
+                FROM cg_rooms r JOIN cg_buildings b ON r.building_id=b.id
+                JOIN cg_schools s ON s.id=b.school_id
+                WHERE s.id=%s AND s.status='active' AND (%s::text IS NULL OR EXISTS (
+                    SELECT 1 FROM cg_teacher_rooms tr WHERE tr.username=%s AND tr.room_id=r.id))
+                ORDER BY b.name,r.floor,r.name LIMIT 200
+            """, (actor["school_id"], teacher, teacher)).fetchall()
+            return {"rooms": rooms}
+
     @app.get("/api/platform/{section}")
     def platform(section: Literal["devices", "system", "audit"], actor=Depends(user)):
         if actor["role"] != "operator" or actor["status"] != "active":

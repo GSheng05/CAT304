@@ -222,8 +222,12 @@ def test_transfer_and_suspension(secured):
             assert c.get(f"/api/notes/{note}").status_code == 404
         assert c.get(f"/api/notes/{new}/audio").content == b"fixture"
         login("staff")
+        assert c.get("/api/campus").json()["rooms"] == []
         assert "edge" not in c.get("/api/monitor").json()["status"]
         db.execute("INSERT INTO cg_teacher_rooms VALUES ('staff',%s)", (room,))
+        [assigned] = c.get("/api/campus").json()["rooms"]
+        assert assigned["id"] == room and "room1" in assigned["devices"]
+        assert new in assigned["attention"] and old not in assigned["attention"]
         assert new in c.get("/api/monitor").json()["ids"]
         with c.websocket_connect("wss://classguard.test/ws") as ws:
             db.execute("UPDATE cg_schools SET status='suspended' WHERE id=%s", (b,))
@@ -242,6 +246,7 @@ def test_platform_metadata_only(secured):
             c.post("/api/login", json={"username": name, "password": password})
             for section in ("devices", "system", "audit"):
                 assert c.get("/api/platform/" + section).status_code == (200 if name == "ops" else 403)
+        assert c.get("/api/campus").status_code == 403
         assert "private" not in c.get("/api/platform/system").text
         assert c.get("/api/platform/devices").json()["devices"][0]["school"] == "A"
         assert c.get("/api/platform/audit").json()["entries"] == []
