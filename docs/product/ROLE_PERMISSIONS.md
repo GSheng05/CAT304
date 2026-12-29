@@ -32,6 +32,7 @@ Apply on the server and reflect in UI. A = active account for self, O = authoris
 | Inventory, register, install, assign sensors | — | O | — | — |
 | Read sensor status | — | O | S | C |
 | Platform diagnostics and operational statistics | — | O | — | — |
+| Alert oversight: counts, type, priority, time, room, review result, response time (D17) | — | O, audited | S | C |
 | Incident list, detail, location, timeline and alerts | — | G | S | C |
 | Sensitive audio, quotes, transcripts, waveform | — | G | S + G | C + G |
 | Acknowledge and review, classify false positive | — | — | S | C |

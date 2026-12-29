@@ -691,10 +691,55 @@ def create_app(store, feed, status, origin, dist=DIST, telegram=None):
             """, (actor["school_id"], teacher, teacher)).fetchall()
             return {"rooms": rooms}
 
-    @app.get("/api/platform/{section}")
-    def platform(section: Literal["devices", "system", "audit"], actor=Depends(user)):
+    def operator(actor=Depends(user)):
         if actor["role"] != "operator" or actor["status"] != "active":
             raise HTTPException(403, "Operator required")
+        return actor
+
+    # Oversight of every school. Only these plain columns: never details (words, sounds,
+    # summary), audio, or the names of staff. The operator cannot open, review or answer an alert.
+    @app.get("/api/platform/alerts")
+    def oversight(days: int = Query(30, ge=1, le=365), actor=Depends(operator)):
+        with store._tx() as db:
+            return {"days": days, "schools": db.execute("""SELECT s.id,s.name,s.status,count(n.id) AS total,
+                count(*) FILTER (WHERE n.level='high') AS high,
+                count(n.id) FILTER (WHERE n.outcome IS NULL OR n.outcome='unsure') AS unreviewed,
+                count(n.responded_at) AS responded,
+                percentile_cont(0.5) WITHIN GROUP (ORDER BY n.responded_at-n.happened_at)
+                    FILTER (WHERE n.responded_at IS NOT NULL) AS response_seconds,
+                max(n.happened_at) AS latest
+                FROM cg_schools s LEFT JOIN cg_notes n ON n.school_id=s.id AND n.expires_at>now()
+                    AND n.happened_at >= extract(epoch FROM now())-%s
+                WHERE s.status IN ('active','suspended') GROUP BY s.id ORDER BY s.name,s.id LIMIT 200""",
+                (days * 86400,)).fetchall()}
+
+    @app.get("/api/platform/alerts/{school_id}")
+    def school_alerts(school_id: int, days: int = Query(30, ge=1, le=365), limit: int = Query(25, ge=1, le=100),
+                      offset: int = Query(0, ge=0), actor=Depends(operator)):
+        with store._tx() as db:
+            school = db.execute("SELECT id,name,status FROM cg_schools WHERE id=%s AND status IN ('active','suspended')",
+                                (school_id,)).fetchone()
+            if not school:
+                raise HTTPException(404, "School unavailable")
+            # The school's principal sees this in their audit log. Refreshing does not repeat it.
+            seen = f"viewed alerts of school {school_id}"
+            if not db.execute("""SELECT 1 FROM cg_audit WHERE username=%s AND action=%s
+                    AND at > now() - interval '10 minutes' LIMIT 1""", (actor["username"], seen)).fetchone():
+                _audit(db, actor["username"], seen, school=school_id)
+            where = """n.school_id=%s AND n.expires_at>now()
+                AND n.happened_at >= extract(epoch FROM now())-%s"""
+            total = db.execute("SELECT count(*) AS n FROM cg_notes n WHERE " + where,
+                               (school_id, days * 86400)).fetchone()["n"]
+            rows = db.execute("""SELECT n.id,n.category,n.level,n.happened_at,n.outcome,
+                n.responded_at-n.happened_at AS response_seconds,b.name AS building,r.name AS room
+                FROM cg_notes n LEFT JOIN cg_rooms r ON r.id=n.room_id
+                LEFT JOIN cg_buildings b ON b.id=r.building_id WHERE """ + where +
+                " ORDER BY n.happened_at DESC,n.id DESC LIMIT %s OFFSET %s",
+                (school_id, days * 86400, limit, offset)).fetchall()
+            return {"school": school, "days": days, "total": total, "alerts": rows}
+
+    @app.get("/api/platform/{section}")
+    def platform(section: Literal["devices", "system", "audit"], actor=Depends(operator)):
         with store._tx() as db:
             if section == "system":
                 db.execute("SELECT 1")
@@ -712,7 +757,7 @@ def create_app(store, feed, status, origin, dist=DIST, telegram=None):
             # Restrict platform history to deployment and school decisions.
             rows = db.execute("""SELECT at,username,school_id,action FROM cg_audit
                 WHERE note_id IS NULL AND (action LIKE 'unlinked device %'
-                    OR action ~ '^(registered school [0-9]+|(school|sensor request) [0-9]+ -> [a-z]+)$')
+                    OR action ~ '^(registered school [0-9]+|(school|sensor request) [0-9]+ -> [a-z]+|viewed alerts of school [0-9]+)$')
                 ORDER BY id DESC LIMIT 100""").fetchall()
             return {"entries": rows}
 

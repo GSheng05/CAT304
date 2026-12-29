@@ -35,7 +35,7 @@ function Shell({ user, logout, feed }) {
     [...primary, ...secondary, "profile"].includes(page) &&
     !extra &&
     (!detail ||
-      (["incidents", "schools", "campus", "rooms"].includes(page) &&
+      (["incidents", "schools", "alerts", "campus", "rooms"].includes(page) &&
         /^[1-9]\d*$/.test(detail)));
   const selected = detail ? Number(detail) : null;
   const initialFilter = new URLSearchParams(search).get("filter") || "all";
