@@ -1,13 +1,15 @@
 import { useState } from "react";
-import { Activity, BarChart3, Bell, ClipboardList, HeartPulse, LayoutDashboard, Menu, Settings, Shield, X } from "lucide-react";
+import { Activity, BarChart3, Bell, ClipboardList, HeartPulse, LayoutDashboard, Menu, Settings, Shield, Smartphone, X } from "lucide-react";
 import Session, { Brand } from "./Session";
 import Admin from "./Admin";
+import PhoneAlerts from "./PhoneAlerts";
 import { useFeed } from "./useFeed";
 import { Overview, Incidents, Analytics, Health } from "./Pages";
 
 const sections = [
   ["overview","Overview",LayoutDashboard], ["incidents","Incidents",ClipboardList],
   ["analytics","Analytics",BarChart3], ["health","System Health",HeartPulse],
+  ["phone","Phone Alerts",Smartphone],
   ["audit","Audit Log",Shield], ["settings","Settings",Settings]
 ];
 
@@ -21,7 +23,7 @@ function Workspace({user, logout}) {
   const [selected,setSelected] = useState(null), [notifications,setNotifications] = useState(false);
   const [permission,setPermission] = useState(() => "Notification" in window ? Notification.permission : "unsupported");
   const feed = useFeed();
-  const admin = user.role === "admin";
+  const admin = user.role === "principal";
   const navigate = (p,id=null,filter="all") => { setInitialFilter(filter); setPage(p); setSelected(id); setMenu(false); setNotifications(false); };
   const mode = !feed.online || feed.failed ? "Disconnected" : feed.status?.mode || "Unknown — Insufficient Status Information";
   return <div className="workspace">
@@ -39,7 +41,7 @@ function Workspace({user, logout}) {
         <span className="crumb">ClassGuard <span>/</span> {sections.find(([id]) => id===page)?.[1]}</span>
         <div className="bar-actions">
           <button className="icon-button" aria-label="Notifications" aria-expanded={notifications} onClick={() => setNotifications(!notifications)}><Bell size={20}/>{feed.alerts.length > 0 && <b>{feed.alerts.length}</b>}</button>
-          <span className="identity">{user.username} · {admin ? "Administrator" : "Teacher"}</span>
+          <span className="identity">{user.username} · {admin ? "Principal" : "Teacher"}</span>
           <button onClick={logout}>Sign out</button>
         </div>
         {notifications && <section className="notification-panel"><h2>Notifications</h2>
@@ -53,9 +55,10 @@ function Workspace({user, logout}) {
           <button onClick={() => setNotifications(true)}>View notifications</button></div>}
         {feed.failed && <p role="alert" className="notice">Dashboard data is stale. Reconnecting…</p>}
         {page==="overview" && <Overview version={feed.version} navigate={navigate} mode={mode}/>}
-        {page==="incidents" && <Incidents key={initialFilter} initialFilter={initialFilter} version={feed.version} selected={selected} select={setSelected} admin={admin}/>}
+        {page==="incidents" && <Incidents key={initialFilter} initialFilter={initialFilter} version={feed.version} selected={selected} select={setSelected} admin={admin} username={user.username}/>}
         {page==="analytics" && <Analytics version={feed.version}/>}
         {page==="health" && <Health status={feed.status} online={feed.online && !feed.failed} mode={mode}/>}
+        {page==="phone" && <PhoneAlerts version={feed.version} admin={admin}/>}
         {admin && ["audit","settings"].includes(page) && <Admin key={page} page={page} version={feed.version} verifier={feed.status?.verifier}/>}
       </main>
       <footer><Activity size={14}/> ClassGuard · Staff decision support</footer>

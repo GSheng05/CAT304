@@ -40,10 +40,20 @@ export function Overview({version,navigate,mode}) {
       <p className="card-body muted">Nothing to note. No retained incidents are available.</p>}</section>
   </>;
 }
-function DetailRecord({id,admin,changed,close,version}) {
+function DetailRecord({id,admin,username,changed,close,version}) {
   const [revision,setRevision]=useState(0), [message,setMessage]=useState(""), [busy,setBusy]=useState(false);
   const {data:note,error}=useResource("notes/"+id,revision+":"+version);
   const history=useResource("notes/"+id+"/history",revision+":"+version);
+  async function respond(going) {
+    setBusy(true); setMessage("");
+    try {
+      const {told}=await api("notes/"+id+"/respond",going?"PUT":"DELETE");
+      setMessage(going ? "Thank you. Other staff can see that you are responding." :
+        told ? told+" other staff were told on Telegram." : "Nobody else was told automatically. Please tell a colleague now.");
+      changed();
+    } catch(e) { setMessage(e.status===409 ? "Someone else is already responding." : "Could not save. Please tell a colleague directly."); }
+    finally {setRevision(v=>v+1); setBusy(false);}
+  }
   async function action(path,method) {
     setBusy(true); setMessage("");
     try { await api("notes/"+id+path,method); setMessage("Saved."); changed(); if(method==="DELETE") close(); }
@@ -55,6 +65,11 @@ function DetailRecord({id,admin,changed,close,version}) {
   if(!note) return <LoadState/>;
   return <div className="detail-body">
     <div><Pill level={note.level}/> <StatusPill outcome={note.outcome}/><h2>{note.category}</h2><p className="muted">{when(note.happened_at)} · {note.device}</p></div>
+    <section><h3>Response</h3>
+      <p>{!note.responder ? "Nobody has said they are responding." : (note.responder===username ? "You are" : note.responder+" is")+" responding · "+when(note.responded_at)}</p>
+      <div className="actions">{!note.responder ? <button className="primary" disabled={busy} onClick={()=>respond(true)}>I'm responding</button> :
+        note.responder===username && <button disabled={busy} onClick={()=>respond(false)}>I can't go</button>}</div>
+      <p role="status">{message}</p></section>
     <section><h3>Assessment</h3><p>{note.summary}</p><p>{note.reason}</p><small>Verification source · {note.source || "Unknown"}</small>
       {note.timestamps && <dl className="telemetry">{[["Detected block",note.timestamps.detected_block_at],["Candidate created",note.timestamps.candidate_created_at],
         ["Verification completed",note.timestamps.verified_at]].filter(([,v])=>v!=null).map(([k,v])=><div key={k}><dt>{k}</dt><dd>{when(v)}</dd></div>)}</dl>}</section>
@@ -69,11 +84,10 @@ function DetailRecord({id,admin,changed,close,version}) {
       {note.review_by && <small>Last reviewed by {note.review_by} · {when(note.reviewed_at)}</small>}
       <div className="actions">{["real","harmless","unsure"].map(v=><button disabled={busy} key={v} onClick={()=>action("/review/"+v+"?revision="+note.revision,"PUT")}>{outcomeName[v]}</button>)}
         {admin && <button className="danger" disabled={busy} onClick={()=>window.confirm("Permanently delete this incident and audio?") && action("","DELETE")}>Delete</button>}</div>
-      <p role="status">{message}</p>
       <h4>Review history</h4>{history.data?.entries.length ? history.data.entries.map((h,i)=><p key={i}>{h.username} · {h.action} · {when(h.at)}</p>) : <small>No review history available.</small>}</section>
   </div>;
 }
-export function Incidents({version,selected,select,admin,initialFilter}) {
+export function Incidents({version,selected,select,admin,username,initialFilter}) {
   const [q,setQ]=useState(""), [category,setCategory]=useState(""), [level,setLevel]=useState(""), [outcome,setOutcome]=useState("");
   const [sort,setSort]=useState("newest"), [days,setDays]=useState("all"), [offset,setOffset]=useState(0), [local,setLocal]=useState(0);
   const [from,setFrom]=useState(""), [to,setTo]=useState("");
@@ -107,7 +121,7 @@ export function Incidents({version,selected,select,admin,initialFilter}) {
           <button disabled={!data || offset+25>=data.total} onClick={()=>setOffset(offset+25)}>Next</button></div></section>
       <section className="card detail-card"><div className="card-head"><h2><Headphones size={19}/> Incident details</h2>
         {selected!=null && <button className="back-list" onClick={()=>select(null)}>Back to list</button>}</div>
-        {selected!=null ? <DetailRecord key={selected} id={selected} admin={admin} version={version} close={()=>select(null)} changed={()=>setLocal(v=>v+1)}/> : <p className="card-body muted">Select an incident to review its evidence.</p>}</section>
+        {selected!=null ? <DetailRecord username={username} key={selected} id={selected} admin={admin} version={version} close={()=>select(null)} changed={()=>setLocal(v=>v+1)}/> : <p className="card-body muted">Select an incident to review its evidence.</p>}</section>
     </div>
   </>;
 }

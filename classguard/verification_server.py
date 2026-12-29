@@ -306,7 +306,8 @@ def main():
 
     p = argparse.ArgumentParser()
     p.add_argument("--create-user")
-    p.add_argument("--role", choices=("teacher", "admin"), default="teacher")
+    p.add_argument("--role", choices=("teacher", "principal", "operator"), default="teacher")
+    p.add_argument("--school", type=int, help="school id for the new user; not for operator")
     p.add_argument(
         "--verifier", choices=("local", "acoustic", "mizar", "rules", "whisper-rules", "ai", "hybrid"), default=os.getenv("CG_VERIFIER", "local")
     )
@@ -314,7 +315,7 @@ def main():
     store = Store(local_dsn(os.environ["CG_DSN"]), os.environ["CG_KEY"])
     try:
         if args.create_user:
-            store.create_user(args.create_user, getpass.getpass("New password: "), args.role)
+            store.create_user(args.create_user, getpass.getpass("New password: "), args.role, args.school)
             return
         origin = os.environ.get("CG_ORIGIN", "http://127.0.0.1:8000")
         site = urlsplit(origin)
@@ -345,7 +346,12 @@ def main():
             if args.verifier == "local" else "YAMNet rules" if args.verifier == "acoustic"
             else "Historical comparison · " + args.verifier
         )
-        app = create_app(store, feed, worker.status, origin)
+        telegram = None
+        if token_file := os.environ.get("CG_TELEGRAM_TOKEN_FILE"):
+            from .telegram import Telegram, read_token
+            telegram = Telegram(store, feed, read_token(token_file))
+            telegram.start()
+        app = create_app(store, feed, worker.status, origin, telegram=telegram)
         link = Link("server", worker.receive)
         thread = threading.Thread(target=worker.run, args=(link,), daemon=True)
         thread.start()
@@ -361,6 +367,8 @@ def main():
         finally:
             worker.stopped.set()
             link.close()
+            if telegram:
+                telegram.close()
             thread.join(timeout=35)
             if not thread.is_alive():
                 verifier.close()
