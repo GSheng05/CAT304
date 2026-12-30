@@ -3,6 +3,7 @@ import { Activity, ClipboardList, Clock3, School, ShieldAlert } from "lucide-rea
 import Empty from "./Empty";
 import { LoadState } from "./LoadState";
 import { outcomeName, resolved, useResource, when } from "./data";
+import { ChartCard, ReviewStack, SeverityBars } from "./ReportCharts";
 
 // Server-limited: no recordings, words or staff names ever reach this page.
 const periods = [[7, "Last 7 days"], [30, "Last 30 days"], [90, "Last 90 days"]];
@@ -63,6 +64,7 @@ function Schools({ version, days, period, navigate }) {
       {error || !data ? <LoadState error={error} /> : (
         <>
           <Totals schools={data.schools} />
+          {data.schools.length > 0 && <PlatformCharts schools={data.schools} />}
           {data.schools.length ? data.schools.map((s) => (
             <div className="record" key={s.id}>
               <School size={19} />
@@ -80,6 +82,25 @@ function Schools({ version, days, period, navigate }) {
       )}
     </>
   );
+}
+
+function PlatformCharts({ schools }) {
+  const total = add(schools, "total"), high = add(schools, "high"), pending = add(schools, "unreviewed");
+  const reviewed = total - pending;
+  return <div className="operator-report report-charts">
+    <ChartCard title="Severity distribution">
+      <SeverityBars total={total} high={high} items={[
+        { name: "High priority", n: high, color: "#aa574f" },
+        { name: "Review", n: total - high, color: "#bd8736" },
+      ]} />
+    </ChartCard>
+    <ChartCard title="Review status">
+      <ReviewStack total={total} reviewed={reviewed} noun="alerts" items={[
+        { name: "Reviewed", n: reviewed, color: "#28694f" },
+        { name: "Awaiting review", n: pending, color: "#bd8736" },
+      ]} />
+    </ChartCard>
+  </div>;
 }
 
 function SchoolAlerts({ id, version, days, period, offset, setOffset, navigate }) {

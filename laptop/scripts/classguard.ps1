@@ -1,5 +1,5 @@
 # The Windows half of the .bat files.
-# Usage: classguard.ps1 start | setup | jetson | pi | ubuntu ACTION
+# Usage: classguard.ps1 start | setup | jetson | pi | public [recordings] | ubuntu ACTION
 param([string]$Action = "start", [string]$Ip = "", [string]$Mic = "", [string]$JetsonIp = "")
 $Root = Split-Path -Parent $PSScriptRoot
 $Settings = Join-Path $Root "classguard-settings.txt"
@@ -21,8 +21,16 @@ function Read-Settings {
 }
 function Save-Settings($values) {
     $lines = @("# ClassGuard device settings for this laptop. Made by setup-classguard.bat. Do not put this on GitHub.",
-               "# MIC is pi (Raspberry Pi) or jetson (a microphone plugged into the Jetson).")
-    foreach ($name in "MIC", "JETSON_HOST", "JETSON_USER", "JETSON_IP", "PI_HOST", "PI_USER", "PI_IP") { $lines += "$name=$($values[$name])" }
+               "# MIC is pi (Raspberry Pi) or jetson (a microphone plugged into the Jetson).",
+               "# START_PUBLIC_LINK=on makes start-classguard.bat turn on the public link and open it.",
+               "# PUBLIC_LINK is cloudflare or tailscale. See README.md.",
+               "# PUBLIC_RECORDINGS=on lets people who sign in through the public link play recordings.",
+               "# PUBLIC_PASSWORD_CHECK=off lets accounts with easy passwords use the public demo link. Anyone with the link could guess them.")
+    if (-not $values.PUBLIC_LINK) { $values.PUBLIC_LINK = "tailscale" }
+    if (-not $values.START_PUBLIC_LINK) { $values.START_PUBLIC_LINK = "off" }
+    if (-not $values.PUBLIC_RECORDINGS) { $values.PUBLIC_RECORDINGS = "off" }
+    if (-not $values.PUBLIC_PASSWORD_CHECK) { $values.PUBLIC_PASSWORD_CHECK = "on" }
+    foreach ($name in "MIC", "JETSON_HOST", "JETSON_USER", "JETSON_IP", "PI_HOST", "PI_USER", "PI_IP", "START_PUBLIC_LINK", "PUBLIC_LINK", "PUBLIC_RECORDINGS", "PUBLIC_PASSWORD_CHECK") { $lines += "$name=$($values[$name])" }
     Set-Content -Path $Settings -Value $lines -Encoding ascii
 }
 function Test-Ssh($address) {
@@ -49,10 +57,10 @@ function Get-SshOptions($device) {
 function Test-Web {
     try { $null = Invoke-WebRequest "http://127.0.0.1:$Web/" -UseBasicParsing -TimeoutSec 3; $true } catch { $false }
 }
-function Invoke-Ubuntu($what) {
+function Invoke-Ubuntu($what, $more) {
     # Lets Ubuntu see these variables, when they are set
-    $env:WSLENV = "CG_WEB_PORT:CG_MQTT_PORT:CG_STATE:CG_BACKUPS:CG_APP:CG_TOOLS"
-    wsl -d Ubuntu --cd $Root -- bash scripts/classguard.sh $what
+    $env:WSLENV = "CG_WEB_PORT:CG_MQTT_PORT:CG_PUBLIC_PORT:CG_STATE:CG_BACKUPS:CG_APP:CG_TOOLS"
+    wsl -d Ubuntu --cd $Root -- bash scripts/classguard.sh $what $more
 }
 function Test-Jetson {
     $text = (Invoke-Ubuntu "devices") -join " "
@@ -75,8 +83,13 @@ function Wait-For($what, $seconds, [scriptblock]$check, $process) {
     }
     Write-Host " NOT READY" -ForegroundColor Red; return $false
 }
+function Get-PublicLink {
+    $text = (Invoke-Ubuntu "public-link") -join " "
+    if ($text -match 'link=(https://\S+)') { $Matches[1] }
+}
 function Start-Part($name, $arguments) {
     $file = Join-Path $Root "tools\$name.bat"
+    if (-not (Test-Path $file)) { $file = Join-Path $Root "$name.bat" }
     $start = @{ FilePath = $file; WorkingDirectory = $Root; WindowStyle = "Minimized"; PassThru = $true }
     if ($arguments) { $start.ArgumentList = $arguments }
     Start-Process @start
@@ -199,11 +212,88 @@ switch ($Action) {
                 if (-not (Wait-For "the Raspberry Pi" 90 { Test-Pi $jetson } $window)) { Stop-With "Look at the Raspberry Pi window. If the Jetson was already running with its own microphone, close its window and try again." }
             }
         }
+        $site = "http://127.0.0.1:$Web"; $public = $null
+        if ($config.START_PUBLIC_LINK -eq "on") {
+            $public = Get-PublicLink
+            if ($public) { Say "The public link is already on" } else {
+                $window = Start-Part "start-public-demo"
+                $null = Wait-For "the public link" 120 { Get-PublicLink } $window
+                $public = Get-PublicLink
+            }
+            if (-not $public) { Say "The public link did not start, so the local website opens instead. Look at its window for the reason." "Yellow" }
+        }
         Write-Host ""; Say "CLASSGUARD IS RUNNING" "Green"
-        Say "Website: http://127.0.0.1:$Web"
+        if ($public) { Say "Public website: $public" "Green"; Say "On this laptop only: $site" } else { Say "Website: $site" }
         Say "Check that System Health says Live Mode. Then say: please, somebody help me"
-        Say "Keep the minimised windows open. To stop, close the Pi, Jetson and dashboard windows, in that order."
-        if (-not $env:CG_NO_BROWSER) { Start-Process "http://127.0.0.1:$Web" }
+        Say "Keep the minimised windows open. To stop, close the public link, Pi, Jetson and dashboard windows, in that order."
+        if (-not $env:CG_NO_BROWSER) { Start-Process $(if ($public) { $public } else { $site }) }
+    }
+    "public" {
+        Write-Host "`n  ClassGuard public demo link`n" -ForegroundColor Cyan
+        $tunnel = Join-Path $Root "cloudflared.exe"
+        $port = if ($env:CG_PUBLIC_PORT) { $env:CG_PUBLIC_PORT } else { "48810" }
+        if ($config.PUBLIC_LINK -eq "cloudflare" -and -not (Test-Path $tunnel)) { Stop-With "cloudflared.exe is missing from this folder. See README.md." }
+        if (Test-Web) { Say "The dashboard is already running" } else {
+            $window = Start-Part "start-dashboard"
+            if (-not (Wait-For "the dashboard" 150 { Test-Web } $window)) { Stop-With "Look at the dashboard window for the reason." }
+        }
+        if ($config.PUBLIC_PASSWORD_CHECK -eq "off") {
+            Say "The password check is off. Anyone with the link could guess an easy password." "Yellow"
+        } else {
+            Say "Checking passwords"
+            Invoke-Ubuntu "public-check"
+            if ($LASTEXITCODE -ne 0) { Stop-With "The public link was not started." }
+        }
+        $always = $config.PUBLIC_RECORDINGS -eq "on"
+        $mode = if ($always -or $Ip -eq "recordings") { "recordings" } else { "" }   # the first extra word
+        if ($always) { Say "Recordings can be played through this link. Change PUBLIC_RECORDINGS to block them." "Yellow" }
+        elseif ($mode) {
+            Say "RECORDINGS WILL BE PLAYABLE on the public link. Use only your own voices, with approval." "Yellow"
+            if ((Read-Host "  Continue? (y/n)") -ne "y") { Stop-With "The public link was not started." }
+        }
+        Invoke-Ubuntu "public-stop"
+        if ($config.PUBLIC_LINK -ne "cloudflare") { Invoke-Ubuntu "public-tailscale" $mode; return }
+        $log = Join-Path $env:TEMP "classguard-tunnel-$PID.log"; $link = $null; $line = $null; $door = $null
+        try {
+            # HTTP/2, because campus Wi-Fi often blocks the default connection type
+            $line = Start-Process $tunnel "tunnel --no-autoupdate --protocol http2 --url http://127.0.0.1:$port" -NoNewWindow -PassThru -RedirectStandardError $log -RedirectStandardOutput "$log.out"
+            Write-Host "  Waiting for a link" -NoNewline
+            $ready = $false
+            foreach ($try in 1..45) {
+                Start-Sleep -Seconds 1; Write-Host "." -NoNewline
+                $text = Get-Content $log -Raw -ErrorAction SilentlyContinue
+                if ($text -match 'https://(?!api\.)[a-z0-9-]+\.trycloudflare\.com') { $link = $Matches[0] }
+                if ($link -and $text -match 'Registered tunnel connection') { $ready = $true; break }
+                if ($line.HasExited) { break }
+            }
+            Write-Host ""
+            if (-not $ready) { Stop-With "Could not connect to Cloudflare. Check the internet. Some networks block tunnels, so try a phone hotspot." }
+            $door = Start-Process wsl "-d Ubuntu --cd `"$Root`" -- bash scripts/classguard.sh public $link $mode" -NoNewWindow -PassThru
+            Write-Host "  Waiting for the link to work" -NoNewline
+            Start-Sleep -Seconds 6   # asking too early makes Windows remember that the name does not exist
+            $works = $false
+            foreach ($try in 1..15) {
+                # Asks Cloudflare for the address directly, because this laptop's own lookup can be out of date
+                $code = curl.exe -s -m 6 -o NUL -w "%{http_code}" --doh-url https://cloudflare-dns.com/dns-query "$link/"
+                if ($code -eq "200") { $works = $true; break }
+                if ($door.HasExited -or $line.HasExited) { break }
+                Write-Host "." -NoNewline; Start-Sleep -Seconds 2
+            }
+            Write-Host ""
+            if ($door.HasExited) { Stop-With "The front door stopped. The message above says why." }
+            if (-not $works) { Stop-With "Cloudflare connected, but the link never started working. Try again, or put this laptop on a phone hotspot." }
+            Set-Content (Join-Path $Root "public-link.txt") $link -Encoding ascii
+            Write-Host ""; Say "PUBLIC LINK: $link" "Green"
+            Say $(if ($mode) { "Recordings: ON" } else { "Recordings: blocked" })
+            Say "Anyone with this link can reach the sign-in page. Share it only for the demo."
+            Say "Close this window to turn the link off. The normal dashboard keeps running."
+            while (-not $door.HasExited -and -not $line.HasExited) { Start-Sleep -Seconds 2 }
+            Say "The link has stopped." "Yellow"
+        } finally {
+            foreach ($part in $line, $door) { if ($part -and -not $part.HasExited) { Stop-Process -Id $part.Id -Force -ErrorAction SilentlyContinue } }
+            Invoke-Ubuntu "public-stop"
+            Remove-Item $log, "$log.out" -ErrorAction SilentlyContinue
+        }
     }
     default { Stop-With "Unknown action: $Action" }
 }
